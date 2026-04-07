@@ -1,0 +1,325 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Settings — tkawa POS</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, sans-serif;
+      background: #0f172a;
+      color: #e2e8f0;
+      padding: 2rem;
+    }
+
+    h1 {
+      font-size: 1.375rem;
+      font-weight: 700;
+      margin-bottom: 0.25rem;
+      color: #f8fafc;
+    }
+
+    .subtitle {
+      font-size: 0.8125rem;
+      color: #64748b;
+      margin-bottom: 2rem;
+    }
+
+    .field {
+      margin-bottom: 1.5rem;
+    }
+
+    label {
+      display: block;
+      font-size: 0.8125rem;
+      font-weight: 600;
+      color: #94a3b8;
+      margin-bottom: 0.375rem;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+
+    input[type="text"],
+    input[type="url"],
+    input[type="number"],
+    select {
+      width: 100%;
+      padding: 0.625rem 0.75rem;
+      font-size: 0.9375rem;
+      background: #1e293b;
+      color: #e2e8f0;
+      border: 1px solid #334155;
+      border-radius: 6px;
+      outline: none;
+      transition: border-color 0.15s;
+    }
+    input:focus, select:focus {
+      border-color: #3b82f6;
+    }
+
+    .help {
+      font-size: 0.75rem;
+      color: #64748b;
+      margin-top: 0.25rem;
+    }
+
+    .toggle-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0.75rem 0;
+      border-bottom: 1px solid #1e293b;
+    }
+
+    .toggle-label {
+      font-size: 0.9375rem;
+      color: #e2e8f0;
+    }
+    .toggle-desc {
+      font-size: 0.75rem;
+      color: #64748b;
+      margin-top: 0.125rem;
+    }
+
+    /* Toggle switch */
+    .switch {
+      position: relative;
+      width: 44px;
+      height: 24px;
+      flex-shrink: 0;
+    }
+    .switch input {
+      opacity: 0;
+      width: 0;
+      height: 0;
+    }
+    .slider {
+      position: absolute;
+      inset: 0;
+      background: #334155;
+      border-radius: 12px;
+      cursor: pointer;
+      transition: background 0.2s;
+    }
+    .slider::before {
+      content: '';
+      position: absolute;
+      width: 18px;
+      height: 18px;
+      left: 3px;
+      top: 3px;
+      background: #fff;
+      border-radius: 50%;
+      transition: transform 0.2s;
+    }
+    .switch input:checked + .slider {
+      background: #3b82f6;
+    }
+    .switch input:checked + .slider::before {
+      transform: translateX(20px);
+    }
+
+    .actions {
+      margin-top: 2rem;
+      display: flex;
+      gap: 0.75rem;
+    }
+
+    button {
+      padding: 0.625rem 1.25rem;
+      font-size: 0.875rem;
+      font-weight: 600;
+      border: none;
+      border-radius: 6px;
+      cursor: pointer;
+      transition: all 0.15s;
+    }
+
+    .btn-save {
+      background: #3b82f6;
+      color: #fff;
+    }
+    .btn-save:hover { background: #2563eb; }
+    .btn-save:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+    }
+
+    .btn-cancel {
+      background: #1e293b;
+      color: #94a3b8;
+      border: 1px solid #334155;
+    }
+    .btn-cancel:hover { background: #334155; }
+
+    .toast {
+      position: fixed;
+      bottom: 1.5rem;
+      left: 50%;
+      transform: translateX(-50%);
+      padding: 0.625rem 1.25rem;
+      background: #22c55e;
+      color: #fff;
+      border-radius: 6px;
+      font-size: 0.875rem;
+      font-weight: 600;
+      opacity: 0;
+      transition: opacity 0.3s;
+      pointer-events: none;
+    }
+    .toast.visible { opacity: 1; }
+
+    .version {
+      margin-top: 2rem;
+      text-align: center;
+      font-size: 0.75rem;
+      color: #475569;
+    }
+  </style>
+</head>
+<body>
+  <h1>Settings</h1>
+  <p class="subtitle">Configure your tkawa POS desktop application</p>
+
+  <!-- Server URL -->
+  <div class="field">
+    <label for="serverUrl">Server URL</label>
+    <input type="url" id="serverUrl" placeholder="http://localhost:5001">
+    <p class="help">The URL of your tkawa POS server</p>
+  </div>
+
+  <!-- Printer Interface -->
+  <div class="field">
+    <label for="printerInterface">Printer Address</label>
+    <input type="text" id="printerInterface" placeholder="tcp://192.168.1.100:9100">
+    <p class="help">Network printer: tcp://IP:PORT | USB: /dev/usb/lp0 (Linux) or COM3 (Windows)</p>
+  </div>
+
+  <!-- Printer Type -->
+  <div class="field">
+    <label for="printerType">Printer Protocol</label>
+    <select id="printerType">
+      <option value="epson">Epson (ESC/POS)</option>
+      <option value="star">Star Micronics</option>
+    </select>
+  </div>
+
+  <!-- Paper Width -->
+  <div class="field">
+    <label for="paperWidth">Paper Width (characters)</label>
+    <select id="paperWidth">
+      <option value="48">80mm (48 chars)</option>
+      <option value="32">58mm (32 chars)</option>
+    </select>
+  </div>
+
+  <!-- Toggles -->
+  <div style="margin-top: 1.5rem;">
+    <div class="toggle-row">
+      <div>
+        <div class="toggle-label">Kiosk Mode</div>
+        <div class="toggle-desc">Fullscreen with no window frame or system bar</div>
+      </div>
+      <label class="switch">
+        <input type="checkbox" id="kioskMode">
+        <span class="slider"></span>
+      </label>
+    </div>
+
+    <div class="toggle-row">
+      <div>
+        <div class="toggle-label">Always on Top</div>
+        <div class="toggle-desc">Keep the POS window above other windows</div>
+      </div>
+      <label class="switch">
+        <input type="checkbox" id="alwaysOnTop">
+        <span class="slider"></span>
+      </label>
+    </div>
+
+    <div class="toggle-row">
+      <div>
+        <div class="toggle-label">Auto Update</div>
+        <div class="toggle-desc">Automatically download and install updates</div>
+      </div>
+      <label class="switch">
+        <input type="checkbox" id="autoUpdate">
+        <span class="slider"></span>
+      </label>
+    </div>
+  </div>
+
+  <!-- Actions -->
+  <div class="actions">
+    <button class="btn-save" id="saveBtn" onclick="saveSettings()">Save Settings</button>
+    <button class="btn-cancel" onclick="window.close()">Cancel</button>
+  </div>
+
+  <div class="version" id="versionInfo"></div>
+
+  <div class="toast" id="toast">Settings saved</div>
+
+  <script>
+    let currentSettings = {};
+
+    // Load current settings
+    (async () => {
+      if (!window.tkawaDesktop) return;
+
+      currentSettings = await window.tkawaDesktop.getSettings();
+
+      document.getElementById('serverUrl').value = currentSettings.serverUrl || '';
+      document.getElementById('kioskMode').checked = !!currentSettings.kioskMode;
+      document.getElementById('alwaysOnTop').checked = !!currentSettings.alwaysOnTop;
+      document.getElementById('autoUpdate').checked = currentSettings.autoUpdate !== false;
+
+      // Printer config
+      const pc = currentSettings.printerConfig || {};
+      document.getElementById('printerInterface').value = pc.interface || '';
+      document.getElementById('printerType').value = pc.type || 'epson';
+      document.getElementById('paperWidth').value = String(pc.width || 48);
+
+      // Version
+      const version = await window.tkawaDesktop.getVersion();
+      document.getElementById('versionInfo').textContent = `tkawa POS Desktop v${version}`;
+    })();
+
+    async function saveSettings() {
+      const btn = document.getElementById('saveBtn');
+      btn.disabled = true;
+
+      const settings = {
+        serverUrl: document.getElementById('serverUrl').value.replace(/\/+$/, ''),
+        kioskMode: document.getElementById('kioskMode').checked,
+        alwaysOnTop: document.getElementById('alwaysOnTop').checked,
+        autoUpdate: document.getElementById('autoUpdate').checked,
+        printerConfig: {
+          type: document.getElementById('printerType').value,
+          interface: document.getElementById('printerInterface').value,
+          width: parseInt(document.getElementById('paperWidth').value, 10),
+          characterSet: 'SLOVENIA',
+        },
+      };
+
+      if (window.tkawaDesktop) {
+        await window.tkawaDesktop.updateSettings(settings);
+      }
+
+      // Show toast
+      const toast = document.getElementById('toast');
+      toast.classList.add('visible');
+      setTimeout(() => toast.classList.remove('visible'), 2000);
+
+      btn.disabled = false;
+    }
+
+    // Save on Enter key
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') saveSettings();
+      if (e.key === 'Escape') window.close();
+    });
+  </script>
+</body>
+</html>

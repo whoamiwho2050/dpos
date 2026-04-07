@@ -1,0 +1,213 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>tkawa POS — Offline</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, sans-serif;
+      background: #0f172a;
+      color: #e2e8f0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      min-height: 100vh;
+      padding: 2rem;
+    }
+
+    .container {
+      text-align: center;
+      max-width: 480px;
+    }
+
+    .icon {
+      font-size: 4rem;
+      margin-bottom: 1.5rem;
+      opacity: 0.7;
+    }
+
+    h1 {
+      font-size: 1.75rem;
+      font-weight: 700;
+      margin-bottom: 0.75rem;
+      color: #f8fafc;
+    }
+
+    p {
+      font-size: 1rem;
+      line-height: 1.6;
+      margin-bottom: 2rem;
+      color: #94a3b8;
+    }
+
+    .actions {
+      display: flex;
+      gap: 1rem;
+      justify-content: center;
+      flex-wrap: wrap;
+    }
+
+    button {
+      padding: 0.75rem 1.5rem;
+      font-size: 0.9375rem;
+      font-weight: 600;
+      border: none;
+      border-radius: 8px;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    .btn-primary {
+      background: #3b82f6;
+      color: #fff;
+    }
+    .btn-primary:hover {
+      background: #2563eb;
+    }
+    .btn-primary:active {
+      background: #1d4ed8;
+    }
+
+    .btn-secondary {
+      background: #1e293b;
+      color: #cbd5e1;
+      border: 1px solid #334155;
+    }
+    .btn-secondary:hover {
+      background: #334155;
+    }
+
+    .status {
+      margin-top: 2rem;
+      font-size: 0.875rem;
+      color: #64748b;
+    }
+
+    .spinner {
+      display: none;
+      width: 20px;
+      height: 20px;
+      border: 2px solid rgba(255,255,255,0.3);
+      border-top-color: #fff;
+      border-radius: 50%;
+      animation: spin 0.6s linear infinite;
+      margin: 0 auto 0.5rem;
+    }
+    .spinner.visible { display: block; }
+
+    @keyframes spin {
+      to { transform: rotate(360deg); }
+    }
+
+    .server-url {
+      margin-top: 1.5rem;
+      padding: 0.5rem 1rem;
+      background: #1e293b;
+      border-radius: 6px;
+      font-family: 'SF Mono', 'Fira Code', monospace;
+      font-size: 0.8125rem;
+      color: #64748b;
+      word-break: break-all;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div class="icon">&#9888;</div>
+    <h1>Cannot Connect to Server</h1>
+    <p>
+      The tkawa POS server is not reachable. Make sure the server is running
+      and the configured URL is correct.
+    </p>
+
+    <div class="actions">
+      <button class="btn-primary" id="retryBtn" onclick="retryConnection()">
+        Retry Connection
+      </button>
+      <button class="btn-secondary" id="settingsBtn" onclick="openSettings()">
+        Settings
+      </button>
+    </div>
+
+    <div class="spinner" id="spinner"></div>
+    <div class="status" id="status"></div>
+
+    <div class="server-url" id="serverUrl"></div>
+  </div>
+
+  <script>
+    // Show current server URL
+    (async () => {
+      if (window.tkawaDesktop) {
+        const settings = await window.tkawaDesktop.getSettings();
+        document.getElementById('serverUrl').textContent = settings.serverUrl || 'Not configured';
+      }
+    })();
+
+    let retrying = false;
+
+    async function retryConnection() {
+      if (retrying) return;
+      retrying = true;
+
+      const btn = document.getElementById('retryBtn');
+      const spinner = document.getElementById('spinner');
+      const status = document.getElementById('status');
+
+      btn.disabled = true;
+      btn.textContent = 'Connecting...';
+      spinner.classList.add('visible');
+      status.textContent = '';
+
+      try {
+        if (window.tkawaDesktop) {
+          const settings = await window.tkawaDesktop.getSettings();
+          const url = settings.serverUrl || 'http://localhost:5001';
+          // Try fetching the server health endpoint
+          const res = await fetch(url + '/api/health', { signal: AbortSignal.timeout(5000) });
+          if (res.ok) {
+            status.textContent = 'Connected! Reloading...';
+            window.location.href = url;
+            return;
+          }
+        }
+        status.textContent = 'Server still unreachable. Check that it is running.';
+      } catch (err) {
+        status.textContent = 'Connection failed. Please check the server URL and try again.';
+      } finally {
+        retrying = false;
+        btn.disabled = false;
+        btn.textContent = 'Retry Connection';
+        spinner.classList.remove('visible');
+      }
+    }
+
+    function openSettings() {
+      if (window.tkawaDesktop) {
+        window.tkawaDesktop.openSettings();
+      }
+    }
+
+    // Auto-retry every 15 seconds
+    setInterval(async () => {
+      if (retrying) return;
+      try {
+        if (window.tkawaDesktop) {
+          const settings = await window.tkawaDesktop.getSettings();
+          const url = settings.serverUrl || 'http://localhost:5001';
+          const res = await fetch(url + '/api/health', { signal: AbortSignal.timeout(3000) });
+          if (res.ok) {
+            document.getElementById('status').textContent = 'Server is back! Reloading...';
+            window.location.href = url;
+          }
+        }
+      } catch (_) {
+        // Still offline, keep waiting
+      }
+    }, 15000);
+  </script>
+</body>
+</html>

@@ -1,0 +1,132 @@
+name: Build Desktop
+
+on:
+  push:
+    tags:
+      - 'v*-desktop'
+  workflow_dispatch:
+    inputs:
+      platforms:
+        description: Target platforms
+        type: choice
+        options:
+          - all
+          - windows
+          - macos
+          - linux
+        default: all
+
+concurrency:
+  group: build-desktop-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  build:
+    name: Build (${{ matrix.os }})
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: windows-latest
+            platform: windows
+            artifact: tkawa-desktop-windows
+          - os: macos-latest
+            platform: macos
+            artifact: tkawa-desktop-macos
+          - os: ubuntu-latest
+            platform: linux
+            artifact: tkawa-desktop-linux
+
+    runs-on: ${{ matrix.os }}
+
+    # Skip platforms not requested in workflow_dispatch
+    if: >-
+      github.event_name != 'workflow_dispatch' ||
+      inputs.platforms == 'all' ||
+      inputs.platforms == matrix.platform
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+
+      - run: npm ci
+
+      - name: Build shared packages
+        run: npx turbo run build --filter='./packages/*'
+
+      - name: Install desktop dependencies
+        run: cd apps/desktop && npm ci
+
+      - name: Build Electron app (Windows)
+        if: matrix.platform == 'windows'
+        run: cd apps/desktop && npm run build -- --win
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Build Electron app (macOS)
+        if: matrix.platform == 'macos'
+        run: cd apps/desktop && npm run build -- --mac
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          CSC_LINK: ${{ secrets.MAC_CERT_P12 }}
+          CSC_KEY_PASSWORD: ${{ secrets.MAC_CERT_PASSWORD }}
+          APPLE_ID: ${{ secrets.APPLE_ID }}
+          APPLE_APP_SPECIFIC_PASSWORD: ${{ secrets.APPLE_APP_SPECIFIC_PASSWORD }}
+          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+
+      - name: Build Electron app (Linux)
+        if: matrix.platform == 'linux'
+        run: cd apps/desktop && npm run build -- --linux
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Upload build artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: ${{ matrix.artifact }}
+          path: |
+            apps/desktop/dist/*.exe
+            apps/desktop/dist/*.dmg
+            apps/desktop/dist/*.AppImage
+            apps/desktop/dist/*.deb
+            apps/desktop/dist/*.snap
+            apps/desktop/dist/*.zip
+            apps/desktop/dist/*.yml
+          retention-days: 30
+          if-no-files-found: warn
+
+  release:
+    name: Create GitHub Release
+    needs: build
+    runs-on: ubuntu-latest
+    if: startsWith(github.ref, 'refs/tags/v')
+    permissions:
+      contents: write
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Download all artifacts
+        uses: actions/download-artifact@v4
+        with:
+          path: release-assets
+          merge-multiple: true
+
+      - name: Extract version from tag
+        id: version
+        run: echo "value=${GITHUB_REF_NAME#v}" >> $GITHUB_OUTPUT
+
+      - name: Create release
+        uses: softprops/action-gh-release@v2
+        with:
+          name: Desktop v${{ steps.version.outputs.value }}
+          draft: true
+          prerelease: ${{ contains(github.ref, 'beta') || contains(github.ref, 'alpha') }}
+          generate_release_notes: true
+          files: release-assets/**/*
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

@@ -1,0 +1,47 @@
+{
+  "expo": {
+    "name": "tkawa POS",
+    "slug": "tkawa-pos",
+    "version": "1.0.0",
+    "orientation": "default",
+    "icon": "./assets/icon.png",
+    "scheme": "tkawa",
+    "userInterfaceStyle": "automatic",
+    "splash": {
+      "image": "./assets/splash.png",
+      "resizeMode": "contain",
+      "backgroundColor": "#1a1a2e"
+    },
+    "assetBundlePatterns": ["**/*"],
+    "ios": {
+      "supportsTablet": true,
+      "bundleIdentifier": "com.tkawa.pos",
+      "infoPlist": {
+        "NSCameraUsageDescription": "Camera is used for barcode scanning and invoice capture",
+        "NSLocalNetworkUsageDescription": "Local network access is used for terminal-to-terminal sync"
+      }
+    },
+    "android": {
+      "adaptiveIcon": {
+        "foregroundImage": "./assets/adaptive-icon.png",
+        "backgroundColor": "#1a1a2e"
+      },
+      "package": "com.tkawa.pos",
+      "permissions": ["CAMERA", "ACCESS_NETWORK_STATE"]
+    },
+    "web": {
+      "bundler": "metro",
+      "output": "static"
+    },
+    "plugins": [
+      "expo-router",
+      "expo-secure-store",
+      "expo-sqlite",
+      "expo-camera",
+      ["expo-local-authentication", { "faceIDPermission": "Allow tkawa POS to use Face ID for quick staff login" }]
+    ],
+    "experiments": {
+      "typedRoutes": true
+    }
+  }
+}

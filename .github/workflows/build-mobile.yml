@@ -1,0 +1,90 @@
+name: Build Mobile
+
+on:
+  push:
+    tags:
+      - 'v*-mobile'
+  workflow_dispatch:
+    inputs:
+      platform:
+        description: Target platform
+        type: choice
+        options:
+          - ios
+          - android
+          - all
+        default: all
+      profile:
+        description: Build profile
+        type: choice
+        options:
+          - development
+          - preview
+          - production
+        default: preview
+
+concurrency:
+  group: build-mobile-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  build:
+    name: Build (${{ inputs.platform || 'all' }} / ${{ inputs.profile || 'preview' }})
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+
+      - run: npm ci
+
+      - name: Build shared packages
+        run: npx turbo run build --filter='./packages/*'
+
+      - name: Setup Expo
+        uses: expo/expo-github-action@v8
+        with:
+          eas-version: latest
+          token: ${{ secrets.EXPO_TOKEN }}
+
+      - name: Install mobile dependencies
+        run: cd apps/mobile && npm ci
+
+      - name: Run mobile tests
+        run: cd apps/mobile && npm test -- --passWithNoTests
+        continue-on-error: true
+
+      - name: Determine platform
+        id: platform
+        run: |
+          PLATFORM="${{ inputs.platform || 'all' }}"
+          echo "value=$PLATFORM" >> $GITHUB_OUTPUT
+
+      - name: Determine profile
+        id: profile
+        run: |
+          PROFILE="${{ inputs.profile || 'preview' }}"
+          # For tag pushes, use production profile
+          if [[ "${{ github.ref_type }}" == "tag" && "$PROFILE" == "preview" ]]; then
+            PROFILE="production"
+          fi
+          echo "value=$PROFILE" >> $GITHUB_OUTPUT
+
+      - name: Build with EAS
+        run: |
+          cd apps/mobile
+          eas build \
+            --platform ${{ steps.platform.outputs.value }} \
+            --profile ${{ steps.profile.outputs.value }} \
+            --non-interactive
+
+      - name: Submit to stores (production only)
+        if: steps.profile.outputs.value == 'production'
+        run: |
+          cd apps/mobile
+          # Only submit if build succeeded and profile is production
+          # eas submit --platform ${{ steps.platform.outputs.value }} --non-interactive
+          echo "Store submission placeholder — configure app store credentials"

@@ -1,0 +1,72 @@
+{
+  "name": "@tkawa/desktop",
+  "version": "1.0.0",
+  "private": true,
+  "description": "tkawa POS Desktop — Electron wrapper with native printer, barcode scanner, and auto-update support",
+  "main": "src/main.js",
+  "scripts": {
+    "dev": "electron src/main.js",
+    "build": "electron-builder",
+    "build:win": "electron-builder --win",
+    "build:mac": "electron-builder --mac",
+    "build:linux": "electron-builder --linux",
+    "pack": "electron-builder --dir",
+    "clean": "rm -rf dist"
+  },
+  "dependencies": {
+    "electron-updater": "^6.3.0",
+    "electron-store": "^10.0.0",
+    "usb": "^2.14.0",
+    "serialport": "^12.0.0",
+    "node-thermal-printer": "^4.4.0",
+    "electron-log": "^5.2.0"
+  },
+  "devDependencies": {
+    "electron": "^33.0.0",
+    "electron-builder": "^25.0.0"
+  },
+  "build": {
+    "appId": "com.tkawa.pos-desktop",
+    "productName": "tkawa POS",
+    "directories": {
+      "output": "dist",
+      "buildResources": "resources"
+    },
+    "files": [
+      "src/**/*",
+      "resources/**/*"
+    ],
+    "win": {
+      "target": [
+        "nsis",
+        "portable"
+      ],
+      "icon": "resources/icon.ico"
+    },
+    "mac": {
+      "target": [
+        "dmg"
+      ],
+      "icon": "resources/icon.icns",
+      "category": "public.app-category.business"
+    },
+    "linux": {
+      "target": [
+        "AppImage",
+        "deb"
+      ],
+      "icon": "resources/icon.png",
+      "category": "Office"
+    },
+    "nsis": {
+      "oneClick": false,
+      "perMachine": true,
+      "allowToChangeInstallationDirectory": true
+    },
+    "publish": {
+      "provider": "github",
+      "owner": "tkawa",
+      "repo": "tkawa-platform"
+    }
+  }
+}

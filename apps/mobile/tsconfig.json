@@ -1,0 +1,14 @@
+{
+  "extends": "expo/tsconfig.base",
+  "compilerOptions": {
+    "strict": true,
+    "paths": {
+      "@/*": ["./*"],
+      "@tkawa/shared-types": ["../../packages/shared-types/src"],
+      "@tkawa/shared-utils": ["../../packages/shared-utils/src"],
+      "@tkawa/api-client": ["../../packages/api-client/src"],
+      "@tkawa/sync-engine": ["../../packages/sync-engine/src"]
+    }
+  },
+  "include": ["**/*.ts", "**/*.tsx", ".expo/types/**/*.ts", "expo-env.d.ts"]
+}

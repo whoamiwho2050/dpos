@@ -1,0 +1,14 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  html {
+    @apply antialiased;
+  }
+  body {
+    margin: 0;
+    /* Use core utilities in @apply only — custom theme keys often fail here with PostCSS/Tailwind */
+    @apply bg-stone-50 font-sans text-stone-900;
+  }
+}

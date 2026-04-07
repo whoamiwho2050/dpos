@@ -1,0 +1,29 @@
+FROM node:20-alpine AS base
+WORKDIR /app
+
+# Install dependencies
+FROM base AS deps
+COPY package.json package-lock.json* ./
+COPY apps/api/package.json ./apps/api/
+COPY packages/shared-types/package.json ./packages/shared-types/
+COPY packages/shared-utils/package.json ./packages/shared-utils/
+COPY packages/database/package.json ./packages/database/
+RUN npm ci --workspace=@tkawa/api --include-workspace-root
+
+# Build
+FROM base AS builder
+COPY --from=deps /app/node_modules ./node_modules
+COPY --from=deps /app/apps/api/node_modules ./apps/api/node_modules
+COPY . .
+RUN npm run build --workspace=@tkawa/shared-types
+RUN npm run build --workspace=@tkawa/shared-utils
+RUN npm run build --workspace=@tkawa/database
+
+# Production
+FROM base AS runner
+ENV NODE_ENV=production
+COPY --from=builder /app/apps/api ./apps/api
+COPY --from=builder /app/packages ./packages
+COPY --from=builder /app/node_modules ./node_modules
+EXPOSE 5001
+CMD ["node", "apps/api/src/index.js"]
