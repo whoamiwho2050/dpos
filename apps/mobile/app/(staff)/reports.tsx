@@ -4,6 +4,7 @@ import {
   RefreshControl, ActivityIndicator, Modal, Share, Platform,
 } from 'react-native';
 import { useApi } from '@/hooks/useApi';
+import { useTheme, typography, spacing, radius } from '@/lib/theme';
 
 // ---------------------------------------------------------------------------
 // Types
@@ -94,11 +95,6 @@ type ReportTab = 'sales' | 'inventory' | 'staff' | 'customers' | 'financial';
 // ---------------------------------------------------------------------------
 // Constants
 // ---------------------------------------------------------------------------
-const COLORS = {
-  background: '#1a1a2e', card: '#16213e', accent: '#6c63ff', text: '#ffffff',
-  textSecondary: '#8888aa', success: '#00c853', warning: '#ffa726',
-  error: '#ef5350', border: '#2d2d44',
-};
 
 const REPORT_TABS: { id: ReportTab; label: string; icon: string }[] = [
   { id: 'sales', label: 'Sales', icon: 'S' },
@@ -122,70 +118,70 @@ function getDefaultDates() {
 }
 
 // ---------------------------------------------------------------------------
-// Sub-components
-// ---------------------------------------------------------------------------
-function StatCard({ label, value, color }: { label: string; value: string | number; color?: string }) {
-  const bg = color === 'success' ? COLORS.success + '22'
-    : color === 'error' ? COLORS.error + '22'
-    : color === 'warning' ? COLORS.warning + '22'
-    : COLORS.accent + '22';
-  const fg = color === 'success' ? COLORS.success
-    : color === 'error' ? COLORS.error
-    : color === 'warning' ? COLORS.warning
-    : COLORS.accent;
-
-  return (
-    <View style={[styles.statCard, { backgroundColor: bg, borderColor: fg + '44' }]}>
-      <Text style={[styles.statLabel, { color: COLORS.textSecondary }]}>{label}</Text>
-      <Text style={[styles.statValue, { color: fg }]}>{value}</Text>
-    </View>
-  );
-}
-
-function SimpleBarChart({ data }: { data: HourlySale[] }) {
-  const maxRev = Math.max(...data.map(d => d.revenue), 1);
-  return (
-    <View style={styles.chartContainer}>
-      <ScrollView horizontal showsHorizontalScrollIndicator={false}>
-        <View style={styles.barRow}>
-          {data.map((d) => {
-            const height = Math.max((d.revenue / maxRev) * 100, 2);
-            return (
-              <View key={d.hour} style={styles.barCol}>
-                <View style={[styles.bar, { height, backgroundColor: COLORS.accent }]} />
-                <Text style={styles.barLabel}>{d.hour}</Text>
-              </View>
-            );
-          })}
-        </View>
-      </ScrollView>
-    </View>
-  );
-}
-
-function PaymentPie({ data }: { data: PaymentBreakdown[] }) {
-  const total = data.reduce((s, d) => s + d.total, 0) || 1;
-  const pieColors = ['#6c63ff', '#00c853', '#ffa726', '#ef5350', '#e040fb', '#26c6da'];
-  return (
-    <View>
-      {data.map((d, i) => {
-        const pct = ((d.total / total) * 100).toFixed(1);
-        return (
-          <View key={d.payment_method} style={styles.pieRow}>
-            <View style={[styles.pieDot, { backgroundColor: pieColors[i % pieColors.length] }]} />
-            <Text style={styles.pieLabel}>{d.payment_method}</Text>
-            <Text style={styles.pieValue}>{fmt(d.total)} ({pct}%)</Text>
-          </View>
-        );
-      })}
-    </View>
-  );
-}
-
-// ---------------------------------------------------------------------------
 // Main Component
 // ---------------------------------------------------------------------------
 export default function ReportsScreen() {
+  const theme = useTheme();
+  const styles = createStyles(theme);
+
+  // Sub-components (need access to theme/styles)
+  const StatCard = ({ label, value, color }: { label: string; value: string | number; color?: string }) => {
+    const bg = color === 'success' ? theme.success + '22'
+      : color === 'error' ? theme.error + '22'
+      : color === 'warning' ? theme.warning + '22'
+      : theme.accent + '22';
+    const fg = color === 'success' ? theme.success
+      : color === 'error' ? theme.error
+      : color === 'warning' ? theme.warning
+      : theme.accent;
+    return (
+      <View style={[styles.statCard, { backgroundColor: bg, borderColor: fg + '44' }]}>
+        <Text style={[styles.statLabel, { color: theme.textSecondary }]}>{label}</Text>
+        <Text style={[styles.statValue, { color: fg }]}>{value}</Text>
+      </View>
+    );
+  };
+
+  const SimpleBarChart = ({ data }: { data: HourlySale[] }) => {
+    const maxRev = Math.max(...data.map(d => d.revenue), 1);
+    return (
+      <View style={styles.chartContainer}>
+        <ScrollView horizontal showsHorizontalScrollIndicator={false}>
+          <View style={styles.barRow}>
+            {data.map((d) => {
+              const height = Math.max((d.revenue / maxRev) * 100, 2);
+              return (
+                <View key={d.hour} style={styles.barCol}>
+                  <View style={[styles.bar, { height, backgroundColor: theme.accent }]} />
+                  <Text style={styles.barLabel}>{d.hour}</Text>
+                </View>
+              );
+            })}
+          </View>
+        </ScrollView>
+      </View>
+    );
+  };
+
+  const PaymentPie = ({ data }: { data: PaymentBreakdown[] }) => {
+    const total = data.reduce((s, d) => s + d.total, 0) || 1;
+    const pieColors = ['#6c63ff', '#00c853', '#ffa726', '#ef5350', '#e040fb', '#26c6da'];
+    return (
+      <View>
+        {data.map((d, i) => {
+          const pct = ((d.total / total) * 100).toFixed(1);
+          return (
+            <View key={d.payment_method} style={styles.pieRow}>
+              <View style={[styles.pieDot, { backgroundColor: pieColors[i % pieColors.length] }]} />
+              <Text style={styles.pieLabel}>{d.payment_method}</Text>
+              <Text style={styles.pieValue}>{fmt(d.total)} ({pct}%)</Text>
+            </View>
+          );
+        })}
+      </View>
+    );
+  };
+
   const api = useApi();
   const [activeTab, setActiveTab] = useState<ReportTab>('sales');
   const [loading, setLoading] = useState(false);
@@ -419,11 +415,11 @@ export default function ReportsScreen() {
       <ScrollView
         style={styles.content}
         contentContainerStyle={styles.contentInner}
-        refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={COLORS.accent} />}
+        refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={theme.accent} />}
       >
         {loading && (
           <View style={styles.loadingContainer}>
-            <ActivityIndicator size="large" color={COLORS.accent} />
+            <ActivityIndicator size="large" color={theme.accent} />
             <Text style={styles.loadingText}>Generating report...</Text>
           </View>
         )}
@@ -526,8 +522,8 @@ export default function ReportsScreen() {
                             <Text style={styles.rowLabel}>{item.name}</Text>
                             <Text style={styles.rowSub}>{item.quantity} {item.unit} (min: {item.reorder_level || item.min_threshold})</Text>
                           </View>
-                          <View style={[styles.badge, { backgroundColor: COLORS.error + '22' }]}>
-                            <Text style={[styles.badgeText, { color: COLORS.error }]}>Low</Text>
+                          <View style={[styles.badge, { backgroundColor: theme.error + '22' }]}>
+                            <Text style={[styles.badgeText, { color: theme.error }]}>Low</Text>
                           </View>
                         </View>
                       ))}
@@ -547,8 +543,8 @@ export default function ReportsScreen() {
                               <Text style={styles.rowLabel}>{item.name}</Text>
                               <Text style={styles.rowSub}>{item.quantity} {item.unit} @ {fmt(item.cost_per_unit)}/unit</Text>
                             </View>
-                            <View style={[styles.badge, { backgroundColor: isLow ? COLORS.error + '22' : COLORS.success + '22' }]}>
-                              <Text style={[styles.badgeText, { color: isLow ? COLORS.error : COLORS.success }]}>
+                            <View style={[styles.badge, { backgroundColor: isLow ? theme.error + '22' : theme.success + '22' }]}>
+                              <Text style={[styles.badgeText, { color: isLow ? theme.error : theme.success }]}>
                                 {isLow ? 'Low' : 'OK'}
                               </Text>
                             </View>
@@ -648,31 +644,31 @@ export default function ReportsScreen() {
                       <View style={styles.card}>
                         <View style={styles.plRow}>
                           <Text style={styles.plLabel}>Revenue</Text>
-                          <Text style={[styles.plValue, { color: COLORS.success }]}>{fmt(profitLoss.revenue)}</Text>
+                          <Text style={[styles.plValue, { color: theme.success }]}>{fmt(profitLoss.revenue)}</Text>
                         </View>
                         <View style={styles.plRow}>
                           <Text style={styles.plLabel}>Cost of Goods</Text>
-                          <Text style={[styles.plValue, { color: COLORS.error }]}>-{fmt(profitLoss.cost_of_goods)}</Text>
+                          <Text style={[styles.plValue, { color: theme.error }]}>-{fmt(profitLoss.cost_of_goods)}</Text>
                         </View>
                         <View style={[styles.plRow, styles.plDivider]}>
                           <Text style={[styles.plLabel, { fontWeight: '700' }]}>Gross Profit</Text>
-                          <Text style={[styles.plValue, { fontWeight: '700', color: COLORS.accent }]}>
+                          <Text style={[styles.plValue, { fontWeight: '700', color: theme.accent }]}>
                             {fmt(profitLoss.gross_profit)} ({profitLoss.gross_margin}%)
                           </Text>
                         </View>
                         <View style={styles.plRow}>
                           <Text style={styles.plLabel}>Refunds</Text>
-                          <Text style={[styles.plValue, { color: COLORS.error }]}>-{fmt(profitLoss.refunds)}</Text>
+                          <Text style={[styles.plValue, { color: theme.error }]}>-{fmt(profitLoss.refunds)}</Text>
                         </View>
                         <View style={styles.plRow}>
                           <Text style={styles.plLabel}>Discounts</Text>
-                          <Text style={[styles.plValue, { color: COLORS.error }]}>-{fmt(profitLoss.discounts)}</Text>
+                          <Text style={[styles.plValue, { color: theme.error }]}>-{fmt(profitLoss.discounts)}</Text>
                         </View>
                         <View style={[styles.plRow, styles.plDividerBold]}>
                           <Text style={[styles.plLabel, { fontWeight: '700', fontSize: 16 }]}>Net Profit</Text>
                           <Text style={[styles.plValue, {
                             fontWeight: '700', fontSize: 16,
-                            color: profitLoss.net_profit >= 0 ? COLORS.success : COLORS.error,
+                            color: profitLoss.net_profit >= 0 ? theme.success : theme.error,
                           }]}>
                             {fmt(profitLoss.net_profit)}
                           </Text>
@@ -731,49 +727,49 @@ export default function ReportsScreen() {
 // ---------------------------------------------------------------------------
 // Styles
 // ---------------------------------------------------------------------------
-const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: COLORS.background },
+const createStyles = (theme: any) => StyleSheet.create({
+  container: { flex: 1, backgroundColor: theme.background },
   tabBar: { maxHeight: 50, paddingHorizontal: 12, paddingVertical: 8 },
   tab: {
     paddingHorizontal: 16, paddingVertical: 8, borderRadius: 20,
-    backgroundColor: COLORS.card, marginRight: 8, borderWidth: 1, borderColor: COLORS.border,
+    backgroundColor: theme.surface, marginRight: 8, borderWidth: 1, borderColor: theme.border,
   },
-  tabActive: { backgroundColor: COLORS.accent, borderColor: COLORS.accent },
-  tabText: { color: COLORS.textSecondary, fontSize: 13, fontWeight: '600' },
+  tabActive: { backgroundColor: theme.accent, borderColor: theme.accent },
+  tabText: { color: theme.textSecondary, fontSize: 13, fontWeight: '600' },
   tabTextActive: { color: '#fff' },
   dateBar: {
     paddingHorizontal: 16, paddingVertical: 10,
-    backgroundColor: COLORS.card, borderBottomWidth: 1, borderBottomColor: COLORS.border,
+    backgroundColor: theme.surface, borderBottomWidth: 1, borderBottomColor: theme.border,
   },
   dateQuickBtns: { flexDirection: 'row', gap: 8, marginBottom: 8 },
   dateQuickBtn: {
     paddingHorizontal: 12, paddingVertical: 4, borderRadius: 12,
-    backgroundColor: COLORS.border,
+    backgroundColor: theme.border,
   },
-  dateQuickText: { color: COLORS.textSecondary, fontSize: 12, fontWeight: '600' },
-  dateRange: { color: COLORS.textSecondary, fontSize: 12, marginBottom: 8 },
+  dateQuickText: { color: theme.textSecondary, fontSize: 12, fontWeight: '600' },
+  dateRange: { color: theme.textSecondary, fontSize: 12, marginBottom: 8 },
   dateActions: { flexDirection: 'row', gap: 8 },
   generateBtn: {
-    backgroundColor: COLORS.accent, paddingHorizontal: 20, paddingVertical: 8,
+    backgroundColor: theme.accent, paddingHorizontal: 20, paddingVertical: 8,
     borderRadius: 8,
   },
   generateBtnText: { color: '#fff', fontWeight: '700', fontSize: 13 },
   exportBtn: {
-    backgroundColor: COLORS.border, paddingHorizontal: 20, paddingVertical: 8,
+    backgroundColor: theme.border, paddingHorizontal: 20, paddingVertical: 8,
     borderRadius: 8,
   },
-  exportBtnText: { color: COLORS.textSecondary, fontWeight: '600', fontSize: 13 },
+  exportBtnText: { color: theme.textSecondary, fontWeight: '600', fontSize: 13 },
   content: { flex: 1 },
   contentInner: { padding: 16, paddingBottom: 40 },
   loadingContainer: { alignItems: 'center', paddingVertical: 60 },
-  loadingText: { color: COLORS.textSecondary, marginTop: 12, fontSize: 14 },
+  loadingText: { color: theme.textSecondary, marginTop: 12, fontSize: 14 },
   errorContainer: {
-    backgroundColor: COLORS.error + '22', borderRadius: 12, padding: 16,
+    backgroundColor: theme.error + '22', borderRadius: 12, padding: 16,
     alignItems: 'center',
   },
-  errorText: { color: COLORS.error, fontSize: 14, marginBottom: 12 },
+  errorText: { color: theme.error, fontSize: 14, marginBottom: 12 },
   retryBtn: {
-    backgroundColor: COLORS.error, paddingHorizontal: 20, paddingVertical: 8, borderRadius: 8,
+    backgroundColor: theme.error, paddingHorizontal: 20, paddingVertical: 8, borderRadius: 8,
   },
   retryBtnText: { color: '#fff', fontWeight: '600' },
   statGrid: {
@@ -786,57 +782,57 @@ const styles = StyleSheet.create({
   statValue: { fontSize: 20, fontWeight: '700' },
   section: { marginBottom: 16 },
   sectionTitle: {
-    color: COLORS.textSecondary, fontSize: 12, fontWeight: '700',
+    color: theme.textSecondary, fontSize: 12, fontWeight: '700',
     textTransform: 'uppercase', letterSpacing: 1, marginBottom: 8,
   },
   card: {
-    backgroundColor: COLORS.card, borderRadius: 12, padding: 14,
-    borderWidth: 1, borderColor: COLORS.border,
+    backgroundColor: theme.surface, borderRadius: 12, padding: 14,
+    borderWidth: 1, borderColor: theme.border,
   },
   rowBetween: {
     flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between',
-    paddingVertical: 10, borderBottomWidth: 1, borderBottomColor: COLORS.border,
+    paddingVertical: 10, borderBottomWidth: 1, borderBottomColor: theme.border,
   },
-  rowLabel: { color: COLORS.text, fontSize: 14, fontWeight: '600' },
-  rowSub: { color: COLORS.textSecondary, fontSize: 12, marginTop: 2 },
-  rowValue: { color: COLORS.text, fontSize: 14, fontWeight: '700' },
+  rowLabel: { color: theme.text, fontSize: 14, fontWeight: '600' },
+  rowSub: { color: theme.textSecondary, fontSize: 12, marginTop: 2 },
+  rowValue: { color: theme.text, fontSize: 14, fontWeight: '700' },
   badge: { paddingHorizontal: 8, paddingVertical: 3, borderRadius: 8 },
   badgeText: { fontSize: 11, fontWeight: '700' },
   staffRow: {
     flexDirection: 'row', alignItems: 'center', paddingVertical: 10,
-    borderBottomWidth: 1, borderBottomColor: COLORS.border,
+    borderBottomWidth: 1, borderBottomColor: theme.border,
   },
   staffAvatar: {
-    width: 36, height: 36, borderRadius: 18, backgroundColor: COLORS.accent + '33',
+    width: 36, height: 36, borderRadius: 18, backgroundColor: theme.accent + '33',
     justifyContent: 'center', alignItems: 'center', marginRight: 12,
   },
-  staffAvatarText: { color: COLORS.accent, fontWeight: '700', fontSize: 14 },
+  staffAvatarText: { color: theme.accent, fontWeight: '700', fontSize: 14 },
   emptyState: { alignItems: 'center', paddingVertical: 60 },
   emptyIcon: {
-    fontSize: 32, fontWeight: '700', color: COLORS.accent,
-    backgroundColor: COLORS.accent + '22', width: 64, height: 64,
+    fontSize: 32, fontWeight: '700', color: theme.accent,
+    backgroundColor: theme.accent + '22', width: 64, height: 64,
     borderRadius: 32, textAlign: 'center', lineHeight: 64, marginBottom: 12,
   },
-  emptyTitle: { color: COLORS.text, fontSize: 18, fontWeight: '700' },
-  emptySubtitle: { color: COLORS.textSecondary, fontSize: 14, marginTop: 4 },
+  emptyTitle: { color: theme.text, fontSize: 18, fontWeight: '700' },
+  emptySubtitle: { color: theme.textSecondary, fontSize: 14, marginTop: 4 },
   chartContainer: { height: 140, marginVertical: 8 },
   barRow: { flexDirection: 'row', alignItems: 'flex-end', height: 120, paddingHorizontal: 4 },
   barCol: { alignItems: 'center', marginHorizontal: 3, width: 20 },
   bar: { width: 16, borderRadius: 4 },
-  barLabel: { color: COLORS.textSecondary, fontSize: 9, marginTop: 4 },
+  barLabel: { color: theme.textSecondary, fontSize: 9, marginTop: 4 },
   pieRow: {
     flexDirection: 'row', alignItems: 'center', paddingVertical: 8,
-    borderBottomWidth: 1, borderBottomColor: COLORS.border,
+    borderBottomWidth: 1, borderBottomColor: theme.border,
   },
   pieDot: { width: 12, height: 12, borderRadius: 6, marginRight: 10 },
-  pieLabel: { color: COLORS.text, fontSize: 14, flex: 1, textTransform: 'capitalize' },
-  pieValue: { color: COLORS.textSecondary, fontSize: 13, fontWeight: '600' },
+  pieLabel: { color: theme.text, fontSize: 14, flex: 1, textTransform: 'capitalize' },
+  pieValue: { color: theme.textSecondary, fontSize: 13, fontWeight: '600' },
   plRow: {
     flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center',
     paddingVertical: 8,
   },
-  plLabel: { color: COLORS.textSecondary, fontSize: 14 },
-  plValue: { color: COLORS.text, fontSize: 14, fontWeight: '600' },
-  plDivider: { borderTopWidth: 1, borderTopColor: COLORS.border, marginTop: 4, paddingTop: 12 },
-  plDividerBold: { borderTopWidth: 2, borderTopColor: COLORS.text, marginTop: 4, paddingTop: 12 },
+  plLabel: { color: theme.textSecondary, fontSize: 14 },
+  plValue: { color: theme.text, fontSize: 14, fontWeight: '600' },
+  plDivider: { borderTopWidth: 1, borderTopColor: theme.border, marginTop: 4, paddingTop: 12 },
+  plDividerBold: { borderTopWidth: 2, borderTopColor: theme.text, marginTop: 4, paddingTop: 12 },
 });

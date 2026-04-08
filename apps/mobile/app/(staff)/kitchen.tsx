@@ -14,6 +14,7 @@ import {
 import { useApi } from '@/hooks/useApi';
 import { useSocketEvent } from '@/hooks/useSocket';
 import { OfflineBanner } from '@/components/common/OfflineBanner';
+import { useTheme, typography, spacing, radius } from '@/lib/theme';
 
 // ---------------------------------------------------------------------------
 // Types
@@ -55,21 +56,6 @@ interface KitchenOrder {
 // ---------------------------------------------------------------------------
 // Constants
 // ---------------------------------------------------------------------------
-const COLORS = {
-  background: '#1a1a2e',
-  card: '#16213e',
-  cardLight: '#1e2a47',
-  accent: '#6c63ff',
-  text: '#ffffff',
-  textSecondary: '#8888aa',
-  success: '#00c853',
-  warning: '#ffa726',
-  error: '#ef5350',
-  border: '#2d2d44',
-  dinein: '#6c63ff',
-  takeaway: '#ffa726',
-  delivery: '#00c853',
-};
 
 const URGENCY_THRESHOLDS = {
   green: 5,   // < 5 min
@@ -90,23 +76,26 @@ function formatElapsed(dateStr: string): string {
   return `${Math.floor(mins / 60)}h ${mins % 60}m`;
 }
 
-function getUrgencyColor(dateStr: string): string {
-  const mins = getMinutesSince(dateStr);
-  if (mins < URGENCY_THRESHOLDS.green) return COLORS.success;
-  if (mins < URGENCY_THRESHOLDS.yellow) return COLORS.warning;
-  return COLORS.error;
-}
-
-function getOrderTypeLabel(type?: string): { label: string; color: string } {
-  if (type === 'dine_in') return { label: 'Dine-In', color: COLORS.dinein };
-  if (type === 'delivery') return { label: 'Delivery', color: COLORS.delivery };
-  return { label: 'Takeaway', color: COLORS.takeaway };
-}
 
 // ---------------------------------------------------------------------------
 // Component
 // ---------------------------------------------------------------------------
 export default function KitchenDisplayScreen() {
+  const theme = useTheme();
+  const styles = createStyles(theme);
+
+  function getOrderTypeLabel(type?: string): { label: string; color: string } {
+    if (type === 'dine_in') return { label: 'Dine-In', color: theme.accent };
+    if (type === 'delivery') return { label: 'Delivery', color: theme.success };
+    return { label: 'Takeaway', color: theme.warning };
+  }
+
+  function getUrgencyColor(dateStr: string): string {
+    const mins = getMinutesSince(dateStr);
+    if (mins < URGENCY_THRESHOLDS.green) return theme.success;
+    if (mins < URGENCY_THRESHOLDS.yellow) return theme.warning;
+    return theme.error;
+  }
   const api = useApi();
   const [orders, setOrders] = useState<KitchenOrder[]>([]);
   const [loading, setLoading] = useState(true);
@@ -320,13 +309,13 @@ export default function KitchenDisplayScreen() {
                 const courseItems = order.items.filter((i) => i.course_id === course.course_id);
                 const courseStatusColor =
                   course.status === 'fired'
-                    ? COLORS.warning
+                    ? theme.warning
                     : course.status === 'preparing'
-                    ? COLORS.accent
+                    ? theme.accent
                     : course.status === 'ready'
-                    ? COLORS.success
+                    ? theme.success
                     : course.status === 'served'
-                    ? COLORS.textSecondary
+                    ? theme.textSecondary
                     : '#555';
 
                 return (
@@ -380,7 +369,7 @@ export default function KitchenDisplayScreen() {
                     <View style={styles.courseActions}>
                       {course.status === 'waiting' && (
                         <Pressable
-                          style={[styles.courseActionBtn, { backgroundColor: COLORS.warning }]}
+                          style={[styles.courseActionBtn, { backgroundColor: theme.warning }]}
                           onPress={() => fireCourse(order.id, course.course_id)}
                         >
                           <Text style={styles.courseActionText}>FIRE</Text>
@@ -388,7 +377,7 @@ export default function KitchenDisplayScreen() {
                       )}
                       {course.status === 'fired' && (
                         <Pressable
-                          style={[styles.courseActionBtn, { backgroundColor: COLORS.accent }]}
+                          style={[styles.courseActionBtn, { backgroundColor: theme.accent }]}
                           onPress={() => updateCourseStatus(order.id, course.course_id, 'preparing')}
                         >
                           <Text style={styles.courseActionText}>Start Prep</Text>
@@ -396,7 +385,7 @@ export default function KitchenDisplayScreen() {
                       )}
                       {course.status === 'preparing' && (
                         <Pressable
-                          style={[styles.courseActionBtn, { backgroundColor: COLORS.success }]}
+                          style={[styles.courseActionBtn, { backgroundColor: theme.success }]}
                           onPress={() => updateCourseStatus(order.id, course.course_id, 'ready')}
                         >
                           <Text style={styles.courseActionText}>Ready</Text>
@@ -404,7 +393,7 @@ export default function KitchenDisplayScreen() {
                       )}
                       {course.status === 'ready' && (
                         <Pressable
-                          style={[styles.courseActionBtn, { backgroundColor: COLORS.textSecondary }]}
+                          style={[styles.courseActionBtn, { backgroundColor: theme.textSecondary }]}
                           onPress={() => updateCourseStatus(order.id, course.course_id, 'served')}
                         >
                           <Text style={styles.courseActionText}>Served</Text>
@@ -448,7 +437,7 @@ export default function KitchenDisplayScreen() {
           <View style={styles.bumpRow}>
             {order.status === 'pending' && (
               <Pressable
-                style={[styles.bumpBtn, { backgroundColor: COLORS.accent }]}
+                style={[styles.bumpBtn, { backgroundColor: theme.accent }]}
                 onPress={() => bumpOrder(order)}
               >
                 <Text style={styles.bumpBtnText}>Start Preparing</Text>
@@ -456,7 +445,7 @@ export default function KitchenDisplayScreen() {
             )}
             {order.status === 'preparing' && (
               <Pressable
-                style={[styles.bumpBtn, { backgroundColor: COLORS.success }]}
+                style={[styles.bumpBtn, { backgroundColor: theme.success }]}
                 onPress={() => bumpOrder(order)}
               >
                 <Text style={styles.bumpBtnText}>BUMP (Ready)</Text>
@@ -464,7 +453,7 @@ export default function KitchenDisplayScreen() {
             )}
             {order.status === 'ready' && (
               <Pressable
-                style={[styles.bumpBtn, { backgroundColor: COLORS.textSecondary }]}
+                style={[styles.bumpBtn, { backgroundColor: theme.textSecondary }]}
                 onPress={() => bumpOrder(order)}
               >
                 <Text style={styles.bumpBtnText}>Complete</Text>
@@ -484,7 +473,7 @@ export default function KitchenDisplayScreen() {
     return (
       <SafeAreaView style={styles.container}>
         <View style={styles.loadingContainer}>
-          <ActivityIndicator size="large" color={COLORS.accent} />
+          <ActivityIndicator size="large" color={theme.accent} />
           <Text style={styles.loadingText}>Loading kitchen display...</Text>
         </View>
       </SafeAreaView>
@@ -564,13 +553,13 @@ export default function KitchenDisplayScreen() {
       <ScrollView
         style={styles.kanbanContainer}
         refreshControl={
-          <RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={COLORS.accent} />
+          <RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={theme.accent} />
         }
       >
         {/* Pending */}
         <View style={styles.kanbanColumn}>
           <View style={styles.columnHeader}>
-            <View style={[styles.columnDot, { backgroundColor: COLORS.warning }]} />
+            <View style={[styles.columnDot, { backgroundColor: theme.warning }]} />
             <Text style={styles.columnTitle}>
               Pending ({ordersByStatus.pending.length})
             </Text>
@@ -587,7 +576,7 @@ export default function KitchenDisplayScreen() {
         {/* Preparing */}
         <View style={styles.kanbanColumn}>
           <View style={styles.columnHeader}>
-            <View style={[styles.columnDot, { backgroundColor: COLORS.accent }]} />
+            <View style={[styles.columnDot, { backgroundColor: theme.accent }]} />
             <Text style={styles.columnTitle}>
               Preparing ({ordersByStatus.preparing.length})
             </Text>
@@ -604,7 +593,7 @@ export default function KitchenDisplayScreen() {
         {/* Ready */}
         <View style={styles.kanbanColumn}>
           <View style={styles.columnHeader}>
-            <View style={[styles.columnDot, { backgroundColor: COLORS.success }]} />
+            <View style={[styles.columnDot, { backgroundColor: theme.success }]} />
             <Text style={styles.columnTitle}>
               Ready ({ordersByStatus.ready.length})
             </Text>
@@ -625,10 +614,10 @@ export default function KitchenDisplayScreen() {
 // ---------------------------------------------------------------------------
 // Styles
 // ---------------------------------------------------------------------------
-const styles = StyleSheet.create({
+const createStyles = (theme: any) => StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: COLORS.background,
+    backgroundColor: theme.background,
   },
   loadingContainer: {
     flex: 1,
@@ -637,7 +626,7 @@ const styles = StyleSheet.create({
     gap: 12,
   },
   loadingText: {
-    color: COLORS.textSecondary,
+    color: theme.textSecondary,
     fontSize: 14,
   },
   // Header
@@ -654,18 +643,18 @@ const styles = StyleSheet.create({
     gap: 10,
   },
   headerTitle: {
-    color: COLORS.text,
+    color: theme.text,
     fontSize: 22,
     fontWeight: 'bold',
   },
   activeCountBadge: {
-    backgroundColor: COLORS.error + '22',
+    backgroundColor: theme.error + '22',
     paddingHorizontal: 10,
     paddingVertical: 3,
     borderRadius: 12,
   },
   activeCountText: {
-    color: COLORS.error,
+    color: theme.error,
     fontSize: 12,
     fontWeight: '700',
   },
@@ -673,17 +662,17 @@ const styles = StyleSheet.create({
     paddingHorizontal: 12,
     paddingVertical: 6,
     borderRadius: 8,
-    backgroundColor: COLORS.card,
+    backgroundColor: theme.surface,
     borderWidth: 1,
-    borderColor: COLORS.border,
+    borderColor: theme.border,
   },
   fullscreenBtnText: {
-    color: COLORS.textSecondary,
+    color: theme.textSecondary,
     fontSize: 12,
     fontWeight: '600',
   },
   exitFullscreen: {
-    backgroundColor: COLORS.accent,
+    backgroundColor: theme.accent,
     paddingHorizontal: 16,
     paddingVertical: 8,
     borderRadius: 8,
@@ -691,7 +680,7 @@ const styles = StyleSheet.create({
     margin: 10,
   },
   exitFullscreenText: {
-    color: COLORS.text,
+    color: theme.text,
     fontSize: 12,
     fontWeight: '700',
   },
@@ -708,28 +697,28 @@ const styles = StyleSheet.create({
     paddingHorizontal: 16,
     paddingVertical: 8,
     borderRadius: 20,
-    backgroundColor: COLORS.card,
+    backgroundColor: theme.surface,
     borderWidth: 1,
-    borderColor: COLORS.border,
+    borderColor: theme.border,
   },
   stationTabActive: {
-    backgroundColor: COLORS.accent,
-    borderColor: COLORS.accent,
+    backgroundColor: theme.accent,
+    borderColor: theme.accent,
   },
   stationTabText: {
-    color: COLORS.textSecondary,
+    color: theme.textSecondary,
     fontSize: 13,
     fontWeight: '600',
   },
   stationTabTextActive: {
-    color: COLORS.text,
+    color: theme.text,
   },
   // Error
   errorBanner: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
-    backgroundColor: COLORS.error + '22',
+    backgroundColor: theme.error + '22',
     marginHorizontal: 12,
     marginBottom: 8,
     paddingHorizontal: 14,
@@ -737,12 +726,12 @@ const styles = StyleSheet.create({
     borderRadius: 8,
   },
   errorText: {
-    color: COLORS.error,
+    color: theme.error,
     fontSize: 13,
     flex: 1,
   },
   errorRetry: {
-    color: COLORS.accent,
+    color: theme.accent,
     fontSize: 13,
     fontWeight: '700',
     marginLeft: 12,
@@ -768,31 +757,31 @@ const styles = StyleSheet.create({
     borderRadius: 5,
   },
   columnTitle: {
-    color: COLORS.text,
+    color: theme.text,
     fontSize: 16,
     fontWeight: '700',
   },
   emptyColumn: {
-    backgroundColor: COLORS.card,
+    backgroundColor: theme.surface,
     borderRadius: 12,
     paddingVertical: 24,
     alignItems: 'center',
     borderWidth: 1,
     borderStyle: 'dashed',
-    borderColor: COLORS.border,
+    borderColor: theme.border,
   },
   emptyColumnText: {
-    color: COLORS.textSecondary,
+    color: theme.textSecondary,
     fontSize: 13,
   },
   // Kitchen card
   kitchenCard: {
-    backgroundColor: COLORS.card,
+    backgroundColor: theme.surface,
     borderRadius: 12,
     padding: 14,
     marginBottom: 10,
     borderWidth: 1,
-    borderColor: COLORS.border,
+    borderColor: theme.border,
   },
   cardHeader: {
     flexDirection: 'row',
@@ -811,7 +800,7 @@ const styles = StyleSheet.create({
     gap: 6,
   },
   cardOrderNum: {
-    color: COLORS.text,
+    color: theme.text,
     fontSize: 16,
     fontWeight: 'bold',
   },
@@ -825,13 +814,13 @@ const styles = StyleSheet.create({
     fontWeight: '700',
   },
   tablePill: {
-    backgroundColor: COLORS.border,
+    backgroundColor: theme.border,
     paddingHorizontal: 6,
     paddingVertical: 2,
     borderRadius: 4,
   },
   tablePillText: {
-    color: COLORS.textSecondary,
+    color: theme.textSecondary,
     fontSize: 10,
     fontWeight: '600',
   },
@@ -845,7 +834,7 @@ const styles = StyleSheet.create({
     fontWeight: '700',
   },
   cardCustomer: {
-    color: COLORS.textSecondary,
+    color: theme.textSecondary,
     fontSize: 12,
     marginBottom: 6,
   },
@@ -880,7 +869,7 @@ const styles = StyleSheet.create({
     fontWeight: '600',
   },
   firedTime: {
-    color: COLORS.textSecondary,
+    color: theme.textSecondary,
     fontSize: 10,
     marginBottom: 4,
   },
@@ -895,7 +884,7 @@ const styles = StyleSheet.create({
     borderRadius: 6,
   },
   courseActionText: {
-    color: COLORS.text,
+    color: theme.text,
     fontSize: 11,
     fontWeight: '700',
   },
@@ -907,22 +896,22 @@ const styles = StyleSheet.create({
     marginBottom: 4,
   },
   kitchenItemText: {
-    color: COLORS.text,
+    color: theme.text,
     fontSize: 14,
     fontWeight: '500',
   },
   voidedItem: {
     textDecorationLine: 'line-through',
-    color: COLORS.error,
+    color: theme.error,
     opacity: 0.6,
   },
   modifierText: {
-    color: COLORS.textSecondary,
+    color: theme.textSecondary,
     fontSize: 11,
     paddingLeft: 16,
   },
   instructionText: {
-    color: COLORS.warning,
+    color: theme.warning,
     fontSize: 11,
     fontWeight: '600',
     fontStyle: 'italic',
@@ -942,7 +931,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   bumpBtnText: {
-    color: COLORS.text,
+    color: theme.text,
     fontSize: 14,
     fontWeight: 'bold',
   },

@@ -16,6 +16,7 @@ import {
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useApi } from '@/hooks/useApi';
+import { useTheme, typography, spacing, radius } from '@/lib/theme';
 
 // ---------------------------------------------------------------------------
 // Types
@@ -50,17 +51,6 @@ interface TierSetting {
 // ---------------------------------------------------------------------------
 // Constants
 // ---------------------------------------------------------------------------
-const COLORS = {
-  background: '#1a1a2e',
-  card: '#16213e',
-  accent: '#6c63ff',
-  text: '#ffffff',
-  textSecondary: '#8888aa',
-  success: '#00c853',
-  warning: '#ffa726',
-  error: '#ef5350',
-  border: '#2d2d44',
-};
 
 const TIER_COLORS: Record<string, string> = {
   Bronze: '#cd7f32',
@@ -78,6 +68,8 @@ const DEFAULT_TIERS: TierSetting[] = [
 // Component
 // ---------------------------------------------------------------------------
 export default function LoyaltyScreen() {
+  const theme = useTheme();
+  const styles = createStyles(theme);
   const api = useApi();
 
   const [accounts, setAccounts] = useState<LoyaltyAccount[]>([]);
@@ -182,7 +174,7 @@ export default function LoyaltyScreen() {
   if (loading) {
     return (
       <View style={styles.centered}>
-        <ActivityIndicator size="large" color={COLORS.accent} />
+        <ActivityIndicator size="large" color={theme.accent} />
         <Text style={styles.loadingText}>Loading loyalty program...</Text>
       </View>
     );
@@ -191,7 +183,7 @@ export default function LoyaltyScreen() {
   if (error) {
     return (
       <View style={styles.centered}>
-        <Ionicons name="alert-circle" size={48} color={COLORS.error} />
+        <Ionicons name="alert-circle" size={48} color={theme.error} />
         <Text style={styles.errorText}>{error}</Text>
         <Pressable style={styles.retryBtn} onPress={fetchData}>
           <Text style={styles.retryText}>Retry</Text>
@@ -204,7 +196,7 @@ export default function LoyaltyScreen() {
     <View style={styles.container}>
       <ScrollView
         refreshControl={
-          <RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={COLORS.accent} />
+          <RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={theme.accent} />
         }
         contentContainerStyle={{ paddingBottom: 40 }}
       >
@@ -230,22 +222,22 @@ export default function LoyaltyScreen() {
             {/* Overview Stats */}
             <View style={styles.overviewGrid}>
               <View style={styles.overviewCard}>
-                <Ionicons name="people" size={24} color={COLORS.accent} />
+                <Ionicons name="people" size={24} color={theme.accent} />
                 <Text style={styles.overviewValue}>{accounts.length}</Text>
                 <Text style={styles.overviewLabel}>Active Members</Text>
               </View>
               <View style={styles.overviewCard}>
-                <Ionicons name="star" size={24} color={COLORS.warning} />
+                <Ionicons name="star" size={24} color={theme.warning} />
                 <Text style={styles.overviewValue}>{totalIssued.toLocaleString()}</Text>
                 <Text style={styles.overviewLabel}>Points Issued</Text>
               </View>
               <View style={styles.overviewCard}>
-                <Ionicons name="trending-up" size={24} color={COLORS.success} />
+                <Ionicons name="trending-up" size={24} color={theme.success} />
                 <Text style={styles.overviewValue}>{redemptionRate}%</Text>
                 <Text style={styles.overviewLabel}>Redemption Rate</Text>
               </View>
               <View style={styles.overviewCard}>
-                <Ionicons name="wallet" size={24} color={COLORS.textSecondary} />
+                <Ionicons name="wallet" size={24} color={theme.textSecondary} />
                 <Text style={styles.overviewValue}>{totalPoints.toLocaleString()}</Text>
                 <Text style={styles.overviewLabel}>Outstanding Points</Text>
               </View>
@@ -282,18 +274,18 @@ export default function LoyaltyScreen() {
           <View style={styles.section}>
             {accounts.length === 0 ? (
               <View style={styles.emptyState}>
-                <Ionicons name="gift" size={48} color={COLORS.textSecondary} />
+                <Ionicons name="gift" size={48} color={theme.textSecondary} />
                 <Text style={styles.emptyText}>
                   No loyalty accounts. Customers get accounts automatically when they place orders.
                 </Text>
               </View>
             ) : (
               accounts.map((acc) => {
-                const tierColor = TIER_COLORS[acc.tier] || COLORS.textSecondary;
+                const tierColor = TIER_COLORS[acc.tier] || theme.textSecondary;
                 return (
                   <View key={acc.id} style={styles.accountCard}>
                     <View style={styles.accountHeader}>
-                      <View style={[styles.accountAvatar, { backgroundColor: COLORS.accent }]}>
+                      <View style={[styles.accountAvatar, { backgroundColor: theme.accent }]}>
                         <Text style={styles.accountAvatarText}>
                           {acc.customer_name.charAt(0).toUpperCase()}
                         </Text>
@@ -320,7 +312,7 @@ export default function LoyaltyScreen() {
                         <Text style={styles.accountStatLabel}>Orders</Text>
                       </View>
                       <View style={styles.accountStat}>
-                        <Text style={[styles.accountStatValue, { color: COLORS.accent }]}>
+                        <Text style={[styles.accountStatValue, { color: theme.accent }]}>
                           ${(acc.total_spent || 0).toFixed(2)}
                         </Text>
                         <Text style={styles.accountStatLabel}>Spent</Text>
@@ -333,7 +325,7 @@ export default function LoyaltyScreen() {
                         setShowAwardModal(true);
                       }}
                     >
-                      <Ionicons name="gift" size={14} color={COLORS.accent} />
+                      <Ionicons name="gift" size={14} color={theme.accent} />
                       <Text style={styles.accountAwardText}>Award Points</Text>
                     </Pressable>
                   </View>
@@ -347,7 +339,7 @@ export default function LoyaltyScreen() {
           <View style={styles.section}>
             {recentTxns.length === 0 ? (
               <View style={styles.emptyState}>
-                <Ionicons name="swap-vertical" size={48} color={COLORS.textSecondary} />
+                <Ionicons name="swap-vertical" size={48} color={theme.textSecondary} />
                 <Text style={styles.emptyText}>No recent transactions</Text>
               </View>
             ) : (
@@ -357,7 +349,7 @@ export default function LoyaltyScreen() {
                     <Ionicons
                       name={txn.points_change > 0 ? 'arrow-up-circle' : 'arrow-down-circle'}
                       size={24}
-                      color={txn.points_change > 0 ? COLORS.success : COLORS.error}
+                      color={txn.points_change > 0 ? theme.success : theme.error}
                     />
                     <View style={{ flex: 1 }}>
                       {txn.customer_name && (
@@ -373,7 +365,7 @@ export default function LoyaltyScreen() {
                   <Text
                     style={[
                       styles.txnPoints,
-                      { color: txn.points_change > 0 ? COLORS.success : COLORS.error },
+                      { color: txn.points_change > 0 ? theme.success : theme.error },
                     ]}
                   >
                     {txn.points_change > 0 ? '+' : ''}{txn.points_change}
@@ -388,7 +380,7 @@ export default function LoyaltyScreen() {
           <View style={styles.section}>
             <Text style={styles.sectionTitle}>Tier Settings</Text>
             {tiers.map((tier) => {
-              const color = TIER_COLORS[tier.name] || COLORS.accent;
+              const color = TIER_COLORS[tier.name] || theme.accent;
               return (
                 <View key={tier.name} style={styles.tierSettingCard}>
                   <View style={styles.tierSettingHeader}>
@@ -410,11 +402,11 @@ export default function LoyaltyScreen() {
             <View style={styles.earningRuleCard}>
               <Text style={styles.earningRuleTitle}>Points Earning Rules</Text>
               <View style={styles.earningRule}>
-                <Ionicons name="cash" size={16} color={COLORS.success} />
+                <Ionicons name="cash" size={16} color={theme.success} />
                 <Text style={styles.earningRuleText}>1 point per $1 spent (base rate)</Text>
               </View>
               <View style={styles.earningRule}>
-                <Ionicons name="star" size={16} color={COLORS.warning} />
+                <Ionicons name="star" size={16} color={theme.warning} />
                 <Text style={styles.earningRuleText}>Silver: 1.5x multiplier</Text>
               </View>
               <View style={styles.earningRule}>
@@ -436,7 +428,7 @@ export default function LoyaltyScreen() {
             <View style={styles.modalHeader}>
               <Text style={styles.modalTitle}>Award Points</Text>
               <Pressable onPress={() => setShowAwardModal(false)}>
-                <Ionicons name="close" size={24} color={COLORS.text} />
+                <Ionicons name="close" size={24} color={theme.text} />
               </Pressable>
             </View>
             <ScrollView style={styles.modalBody}>
@@ -470,7 +462,7 @@ export default function LoyaltyScreen() {
                 onChangeText={setAwardPoints}
                 keyboardType="numeric"
                 placeholder="Enter points amount"
-                placeholderTextColor={COLORS.textSecondary}
+                placeholderTextColor={theme.textSecondary}
               />
 
               <Text style={styles.fieldLabel}>Reason</Text>
@@ -479,7 +471,7 @@ export default function LoyaltyScreen() {
                 value={awardReason}
                 onChangeText={setAwardReason}
                 placeholder="e.g. Referral bonus, Promotion"
-                placeholderTextColor={COLORS.textSecondary}
+                placeholderTextColor={theme.textSecondary}
               />
             </ScrollView>
             <View style={styles.modalFooter}>
@@ -511,94 +503,94 @@ export default function LoyaltyScreen() {
 // ---------------------------------------------------------------------------
 // Styles
 // ---------------------------------------------------------------------------
-const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: COLORS.background },
-  centered: { flex: 1, backgroundColor: COLORS.background, justifyContent: 'center', alignItems: 'center', padding: 20 },
-  loadingText: { color: COLORS.textSecondary, marginTop: 12, fontSize: 14 },
-  errorText: { color: COLORS.error, marginTop: 12, fontSize: 14, textAlign: 'center' },
-  retryBtn: { marginTop: 16, paddingHorizontal: 24, paddingVertical: 10, backgroundColor: COLORS.accent, borderRadius: 8 },
+const createStyles = (theme: any) => StyleSheet.create({
+  container: { flex: 1, backgroundColor: theme.background },
+  centered: { flex: 1, backgroundColor: theme.background, justifyContent: 'center', alignItems: 'center', padding: 20 },
+  loadingText: { color: theme.textSecondary, marginTop: 12, fontSize: 14 },
+  errorText: { color: theme.error, marginTop: 12, fontSize: 14, textAlign: 'center' },
+  retryBtn: { marginTop: 16, paddingHorizontal: 24, paddingVertical: 10, backgroundColor: theme.accent, borderRadius: 8 },
   retryText: { color: '#fff', fontWeight: '600' },
-  screenTitle: { fontSize: 22, fontWeight: '700', color: COLORS.text, paddingHorizontal: 16, paddingTop: 16, paddingBottom: 4 },
+  screenTitle: { fontSize: 22, fontWeight: '700', color: theme.text, paddingHorizontal: 16, paddingTop: 16, paddingBottom: 4 },
 
   tabRow: { paddingHorizontal: 16, paddingVertical: 10, maxHeight: 52 },
-  tab: { paddingHorizontal: 16, paddingVertical: 8, borderRadius: 10, backgroundColor: COLORS.card, borderWidth: 1, borderColor: COLORS.border, marginRight: 8 },
-  tabActive: { backgroundColor: COLORS.accent + '33', borderColor: COLORS.accent },
-  tabText: { color: COLORS.textSecondary, fontSize: 13, fontWeight: '500' },
-  tabTextActive: { color: COLORS.accent },
+  tab: { paddingHorizontal: 16, paddingVertical: 8, borderRadius: 10, backgroundColor: theme.surface, borderWidth: 1, borderColor: theme.border, marginRight: 8 },
+  tabActive: { backgroundColor: theme.accent + '33', borderColor: theme.accent },
+  tabText: { color: theme.textSecondary, fontSize: 13, fontWeight: '500' },
+  tabTextActive: { color: theme.accent },
   section: { paddingHorizontal: 16 },
 
   // Overview
   overviewGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: 10, marginBottom: 16 },
-  overviewCard: { width: '47%', backgroundColor: COLORS.card, borderRadius: 12, padding: 16, alignItems: 'center', borderWidth: 1, borderColor: COLORS.border },
-  overviewValue: { color: COLORS.text, fontSize: 22, fontWeight: '700', marginTop: 8 },
-  overviewLabel: { color: COLORS.textSecondary, fontSize: 12, marginTop: 4 },
+  overviewCard: { width: '47%', backgroundColor: theme.surface, borderRadius: 12, padding: 16, alignItems: 'center', borderWidth: 1, borderColor: theme.border },
+  overviewValue: { color: theme.text, fontSize: 22, fontWeight: '700', marginTop: 8 },
+  overviewLabel: { color: theme.textSecondary, fontSize: 12, marginTop: 4 },
 
-  sectionTitle: { color: COLORS.text, fontSize: 16, fontWeight: '600', marginBottom: 10, marginTop: 8 },
+  sectionTitle: { color: theme.text, fontSize: 16, fontWeight: '600', marginBottom: 10, marginTop: 8 },
   tierDistRow: { flexDirection: 'row', gap: 10, marginBottom: 16 },
-  tierDistCard: { flex: 1, backgroundColor: COLORS.card, borderRadius: 12, padding: 14, alignItems: 'center', borderWidth: 1 },
+  tierDistCard: { flex: 1, backgroundColor: theme.surface, borderRadius: 12, padding: 14, alignItems: 'center', borderWidth: 1 },
   tierDistValue: { fontSize: 20, fontWeight: '700', marginTop: 6 },
-  tierDistLabel: { color: COLORS.textSecondary, fontSize: 12, marginTop: 4 },
+  tierDistLabel: { color: theme.textSecondary, fontSize: 12, marginTop: 4 },
 
-  awardBtn: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, backgroundColor: COLORS.accent, paddingVertical: 14, borderRadius: 12, marginTop: 8 },
+  awardBtn: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, backgroundColor: theme.accent, paddingVertical: 14, borderRadius: 12, marginTop: 8 },
   awardBtnText: { color: '#fff', fontSize: 16, fontWeight: '600' },
 
   // Accounts
-  accountCard: { backgroundColor: COLORS.card, borderRadius: 12, padding: 14, marginBottom: 10, borderWidth: 1, borderColor: COLORS.border },
+  accountCard: { backgroundColor: theme.surface, borderRadius: 12, padding: 14, marginBottom: 10, borderWidth: 1, borderColor: theme.border },
   accountHeader: { flexDirection: 'row', alignItems: 'center', gap: 10, marginBottom: 10 },
   accountAvatar: { width: 36, height: 36, borderRadius: 18, justifyContent: 'center', alignItems: 'center' },
   accountAvatarText: { color: '#fff', fontSize: 16, fontWeight: '700' },
-  accountName: { color: COLORS.text, fontSize: 15, fontWeight: '600' },
-  accountPhone: { color: COLORS.textSecondary, fontSize: 12, marginTop: 2 },
+  accountName: { color: theme.text, fontSize: 15, fontWeight: '600' },
+  accountPhone: { color: theme.textSecondary, fontSize: 12, marginTop: 2 },
   tierBadge: { paddingHorizontal: 10, paddingVertical: 3, borderRadius: 8 },
   tierBadgeText: { fontSize: 11, fontWeight: '600' },
   accountStats: { flexDirection: 'row', gap: 10, marginBottom: 8 },
-  accountStat: { flex: 1, backgroundColor: COLORS.background, borderRadius: 8, padding: 10, alignItems: 'center' },
-  accountStatValue: { color: COLORS.text, fontSize: 15, fontWeight: '700' },
-  accountStatLabel: { color: COLORS.textSecondary, fontSize: 10, marginTop: 2 },
-  accountAwardBtn: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 4, paddingVertical: 8, borderTopWidth: 1, borderTopColor: COLORS.border },
-  accountAwardText: { color: COLORS.accent, fontSize: 13, fontWeight: '500' },
+  accountStat: { flex: 1, backgroundColor: theme.background, borderRadius: 8, padding: 10, alignItems: 'center' },
+  accountStatValue: { color: theme.text, fontSize: 15, fontWeight: '700' },
+  accountStatLabel: { color: theme.textSecondary, fontSize: 10, marginTop: 2 },
+  accountAwardBtn: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 4, paddingVertical: 8, borderTopWidth: 1, borderTopColor: theme.border },
+  accountAwardText: { color: theme.accent, fontSize: 13, fontWeight: '500' },
 
   // Transactions
-  txnCard: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingVertical: 12, borderBottomWidth: 1, borderBottomColor: COLORS.border },
+  txnCard: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingVertical: 12, borderBottomWidth: 1, borderBottomColor: theme.border },
   txnLeft: { flexDirection: 'row', alignItems: 'flex-start', gap: 10, flex: 1 },
-  txnCustomer: { color: COLORS.text, fontSize: 14, fontWeight: '600' },
-  txnType: { color: COLORS.textSecondary, fontSize: 12, marginTop: 2 },
-  txnNotes: { color: COLORS.textSecondary, fontSize: 11, marginTop: 2 },
-  txnDate: { color: COLORS.textSecondary, fontSize: 11, marginTop: 4 },
+  txnCustomer: { color: theme.text, fontSize: 14, fontWeight: '600' },
+  txnType: { color: theme.textSecondary, fontSize: 12, marginTop: 2 },
+  txnNotes: { color: theme.textSecondary, fontSize: 11, marginTop: 2 },
+  txnDate: { color: theme.textSecondary, fontSize: 11, marginTop: 4 },
   txnPoints: { fontSize: 16, fontWeight: '700' },
 
   // Tiers
-  tierSettingCard: { backgroundColor: COLORS.card, borderRadius: 12, padding: 14, marginBottom: 10, borderWidth: 1, borderColor: COLORS.border },
+  tierSettingCard: { backgroundColor: theme.surface, borderRadius: 12, padding: 14, marginBottom: 10, borderWidth: 1, borderColor: theme.border },
   tierSettingHeader: { flexDirection: 'row', alignItems: 'center', gap: 8, marginBottom: 10 },
   tierSettingName: { fontSize: 16, fontWeight: '700' },
   tierSettingDetail: { flexDirection: 'row', justifyContent: 'space-between', paddingVertical: 6 },
-  tierSettingLabel: { color: COLORS.textSecondary, fontSize: 13 },
-  tierSettingValue: { color: COLORS.text, fontSize: 13, fontWeight: '500', flex: 1, textAlign: 'right' },
+  tierSettingLabel: { color: theme.textSecondary, fontSize: 13 },
+  tierSettingValue: { color: theme.text, fontSize: 13, fontWeight: '500', flex: 1, textAlign: 'right' },
 
-  earningRuleCard: { backgroundColor: COLORS.card, borderRadius: 12, padding: 14, marginTop: 8, borderWidth: 1, borderColor: COLORS.border },
-  earningRuleTitle: { color: COLORS.text, fontSize: 15, fontWeight: '600', marginBottom: 10 },
+  earningRuleCard: { backgroundColor: theme.surface, borderRadius: 12, padding: 14, marginTop: 8, borderWidth: 1, borderColor: theme.border },
+  earningRuleTitle: { color: theme.text, fontSize: 15, fontWeight: '600', marginBottom: 10 },
   earningRule: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingVertical: 6 },
-  earningRuleText: { color: COLORS.textSecondary, fontSize: 13 },
+  earningRuleText: { color: theme.textSecondary, fontSize: 13 },
 
   emptyState: { alignItems: 'center', paddingVertical: 40 },
-  emptyText: { color: COLORS.textSecondary, fontSize: 14, marginTop: 12, textAlign: 'center' },
+  emptyText: { color: theme.textSecondary, fontSize: 14, marginTop: 12, textAlign: 'center' },
 
   // Modal
   modalOverlay: { flex: 1, backgroundColor: 'rgba(0,0,0,0.7)', justifyContent: 'flex-end' },
-  modalContent: { backgroundColor: COLORS.card, borderTopLeftRadius: 20, borderTopRightRadius: 20, maxHeight: '80%' },
-  modalHeader: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', padding: 16, borderBottomWidth: 1, borderBottomColor: COLORS.border },
-  modalTitle: { fontSize: 18, fontWeight: '700', color: COLORS.text },
+  modalContent: { backgroundColor: theme.surface, borderTopLeftRadius: 20, borderTopRightRadius: 20, maxHeight: '80%' },
+  modalHeader: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', padding: 16, borderBottomWidth: 1, borderBottomColor: theme.border },
+  modalTitle: { fontSize: 18, fontWeight: '700', color: theme.text },
   modalBody: { padding: 16 },
-  modalFooter: { flexDirection: 'row', gap: 10, padding: 16, borderTopWidth: 1, borderTopColor: COLORS.border },
+  modalFooter: { flexDirection: 'row', gap: 10, padding: 16, borderTopWidth: 1, borderTopColor: theme.border },
   footerBtn: { flex: 1, paddingVertical: 12, borderRadius: 10, alignItems: 'center' },
-  cancelBtn: { backgroundColor: COLORS.background, borderWidth: 1, borderColor: COLORS.border },
-  cancelBtnText: { color: COLORS.textSecondary, fontWeight: '600' },
-  saveBtn: { backgroundColor: COLORS.accent },
+  cancelBtn: { backgroundColor: theme.background, borderWidth: 1, borderColor: theme.border },
+  cancelBtnText: { color: theme.textSecondary, fontWeight: '600' },
+  saveBtn: { backgroundColor: theme.accent },
   saveBtnText: { color: '#fff', fontWeight: '600' },
-  fieldLabel: { color: COLORS.textSecondary, fontSize: 13, fontWeight: '500', marginBottom: 6, marginTop: 12 },
-  input: { backgroundColor: COLORS.background, borderWidth: 1, borderColor: COLORS.border, borderRadius: 10, paddingHorizontal: 14, paddingVertical: 12, color: COLORS.text, fontSize: 15 },
-  customerChip: { paddingHorizontal: 14, paddingVertical: 8, borderRadius: 10, backgroundColor: COLORS.background, borderWidth: 1, borderColor: COLORS.border, marginRight: 6 },
-  customerChipActive: { backgroundColor: COLORS.accent + '33', borderColor: COLORS.accent },
-  customerChipText: { color: COLORS.textSecondary, fontSize: 13, fontWeight: '500' },
-  customerChipTextActive: { color: COLORS.accent },
+  fieldLabel: { color: theme.textSecondary, fontSize: 13, fontWeight: '500', marginBottom: 6, marginTop: 12 },
+  input: { backgroundColor: theme.background, borderWidth: 1, borderColor: theme.border, borderRadius: 10, paddingHorizontal: 14, paddingVertical: 12, color: theme.text, fontSize: 15 },
+  customerChip: { paddingHorizontal: 14, paddingVertical: 8, borderRadius: 10, backgroundColor: theme.background, borderWidth: 1, borderColor: theme.border, marginRight: 6 },
+  customerChipActive: { backgroundColor: theme.accent + '33', borderColor: theme.accent },
+  customerChipText: { color: theme.textSecondary, fontSize: 13, fontWeight: '500' },
+  customerChipTextActive: { color: theme.accent },
 });

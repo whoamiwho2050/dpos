@@ -5,6 +5,7 @@ import {
   KeyboardAvoidingView, Platform,
 } from 'react-native';
 import { useApi } from '@/hooks/useApi';
+import { useTheme, typography, spacing, radius } from '@/lib/theme';
 
 // ---------------------------------------------------------------------------
 // Types
@@ -60,23 +61,10 @@ interface NewPOItem {
 // ---------------------------------------------------------------------------
 // Constants
 // ---------------------------------------------------------------------------
-const COLORS = {
-  background: '#1a1a2e', card: '#16213e', accent: '#6c63ff', text: '#ffffff',
-  textSecondary: '#8888aa', success: '#00c853', warning: '#ffa726',
-  error: '#ef5350', border: '#2d2d44',
-};
 
 const STATUS_LABELS: Record<string, string> = {
   draft: 'Draft', pending_approval: 'Pending Approval', approved: 'Approved',
   sent: 'Sent', received: 'Received', cancelled: 'Cancelled',
-};
-const STATUS_COLORS: Record<string, { color: string; bg: string }> = {
-  draft: { color: COLORS.textSecondary, bg: COLORS.textSecondary + '22' },
-  pending_approval: { color: COLORS.warning, bg: COLORS.warning + '22' },
-  approved: { color: COLORS.accent, bg: COLORS.accent + '22' },
-  sent: { color: '#ab47bc', bg: '#ab47bc22' },
-  received: { color: COLORS.success, bg: COLORS.success + '22' },
-  cancelled: { color: COLORS.error, bg: COLORS.error + '22' },
 };
 
 const STATUS_PIPELINE = ['draft', 'pending_approval', 'approved', 'sent'];
@@ -88,6 +76,17 @@ const NEXT_STATUS: Record<string, string> = {
 // Component
 // ---------------------------------------------------------------------------
 export default function PurchasingScreen() {
+  const theme = useTheme();
+  const styles = createStyles(theme);
+
+  const STATUS_COLORS: Record<string, { color: string; bg: string }> = {
+    draft: { color: theme.textSecondary, bg: theme.textSecondary + '22' },
+    pending_approval: { color: theme.warning, bg: theme.warning + '22' },
+    approved: { color: theme.accent, bg: theme.accent + '22' },
+    sent: { color: '#ab47bc', bg: '#ab47bc22' },
+    received: { color: theme.success, bg: theme.success + '22' },
+    cancelled: { color: theme.error, bg: theme.error + '22' },
+  };
   const api = useApi();
   const [orders, setOrders] = useState<PurchaseOrder[]>([]);
   const [suppliers, setSuppliers] = useState<Supplier[]>([]);
@@ -341,7 +340,7 @@ export default function PurchasingScreen() {
       <SafeAreaView style={styles.container}>
         <View style={styles.header}>
           <Pressable onPress={() => setSelectedPO(null)}>
-            <Text style={{ color: COLORS.accent, fontSize: 15 }}>&#8249; Back</Text>
+            <Text style={{ color: theme.accent, fontSize: 15 }}>&#8249; Back</Text>
           </Pressable>
           <Text style={styles.headerTitle}>{selectedPO.po_number}</Text>
           <View style={{ width: 50 }} />
@@ -366,7 +365,7 @@ export default function PurchasingScreen() {
             {selectedPO.expected_delivery && (
               <Text style={styles.detailLabel}>Delivery: <Text style={styles.detailValue}>{selectedPO.expected_delivery}</Text></Text>
             )}
-            <Text style={styles.detailLabel}>Total: <Text style={[styles.detailValue, { color: COLORS.accent }]}>${parseFloat(String(selectedPO.total_amount || 0)).toFixed(2)}</Text></Text>
+            <Text style={styles.detailLabel}>Total: <Text style={[styles.detailValue, { color: theme.accent }]}>${parseFloat(String(selectedPO.total_amount || 0)).toFixed(2)}</Text></Text>
             {selectedPO.notes && <Text style={styles.detailNotes}>Notes: {selectedPO.notes}</Text>}
           </View>
 
@@ -382,7 +381,7 @@ export default function PurchasingScreen() {
                 <Text style={styles.detailItemQty}>Qty: {item.quantity_ordered}</Text>
                 <Text style={styles.detailItemTotal}>${(item.quantity_ordered * item.unit_price).toFixed(2)}</Text>
                 {selectedPO.status === 'received' && item.quantity_received != null && (
-                  <Text style={{ color: COLORS.success, fontSize: 11 }}>Recv: {item.quantity_received}</Text>
+                  <Text style={{ color: theme.success, fontSize: 11 }}>Recv: {item.quantity_received}</Text>
                 )}
               </View>
             </View>
@@ -392,17 +391,17 @@ export default function PurchasingScreen() {
           {!['received', 'cancelled'].includes(selectedPO.status) && (
             <View style={{ gap: 8, marginTop: 16 }}>
               {nextStatus && (
-                <Pressable style={[styles.primaryBtn, { backgroundColor: COLORS.accent }]} onPress={() => handleStatusChange(nextStatus)}>
+                <Pressable style={[styles.primaryBtn, { backgroundColor: theme.accent }]} onPress={() => handleStatusChange(nextStatus)}>
                   <Text style={styles.primaryBtnText}>Move to {STATUS_LABELS[nextStatus]}</Text>
                 </Pressable>
               )}
               {selectedPO.status === 'sent' && (
-                <Pressable style={[styles.primaryBtn, { backgroundColor: COLORS.success }]} onPress={openReceive}>
+                <Pressable style={[styles.primaryBtn, { backgroundColor: theme.success }]} onPress={openReceive}>
                   <Text style={styles.primaryBtnText}>Receive Stock</Text>
                 </Pressable>
               )}
-              <Pressable style={[styles.primaryBtn, { backgroundColor: 'transparent', borderWidth: 1, borderColor: COLORS.error }]} onPress={handleCancelPO}>
-                <Text style={[styles.primaryBtnText, { color: COLORS.error }]}>Cancel PO</Text>
+              <Pressable style={[styles.primaryBtn, { backgroundColor: 'transparent', borderWidth: 1, borderColor: theme.error }]} onPress={handleCancelPO}>
+                <Text style={[styles.primaryBtnText, { color: theme.error }]}>Cancel PO</Text>
               </Pressable>
             </View>
           )}
@@ -468,11 +467,11 @@ export default function PurchasingScreen() {
           <Text style={styles.summaryLabel}>Pending</Text>
         </View>
         <View style={styles.summaryCard}>
-          <Text style={[styles.summaryValue, { color: COLORS.success }]}>${stats.monthSpend.toFixed(0)}</Text>
+          <Text style={[styles.summaryValue, { color: theme.success }]}>${stats.monthSpend.toFixed(0)}</Text>
           <Text style={styles.summaryLabel}>This Month</Text>
         </View>
         <View style={styles.summaryCard}>
-          <Text style={[styles.summaryValue, { color: COLORS.accent }]}>{stats.supplierCount}</Text>
+          <Text style={[styles.summaryValue, { color: theme.accent }]}>{stats.supplierCount}</Text>
           <Text style={styles.summaryLabel}>Suppliers</Text>
         </View>
       </View>
@@ -517,7 +516,7 @@ export default function PurchasingScreen() {
       {/* Content */}
       {loading ? (
         <View style={styles.centered}>
-          <ActivityIndicator size="large" color={COLORS.accent} />
+          <ActivityIndicator size="large" color={theme.accent} />
           <Text style={styles.loadingText}>Loading purchase orders...</Text>
         </View>
       ) : (
@@ -526,7 +525,7 @@ export default function PurchasingScreen() {
           keyExtractor={item => String(item.id)}
           renderItem={renderPO}
           contentContainerStyle={styles.listContent}
-          refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={COLORS.accent} />}
+          refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={theme.accent} />}
           ListEmptyComponent={
             <View style={styles.emptyState}>
               <Text style={styles.emptyIcon}>&#x1F6D2;</Text>
@@ -566,7 +565,7 @@ export default function PurchasingScreen() {
               </ScrollView>
 
               <Text style={styles.fieldLabel}>Notes</Text>
-              <TextInput style={styles.input} value={poNotes} onChangeText={setPoNotes} placeholder="Optional notes" placeholderTextColor={COLORS.textSecondary} />
+              <TextInput style={styles.input} value={poNotes} onChangeText={setPoNotes} placeholder="Optional notes" placeholderTextColor={theme.textSecondary} />
 
               {/* Items */}
               <View style={styles.sectionHeader}>
@@ -594,8 +593,8 @@ export default function PurchasingScreen() {
                     </View>
                   </ScrollView>
                   <View style={{ flexDirection: 'row', gap: 8 }}>
-                    <TextInput style={[styles.input, { flex: 1 }]} value={item.quantity_ordered} onChangeText={v => updatePOItem(idx, 'quantity_ordered', v)} placeholder="Qty" placeholderTextColor={COLORS.textSecondary} keyboardType="decimal-pad" />
-                    <TextInput style={[styles.input, { flex: 1 }]} value={item.unit_price} onChangeText={v => updatePOItem(idx, 'unit_price', v)} placeholder="$ Price" placeholderTextColor={COLORS.textSecondary} keyboardType="decimal-pad" />
+                    <TextInput style={[styles.input, { flex: 1 }]} value={item.quantity_ordered} onChangeText={v => updatePOItem(idx, 'quantity_ordered', v)} placeholder="Qty" placeholderTextColor={theme.textSecondary} keyboardType="decimal-pad" />
+                    <TextInput style={[styles.input, { flex: 1 }]} value={item.unit_price} onChangeText={v => updatePOItem(idx, 'unit_price', v)} placeholder="$ Price" placeholderTextColor={theme.textSecondary} keyboardType="decimal-pad" />
                     <Pressable style={styles.removeBtn} onPress={() => removePOItem(idx)}>
                       <Text style={styles.removeBtnText}>X</Text>
                     </Pressable>
@@ -620,102 +619,102 @@ export default function PurchasingScreen() {
 // ---------------------------------------------------------------------------
 // Styles
 // ---------------------------------------------------------------------------
-const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: COLORS.background },
+const createStyles = (theme: any) => StyleSheet.create({
+  container: { flex: 1, backgroundColor: theme.background },
   header: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingHorizontal: 16, paddingVertical: 10 },
-  headerTitle: { color: COLORS.text, fontSize: 24, fontWeight: 'bold' },
-  addBtn: { backgroundColor: COLORS.accent, paddingHorizontal: 14, paddingVertical: 10, borderRadius: 8 },
-  addBtnText: { color: COLORS.text, fontWeight: '700', fontSize: 13 },
-  actionSmallBtn: { backgroundColor: COLORS.card, paddingHorizontal: 12, paddingVertical: 10, borderRadius: 8, borderWidth: 1, borderColor: COLORS.border },
-  actionSmallBtnText: { color: COLORS.textSecondary, fontSize: 12, fontWeight: '600' },
+  headerTitle: { color: theme.text, fontSize: 24, fontWeight: 'bold' },
+  addBtn: { backgroundColor: theme.accent, paddingHorizontal: 14, paddingVertical: 10, borderRadius: 8 },
+  addBtnText: { color: theme.text, fontWeight: '700', fontSize: 13 },
+  actionSmallBtn: { backgroundColor: theme.surface, paddingHorizontal: 12, paddingVertical: 10, borderRadius: 8, borderWidth: 1, borderColor: theme.border },
+  actionSmallBtnText: { color: theme.textSecondary, fontSize: 12, fontWeight: '600' },
 
   summaryRow: { flexDirection: 'row', paddingHorizontal: 12, gap: 8, marginBottom: 8 },
-  summaryCard: { flex: 1, backgroundColor: COLORS.card, borderRadius: 10, padding: 12, alignItems: 'center', borderWidth: 1, borderColor: COLORS.border },
-  summaryValue: { color: COLORS.text, fontSize: 20, fontWeight: 'bold' },
-  summaryLabel: { color: COLORS.textSecondary, fontSize: 11, marginTop: 2 },
+  summaryCard: { flex: 1, backgroundColor: theme.surface, borderRadius: 10, padding: 12, alignItems: 'center', borderWidth: 1, borderColor: theme.border },
+  summaryValue: { color: theme.text, fontSize: 20, fontWeight: 'bold' },
+  summaryLabel: { color: theme.textSecondary, fontSize: 11, marginTop: 2 },
 
   reorderSection: { paddingHorizontal: 12, marginBottom: 8 },
-  reorderTitle: { color: COLORS.warning, fontSize: 13, fontWeight: '700', marginBottom: 6 },
-  reorderChip: { backgroundColor: COLORS.warning + '11', borderRadius: 8, paddingHorizontal: 10, paddingVertical: 6, borderWidth: 1, borderColor: COLORS.warning + '33', minWidth: 100 },
-  reorderChipName: { color: COLORS.text, fontSize: 12, fontWeight: '600' },
-  reorderChipQty: { color: COLORS.warning, fontSize: 11, marginTop: 2 },
+  reorderTitle: { color: theme.warning, fontSize: 13, fontWeight: '700', marginBottom: 6 },
+  reorderChip: { backgroundColor: theme.warning + '11', borderRadius: 8, paddingHorizontal: 10, paddingVertical: 6, borderWidth: 1, borderColor: theme.warning + '33', minWidth: 100 },
+  reorderChipName: { color: theme.text, fontSize: 12, fontWeight: '600' },
+  reorderChipQty: { color: theme.warning, fontSize: 11, marginTop: 2 },
 
   pipelineScroll: { maxHeight: 42, marginBottom: 8 },
   pipelineContent: { paddingHorizontal: 12, gap: 6 },
-  pipelineBtn: { paddingHorizontal: 12, paddingVertical: 8, borderRadius: 8, backgroundColor: COLORS.card, borderWidth: 1, borderColor: COLORS.border },
-  pipelineBtnActive: { backgroundColor: COLORS.accent, borderColor: COLORS.accent },
-  pipelineBtnText: { color: COLORS.textSecondary, fontSize: 12, fontWeight: '600' },
-  pipelineBtnTextActive: { color: COLORS.text },
+  pipelineBtn: { paddingHorizontal: 12, paddingVertical: 8, borderRadius: 8, backgroundColor: theme.surface, borderWidth: 1, borderColor: theme.border },
+  pipelineBtnActive: { backgroundColor: theme.accent, borderColor: theme.accent },
+  pipelineBtnText: { color: theme.textSecondary, fontSize: 12, fontWeight: '600' },
+  pipelineBtnTextActive: { color: theme.text },
 
-  errorBanner: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', backgroundColor: COLORS.error + '22', marginHorizontal: 12, marginBottom: 8, paddingHorizontal: 14, paddingVertical: 8, borderRadius: 8 },
-  errorText: { color: COLORS.error, fontSize: 13, flex: 1 },
-  retryText: { color: COLORS.accent, fontSize: 13, fontWeight: '700' },
+  errorBanner: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', backgroundColor: theme.error + '22', marginHorizontal: 12, marginBottom: 8, paddingHorizontal: 14, paddingVertical: 8, borderRadius: 8 },
+  errorText: { color: theme.error, fontSize: 13, flex: 1 },
+  retryText: { color: theme.accent, fontSize: 13, fontWeight: '700' },
   centered: { flex: 1, justifyContent: 'center', alignItems: 'center', gap: 12 },
-  loadingText: { color: COLORS.textSecondary, fontSize: 14 },
+  loadingText: { color: theme.textSecondary, fontSize: 14 },
   listContent: { padding: 12, gap: 10, paddingBottom: 32 },
   emptyState: { alignItems: 'center', paddingVertical: 48 },
   emptyIcon: { fontSize: 40, marginBottom: 12 },
-  emptyTitle: { color: COLORS.textSecondary, fontSize: 16, fontWeight: '600' },
+  emptyTitle: { color: theme.textSecondary, fontSize: 16, fontWeight: '600' },
   emptySub: { color: '#555', fontSize: 13, marginTop: 4 },
 
-  poCard: { backgroundColor: COLORS.card, borderRadius: 12, padding: 14, borderWidth: 1, borderColor: COLORS.border },
+  poCard: { backgroundColor: theme.surface, borderRadius: 12, padding: 14, borderWidth: 1, borderColor: theme.border },
   poHeader: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-start' },
-  poNumber: { color: COLORS.text, fontSize: 16, fontWeight: 'bold' },
-  poSupplier: { color: COLORS.textSecondary, fontSize: 12, marginTop: 4 },
-  poTotal: { color: COLORS.accent, fontSize: 16, fontWeight: 'bold' },
-  poDate: { color: COLORS.textSecondary, fontSize: 11, marginTop: 2 },
+  poNumber: { color: theme.text, fontSize: 16, fontWeight: 'bold' },
+  poSupplier: { color: theme.textSecondary, fontSize: 12, marginTop: 4 },
+  poTotal: { color: theme.accent, fontSize: 16, fontWeight: 'bold' },
+  poDate: { color: theme.textSecondary, fontSize: 11, marginTop: 2 },
   statusBadge: { paddingHorizontal: 8, paddingVertical: 3, borderRadius: 6 },
   statusBadgeText: { fontSize: 11, fontWeight: '600' },
 
   // Detail
-  detailCard: { backgroundColor: COLORS.card, borderRadius: 12, padding: 16, marginBottom: 16, borderWidth: 1, borderColor: COLORS.border },
-  detailLabel: { color: COLORS.textSecondary, fontSize: 13, marginTop: 4 },
-  detailValue: { color: COLORS.text, fontWeight: '600' },
-  detailNotes: { color: COLORS.textSecondary, fontSize: 12, fontStyle: 'italic', marginTop: 6 },
-  sectionTitle: { color: COLORS.text, fontSize: 15, fontWeight: '700', marginBottom: 10 },
-  detailItemRow: { flexDirection: 'row', alignItems: 'center', backgroundColor: COLORS.card, borderRadius: 8, padding: 12, marginBottom: 6, borderWidth: 1, borderColor: COLORS.border },
-  detailItemName: { color: COLORS.text, fontSize: 14, fontWeight: '600' },
-  detailItemMeta: { color: COLORS.textSecondary, fontSize: 11, marginTop: 2 },
-  detailItemQty: { color: COLORS.textSecondary, fontSize: 12 },
-  detailItemTotal: { color: COLORS.accent, fontSize: 14, fontWeight: 'bold' },
+  detailCard: { backgroundColor: theme.surface, borderRadius: 12, padding: 16, marginBottom: 16, borderWidth: 1, borderColor: theme.border },
+  detailLabel: { color: theme.textSecondary, fontSize: 13, marginTop: 4 },
+  detailValue: { color: theme.text, fontWeight: '600' },
+  detailNotes: { color: theme.textSecondary, fontSize: 12, fontStyle: 'italic', marginTop: 6 },
+  sectionTitle: { color: theme.text, fontSize: 15, fontWeight: '700', marginBottom: 10 },
+  detailItemRow: { flexDirection: 'row', alignItems: 'center', backgroundColor: theme.surface, borderRadius: 8, padding: 12, marginBottom: 6, borderWidth: 1, borderColor: theme.border },
+  detailItemName: { color: theme.text, fontSize: 14, fontWeight: '600' },
+  detailItemMeta: { color: theme.textSecondary, fontSize: 11, marginTop: 2 },
+  detailItemQty: { color: theme.textSecondary, fontSize: 12 },
+  detailItemTotal: { color: theme.accent, fontSize: 14, fontWeight: 'bold' },
   primaryBtn: { borderRadius: 8, paddingVertical: 14, alignItems: 'center' },
-  primaryBtnText: { color: COLORS.text, fontSize: 15, fontWeight: '700' },
+  primaryBtnText: { color: theme.text, fontSize: 15, fontWeight: '700' },
 
   // Modal
-  modalContainer: { flex: 1, backgroundColor: COLORS.background },
-  modalHeader: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingHorizontal: 16, paddingVertical: 12, borderBottomWidth: 1, borderBottomColor: COLORS.border },
-  modalTitle: { color: COLORS.text, fontSize: 17, fontWeight: 'bold' },
-  modalCancel: { color: COLORS.textSecondary, fontSize: 15 },
-  modalSave: { color: COLORS.accent, fontSize: 15, fontWeight: '700' },
+  modalContainer: { flex: 1, backgroundColor: theme.background },
+  modalHeader: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingHorizontal: 16, paddingVertical: 12, borderBottomWidth: 1, borderBottomColor: theme.border },
+  modalTitle: { color: theme.text, fontSize: 17, fontWeight: 'bold' },
+  modalCancel: { color: theme.textSecondary, fontSize: 15 },
+  modalSave: { color: theme.accent, fontSize: 15, fontWeight: '700' },
 
-  fieldLabel: { color: COLORS.textSecondary, fontSize: 12, fontWeight: '600', marginBottom: 6, marginTop: 4 },
-  input: { backgroundColor: COLORS.card, borderRadius: 8, paddingHorizontal: 12, paddingVertical: 10, color: COLORS.text, fontSize: 14, borderWidth: 1, borderColor: COLORS.border, marginBottom: 12 },
-  chipBtn: { paddingHorizontal: 12, paddingVertical: 6, borderRadius: 6, backgroundColor: COLORS.card, borderWidth: 1, borderColor: COLORS.border },
-  chipBtnActive: { backgroundColor: COLORS.accent, borderColor: COLORS.accent },
-  chipBtnText: { color: COLORS.textSecondary, fontSize: 12, fontWeight: '600' },
-  chipBtnTextActive: { color: COLORS.text },
-  itemChip: { paddingHorizontal: 10, paddingVertical: 6, borderRadius: 6, backgroundColor: COLORS.card, borderWidth: 1, borderColor: COLORS.border, maxWidth: 160 },
-  itemChipActive: { backgroundColor: COLORS.accent + '44', borderColor: COLORS.accent },
-  itemChipText: { color: COLORS.textSecondary, fontSize: 11 },
-  itemChipTextActive: { color: COLORS.text },
+  fieldLabel: { color: theme.textSecondary, fontSize: 12, fontWeight: '600', marginBottom: 6, marginTop: 4 },
+  input: { backgroundColor: theme.surface, borderRadius: 8, paddingHorizontal: 12, paddingVertical: 10, color: theme.text, fontSize: 14, borderWidth: 1, borderColor: theme.border, marginBottom: 12 },
+  chipBtn: { paddingHorizontal: 12, paddingVertical: 6, borderRadius: 6, backgroundColor: theme.surface, borderWidth: 1, borderColor: theme.border },
+  chipBtnActive: { backgroundColor: theme.accent, borderColor: theme.accent },
+  chipBtnText: { color: theme.textSecondary, fontSize: 12, fontWeight: '600' },
+  chipBtnTextActive: { color: theme.text },
+  itemChip: { paddingHorizontal: 10, paddingVertical: 6, borderRadius: 6, backgroundColor: theme.surface, borderWidth: 1, borderColor: theme.border, maxWidth: 160 },
+  itemChipActive: { backgroundColor: theme.accent + '44', borderColor: theme.accent },
+  itemChipText: { color: theme.textSecondary, fontSize: 11 },
+  itemChipTextActive: { color: theme.text },
 
   sectionHeader: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 12 },
-  sectionHeaderText: { color: COLORS.text, fontSize: 15, fontWeight: '700' },
-  addSmallBtn: { backgroundColor: COLORS.accent + '33', paddingHorizontal: 12, paddingVertical: 6, borderRadius: 6 },
-  addSmallBtnText: { color: COLORS.accent, fontSize: 12, fontWeight: '700' },
+  sectionHeaderText: { color: theme.text, fontSize: 15, fontWeight: '700' },
+  addSmallBtn: { backgroundColor: theme.accent + '33', paddingHorizontal: 12, paddingVertical: 6, borderRadius: 6 },
+  addSmallBtnText: { color: theme.accent, fontSize: 12, fontWeight: '700' },
 
-  poItemForm: { backgroundColor: COLORS.background, borderRadius: 8, padding: 12, marginBottom: 8, borderWidth: 1, borderColor: COLORS.border },
-  removeBtn: { width: 32, height: 32, borderRadius: 6, backgroundColor: COLORS.error + '22', justifyContent: 'center', alignItems: 'center' },
-  removeBtnText: { color: COLORS.error, fontSize: 14, fontWeight: 'bold' },
-  totalRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingTop: 12, borderTopWidth: 1, borderTopColor: COLORS.border, marginTop: 8 },
-  totalLabel: { color: COLORS.textSecondary, fontSize: 14, fontWeight: '600' },
-  totalValue: { color: COLORS.accent, fontSize: 20, fontWeight: 'bold' },
+  poItemForm: { backgroundColor: theme.background, borderRadius: 8, padding: 12, marginBottom: 8, borderWidth: 1, borderColor: theme.border },
+  removeBtn: { width: 32, height: 32, borderRadius: 6, backgroundColor: theme.error + '22', justifyContent: 'center', alignItems: 'center' },
+  removeBtnText: { color: theme.error, fontSize: 14, fontWeight: 'bold' },
+  totalRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingTop: 12, borderTopWidth: 1, borderTopColor: theme.border, marginTop: 8 },
+  totalLabel: { color: theme.textSecondary, fontSize: 14, fontWeight: '600' },
+  totalValue: { color: theme.accent, fontSize: 20, fontWeight: 'bold' },
 
   // Receive
-  receiveHint: { color: COLORS.textSecondary, fontSize: 13, marginBottom: 16 },
-  receiveRow: { flexDirection: 'row', alignItems: 'center', gap: 8, backgroundColor: COLORS.card, borderRadius: 8, padding: 12, marginBottom: 8, borderWidth: 1, borderColor: COLORS.border },
-  receiveItemName: { color: COLORS.text, fontSize: 14, fontWeight: '600' },
-  receiveItemMeta: { color: COLORS.textSecondary, fontSize: 11, marginTop: 2 },
-  receiveInput: { width: 80, backgroundColor: COLORS.background, borderRadius: 6, paddingHorizontal: 10, paddingVertical: 8, color: COLORS.text, fontSize: 14, textAlign: 'right', borderWidth: 1, borderColor: COLORS.border },
-  receiveUnit: { color: COLORS.textSecondary, fontSize: 12, width: 36 },
+  receiveHint: { color: theme.textSecondary, fontSize: 13, marginBottom: 16 },
+  receiveRow: { flexDirection: 'row', alignItems: 'center', gap: 8, backgroundColor: theme.surface, borderRadius: 8, padding: 12, marginBottom: 8, borderWidth: 1, borderColor: theme.border },
+  receiveItemName: { color: theme.text, fontSize: 14, fontWeight: '600' },
+  receiveItemMeta: { color: theme.textSecondary, fontSize: 11, marginTop: 2 },
+  receiveInput: { width: 80, backgroundColor: theme.background, borderRadius: 6, paddingHorizontal: 10, paddingVertical: 8, color: theme.text, fontSize: 14, textAlign: 'right', borderWidth: 1, borderColor: theme.border },
+  receiveUnit: { color: theme.textSecondary, fontSize: 12, width: 36 },
 });

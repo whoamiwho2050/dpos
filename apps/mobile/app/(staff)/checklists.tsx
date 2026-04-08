@@ -5,6 +5,7 @@ import {
   KeyboardAvoidingView, Platform,
 } from 'react-native';
 import { useApi } from '@/hooks/useApi';
+import { useTheme, typography, spacing, radius } from '@/lib/theme';
 
 // ---------------------------------------------------------------------------
 // Types
@@ -55,21 +56,12 @@ interface TemplateItem {
 // ---------------------------------------------------------------------------
 // Constants
 // ---------------------------------------------------------------------------
-const COLORS = {
-  background: '#1a1a2e', card: '#16213e', accent: '#6c63ff', text: '#ffffff',
-  textSecondary: '#8888aa', success: '#00c853', warning: '#ffa726',
-  error: '#ef5350', border: '#2d2d44',
-};
 
 const TYPE_LABELS: Record<string, string> = {
   opening: 'Opening', closing: 'Closing', cleaning: 'Cleaning',
   safety: 'Safety', other: 'Other',
 };
 
-const TYPE_COLORS: Record<string, string> = {
-  opening: COLORS.warning, closing: COLORS.accent, cleaning: COLORS.success,
-  safety: COLORS.error, other: COLORS.textSecondary,
-};
 
 function getToday() { return new Date().toISOString().split('T')[0]; }
 function formatDate(d: string) {
@@ -80,6 +72,13 @@ function formatDate(d: string) {
 // Component
 // ---------------------------------------------------------------------------
 export default function ChecklistsScreen() {
+  const theme = useTheme();
+  const styles = createStyles(theme);
+
+  const TYPE_COLORS: Record<string, string> = {
+    opening: theme.warning, closing: theme.accent, cleaning: theme.success,
+    safety: theme.error, other: theme.textSecondary,
+  };
   const api = useApi();
   const [checklists, setChecklists] = useState<Checklist[]>([]);
   const [templates, setTemplates] = useState<ChecklistTemplate[]>([]);
@@ -308,7 +307,7 @@ export default function ChecklistsScreen() {
       <SafeAreaView style={styles.container}>
         <View style={styles.header}>
           <Pressable onPress={() => { setActiveChecklist(null); fetchData(); }}>
-            <Text style={{ color: COLORS.accent, fontSize: 15 }}>&#8249; Back</Text>
+            <Text style={{ color: theme.accent, fontSize: 15 }}>&#8249; Back</Text>
           </Pressable>
           <Text style={styles.headerTitle} numberOfLines={1}>{activeChecklist.name}</Text>
           <Text style={styles.pctText}>{pct}%</Text>
@@ -316,7 +315,7 @@ export default function ChecklistsScreen() {
 
         {/* Progress bar */}
         <View style={styles.progressBarBg}>
-          <View style={[styles.progressBarFill, { width: `${pct}%`, backgroundColor: pct === 100 ? COLORS.success : COLORS.accent }]} />
+          <View style={[styles.progressBarFill, { width: `${pct}%`, backgroundColor: pct === 100 ? theme.success : theme.accent }]} />
         </View>
 
         <Text style={styles.progressLabel}>{completedCount}/{totalCount} items completed</Text>
@@ -407,11 +406,11 @@ export default function ChecklistsScreen() {
             <Text style={styles.statLabel}>Overall</Text>
           </View>
           <View style={styles.statCard}>
-            <Text style={[styles.statValue, { color: COLORS.success }]}>{stats.completed}</Text>
+            <Text style={[styles.statValue, { color: theme.success }]}>{stats.completed}</Text>
             <Text style={styles.statLabel}>Done</Text>
           </View>
           <View style={styles.statCard}>
-            <Text style={[styles.statValue, { color: COLORS.warning }]}>{stats.total - stats.completed}</Text>
+            <Text style={[styles.statValue, { color: theme.warning }]}>{stats.total - stats.completed}</Text>
             <Text style={styles.statLabel}>Remaining</Text>
           </View>
         </View>
@@ -427,14 +426,14 @@ export default function ChecklistsScreen() {
 
       {loading ? (
         <View style={styles.centered}>
-          <ActivityIndicator size="large" color={COLORS.accent} />
+          <ActivityIndicator size="large" color={theme.accent} />
           <Text style={styles.loadingText}>Loading checklists...</Text>
         </View>
       ) : view === 'templates' ? (
         /* TEMPLATES VIEW */
         <ScrollView
           contentContainerStyle={styles.listContent}
-          refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={COLORS.accent} />}
+          refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={theme.accent} />}
         >
           <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 12 }}>
             <Text style={styles.sectionTitle}>Templates</Text>
@@ -451,7 +450,7 @@ export default function ChecklistsScreen() {
             </View>
           ) : (
             templates.map(template => {
-              const typeColor = TYPE_COLORS[template.type] || COLORS.textSecondary;
+              const typeColor = TYPE_COLORS[template.type] || theme.textSecondary;
               return (
                 <View key={template.id} style={styles.templateCard}>
                   <View style={styles.templateHeader}>
@@ -466,14 +465,14 @@ export default function ChecklistsScreen() {
                     </View>
                   </View>
                   <View style={styles.templateActions}>
-                    <Pressable style={[styles.templateActionBtn, { backgroundColor: COLORS.accent + '22' }]} onPress={() => generateFromTemplate(template)}>
-                      <Text style={[styles.templateActionText, { color: COLORS.accent }]}>Generate</Text>
+                    <Pressable style={[styles.templateActionBtn, { backgroundColor: theme.accent + '22' }]} onPress={() => generateFromTemplate(template)}>
+                      <Text style={[styles.templateActionText, { color: theme.accent }]}>Generate</Text>
                     </Pressable>
-                    <Pressable style={[styles.templateActionBtn, { backgroundColor: COLORS.warning + '22' }]} onPress={() => openTemplateForm(template)}>
-                      <Text style={[styles.templateActionText, { color: COLORS.warning }]}>Edit</Text>
+                    <Pressable style={[styles.templateActionBtn, { backgroundColor: theme.warning + '22' }]} onPress={() => openTemplateForm(template)}>
+                      <Text style={[styles.templateActionText, { color: theme.warning }]}>Edit</Text>
                     </Pressable>
-                    <Pressable style={[styles.templateActionBtn, { backgroundColor: COLORS.error + '22' }]} onPress={() => deleteTemplate(template)}>
-                      <Text style={[styles.templateActionText, { color: COLORS.error }]}>Delete</Text>
+                    <Pressable style={[styles.templateActionBtn, { backgroundColor: theme.error + '22' }]} onPress={() => deleteTemplate(template)}>
+                      <Text style={[styles.templateActionText, { color: theme.error }]}>Delete</Text>
                     </Pressable>
                   </View>
                 </View>
@@ -487,7 +486,7 @@ export default function ChecklistsScreen() {
           data={checklists}
           keyExtractor={item => String(item.id)}
           contentContainerStyle={styles.listContent}
-          refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={COLORS.accent} />}
+          refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={theme.accent} />}
           ListEmptyComponent={
             <View style={styles.emptyState}>
               <Text style={styles.emptyIcon}>&#x1F4CB;</Text>
@@ -505,7 +504,7 @@ export default function ChecklistsScreen() {
             </View>
           }
           renderItem={({ item: checklist }) => {
-            const typeColor = TYPE_COLORS[checklist.type] || COLORS.textSecondary;
+            const typeColor = TYPE_COLORS[checklist.type] || theme.textSecondary;
             const pct = checklist.completion_pct || (checklist.total_items ? Math.round(((checklist.completed_items || 0) / checklist.total_items) * 100) : 0);
             const isDone = checklist.status === 'completed';
 
@@ -522,9 +521,9 @@ export default function ChecklistsScreen() {
                     </View>
                   </View>
                   <View style={{ alignItems: 'flex-end' }}>
-                    <Text style={[styles.pctBig, { color: isDone ? COLORS.success : COLORS.accent }]}>{pct}%</Text>
-                    <View style={[styles.statusBadge, { backgroundColor: isDone ? COLORS.success + '22' : COLORS.accent + '22' }]}>
-                      <Text style={[styles.statusBadgeText, { color: isDone ? COLORS.success : COLORS.accent }]}>
+                    <Text style={[styles.pctBig, { color: isDone ? theme.success : theme.accent }]}>{pct}%</Text>
+                    <View style={[styles.statusBadge, { backgroundColor: isDone ? theme.success + '22' : theme.accent + '22' }]}>
+                      <Text style={[styles.statusBadgeText, { color: isDone ? theme.success : theme.accent }]}>
                         {isDone ? 'Done' : 'Open'}
                       </Text>
                     </View>
@@ -532,7 +531,7 @@ export default function ChecklistsScreen() {
                 </View>
                 {/* Progress bar */}
                 <View style={[styles.progressBarBg, { marginTop: 10 }]}>
-                  <View style={[styles.progressBarFill, { width: `${pct}%`, backgroundColor: isDone ? COLORS.success : COLORS.accent }]} />
+                  <View style={[styles.progressBarFill, { width: `${pct}%`, backgroundColor: isDone ? theme.success : theme.accent }]} />
                 </View>
               </Pressable>
             );
@@ -556,7 +555,7 @@ export default function ChecklistsScreen() {
 
             <ScrollView contentContainerStyle={{ padding: 16 }}>
               <Text style={styles.fieldLabel}>Template Name *</Text>
-              <TextInput style={styles.input} value={templateForm.name} onChangeText={v => setTemplateForm(f => ({ ...f, name: v }))} placeholder="e.g. Morning Opening" placeholderTextColor={COLORS.textSecondary} />
+              <TextInput style={styles.input} value={templateForm.name} onChangeText={v => setTemplateForm(f => ({ ...f, name: v }))} placeholder="e.g. Morning Opening" placeholderTextColor={theme.textSecondary} />
 
               <Text style={styles.fieldLabel}>Type</Text>
               <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginBottom: 16 }}>
@@ -580,12 +579,12 @@ export default function ChecklistsScreen() {
               {templateItems.map((item, idx) => (
                 <View key={idx} style={styles.templateItemForm}>
                   <View style={{ flex: 1 }}>
-                    <TextInput style={styles.input} value={item.text} onChangeText={v => updateTemplateItem(idx, 'text', v)} placeholder="Checklist item text" placeholderTextColor={COLORS.textSecondary} />
+                    <TextInput style={styles.input} value={item.text} onChangeText={v => updateTemplateItem(idx, 'text', v)} placeholder="Checklist item text" placeholderTextColor={theme.textSecondary} />
                     <Pressable style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }} onPress={() => updateTemplateItem(idx, 'is_critical', !item.is_critical)}>
                       <View style={[styles.miniCheckbox, item.is_critical && styles.miniCheckboxActive]}>
-                        {item.is_critical && <Text style={{ color: COLORS.text, fontSize: 10 }}>&#10003;</Text>}
+                        {item.is_critical && <Text style={{ color: theme.text, fontSize: 10 }}>&#10003;</Text>}
                       </View>
-                      <Text style={[styles.criticalToggle, item.is_critical && { color: COLORS.error }]}>Critical</Text>
+                      <Text style={[styles.criticalToggle, item.is_critical && { color: theme.error }]}>Critical</Text>
                     </Pressable>
                   </View>
                   <Pressable style={styles.removeBtn} onPress={() => removeTemplateItem(idx)}>
@@ -604,101 +603,101 @@ export default function ChecklistsScreen() {
 // ---------------------------------------------------------------------------
 // Styles
 // ---------------------------------------------------------------------------
-const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: COLORS.background },
+const createStyles = (theme: any) => StyleSheet.create({
+  container: { flex: 1, backgroundColor: theme.background },
   header: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingHorizontal: 16, paddingVertical: 10 },
-  headerTitle: { color: COLORS.text, fontSize: 24, fontWeight: 'bold', flex: 1 },
-  pctText: { color: COLORS.accent, fontSize: 18, fontWeight: 'bold' },
+  headerTitle: { color: theme.text, fontSize: 24, fontWeight: 'bold', flex: 1 },
+  pctText: { color: theme.accent, fontSize: 18, fontWeight: 'bold' },
 
-  viewBtn: { paddingHorizontal: 10, paddingVertical: 7, borderRadius: 6, backgroundColor: COLORS.card, borderWidth: 1, borderColor: COLORS.border },
-  viewBtnActive: { backgroundColor: COLORS.accent, borderColor: COLORS.accent },
-  viewBtnText: { color: COLORS.textSecondary, fontSize: 11, fontWeight: '600' },
-  viewBtnTextActive: { color: COLORS.text },
+  viewBtn: { paddingHorizontal: 10, paddingVertical: 7, borderRadius: 6, backgroundColor: theme.surface, borderWidth: 1, borderColor: theme.border },
+  viewBtnActive: { backgroundColor: theme.accent, borderColor: theme.accent },
+  viewBtnText: { color: theme.textSecondary, fontSize: 11, fontWeight: '600' },
+  viewBtnTextActive: { color: theme.text },
 
   dateNav: { flexDirection: 'row', justifyContent: 'center', alignItems: 'center', gap: 20, paddingVertical: 8 },
-  dateNavBtn: { width: 36, height: 36, borderRadius: 18, backgroundColor: COLORS.card, justifyContent: 'center', alignItems: 'center', borderWidth: 1, borderColor: COLORS.border },
-  dateNavBtnText: { color: COLORS.text, fontSize: 20, fontWeight: 'bold' },
-  dateNavLabel: { color: COLORS.text, fontSize: 16, fontWeight: '600' },
+  dateNavBtn: { width: 36, height: 36, borderRadius: 18, backgroundColor: theme.surface, justifyContent: 'center', alignItems: 'center', borderWidth: 1, borderColor: theme.border },
+  dateNavBtnText: { color: theme.text, fontSize: 20, fontWeight: 'bold' },
+  dateNavLabel: { color: theme.text, fontSize: 16, fontWeight: '600' },
 
   statsRow: { flexDirection: 'row', paddingHorizontal: 12, gap: 8, marginBottom: 8 },
-  statCard: { flex: 1, backgroundColor: COLORS.card, borderRadius: 8, padding: 10, alignItems: 'center', borderWidth: 1, borderColor: COLORS.border },
-  statValue: { color: COLORS.text, fontSize: 18, fontWeight: 'bold' },
-  statLabel: { color: COLORS.textSecondary, fontSize: 10, marginTop: 2 },
+  statCard: { flex: 1, backgroundColor: theme.surface, borderRadius: 8, padding: 10, alignItems: 'center', borderWidth: 1, borderColor: theme.border },
+  statValue: { color: theme.text, fontSize: 18, fontWeight: 'bold' },
+  statLabel: { color: theme.textSecondary, fontSize: 10, marginTop: 2 },
 
-  errorBanner: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', backgroundColor: COLORS.error + '22', marginHorizontal: 12, marginBottom: 8, paddingHorizontal: 14, paddingVertical: 8, borderRadius: 8 },
-  errorText: { color: COLORS.error, fontSize: 13, flex: 1 },
-  retryText: { color: COLORS.accent, fontSize: 13, fontWeight: '700' },
+  errorBanner: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', backgroundColor: theme.error + '22', marginHorizontal: 12, marginBottom: 8, paddingHorizontal: 14, paddingVertical: 8, borderRadius: 8 },
+  errorText: { color: theme.error, fontSize: 13, flex: 1 },
+  retryText: { color: theme.accent, fontSize: 13, fontWeight: '700' },
   centered: { flex: 1, justifyContent: 'center', alignItems: 'center', gap: 12 },
-  loadingText: { color: COLORS.textSecondary, fontSize: 14 },
+  loadingText: { color: theme.textSecondary, fontSize: 14 },
   listContent: { padding: 12, gap: 10, paddingBottom: 32 },
   emptyState: { alignItems: 'center', paddingVertical: 48 },
   emptyIcon: { fontSize: 40, marginBottom: 12 },
-  emptyTitle: { color: COLORS.textSecondary, fontSize: 16, fontWeight: '600' },
+  emptyTitle: { color: theme.textSecondary, fontSize: 16, fontWeight: '600' },
   emptySub: { color: '#555', fontSize: 13, marginTop: 4 },
-  emptyHint: { color: COLORS.textSecondary, fontSize: 13, fontStyle: 'italic', marginBottom: 12 },
+  emptyHint: { color: theme.textSecondary, fontSize: 13, fontStyle: 'italic', marginBottom: 12 },
 
   // Checklist card
-  checklistCard: { backgroundColor: COLORS.card, borderRadius: 12, padding: 14, borderWidth: 1, borderColor: COLORS.border },
+  checklistCard: { backgroundColor: theme.surface, borderRadius: 12, padding: 14, borderWidth: 1, borderColor: theme.border },
   checklistHeader: { flexDirection: 'row', alignItems: 'flex-start' },
-  checklistName: { color: COLORS.text, fontSize: 16, fontWeight: 'bold' },
+  checklistName: { color: theme.text, fontSize: 16, fontWeight: 'bold' },
   typeBadge: { paddingHorizontal: 8, paddingVertical: 2, borderRadius: 4 },
   typeBadgeText: { fontSize: 11, fontWeight: '600' },
-  assignedText: { color: COLORS.textSecondary, fontSize: 11, alignSelf: 'center' },
+  assignedText: { color: theme.textSecondary, fontSize: 11, alignSelf: 'center' },
   pctBig: { fontSize: 20, fontWeight: 'bold' },
   statusBadge: { paddingHorizontal: 8, paddingVertical: 2, borderRadius: 4, marginTop: 4 },
   statusBadgeText: { fontSize: 10, fontWeight: '700' },
 
-  progressBarBg: { height: 4, backgroundColor: COLORS.border, borderRadius: 2 },
+  progressBarBg: { height: 4, backgroundColor: theme.border, borderRadius: 2 },
   progressBarFill: { height: 4, borderRadius: 2 },
-  progressLabel: { color: COLORS.textSecondary, fontSize: 12, textAlign: 'center', marginVertical: 8 },
+  progressLabel: { color: theme.textSecondary, fontSize: 12, textAlign: 'center', marginVertical: 8 },
 
   // Checklist item
-  checkItem: { flexDirection: 'row', alignItems: 'center', gap: 12, backgroundColor: COLORS.card, borderRadius: 10, padding: 14, marginBottom: 6, borderWidth: 1, borderColor: COLORS.border },
-  checkItemCritical: { borderColor: COLORS.error + '66' },
-  checkbox: { width: 28, height: 28, borderRadius: 14, borderWidth: 2, borderColor: COLORS.border, justifyContent: 'center', alignItems: 'center' },
-  checkboxDone: { backgroundColor: COLORS.success, borderColor: COLORS.success },
-  checkmark: { color: COLORS.text, fontSize: 14, fontWeight: 'bold' },
-  checkItemText: { color: COLORS.text, fontSize: 14 },
+  checkItem: { flexDirection: 'row', alignItems: 'center', gap: 12, backgroundColor: theme.surface, borderRadius: 10, padding: 14, marginBottom: 6, borderWidth: 1, borderColor: theme.border },
+  checkItemCritical: { borderColor: theme.error + '66' },
+  checkbox: { width: 28, height: 28, borderRadius: 14, borderWidth: 2, borderColor: theme.border, justifyContent: 'center', alignItems: 'center' },
+  checkboxDone: { backgroundColor: theme.success, borderColor: theme.success },
+  checkmark: { color: theme.text, fontSize: 14, fontWeight: 'bold' },
+  checkItemText: { color: theme.text, fontSize: 14 },
   completedText: { textDecorationLine: 'line-through', opacity: 0.5 },
-  criticalLabel: { color: COLORS.error, fontSize: 10, fontWeight: '700', marginTop: 2 },
-  checkItemNotes: { color: COLORS.textSecondary, fontSize: 11, marginTop: 2 },
+  criticalLabel: { color: theme.error, fontSize: 10, fontWeight: '700', marginTop: 2 },
+  checkItemNotes: { color: theme.textSecondary, fontSize: 11, marginTop: 2 },
 
-  completeBarContainer: { position: 'absolute', bottom: 0, left: 0, right: 0, padding: 16, backgroundColor: COLORS.background },
-  completeBtn: { backgroundColor: COLORS.success, borderRadius: 10, paddingVertical: 14, alignItems: 'center' },
-  completeBtnText: { color: COLORS.text, fontSize: 16, fontWeight: 'bold' },
+  completeBarContainer: { position: 'absolute', bottom: 0, left: 0, right: 0, padding: 16, backgroundColor: theme.background },
+  completeBtn: { backgroundColor: theme.success, borderRadius: 10, paddingVertical: 14, alignItems: 'center' },
+  completeBtnText: { color: theme.text, fontSize: 16, fontWeight: 'bold' },
 
   // Template card
-  templateCard: { backgroundColor: COLORS.card, borderRadius: 12, padding: 14, marginBottom: 10, borderWidth: 1, borderColor: COLORS.border },
+  templateCard: { backgroundColor: theme.surface, borderRadius: 12, padding: 14, marginBottom: 10, borderWidth: 1, borderColor: theme.border },
   templateHeader: { flexDirection: 'row', alignItems: 'center' },
-  templateName: { color: COLORS.text, fontSize: 15, fontWeight: 'bold' },
-  templateItemCount: { color: COLORS.textSecondary, fontSize: 11, alignSelf: 'center' },
+  templateName: { color: theme.text, fontSize: 15, fontWeight: 'bold' },
+  templateItemCount: { color: theme.textSecondary, fontSize: 11, alignSelf: 'center' },
   templateActions: { flexDirection: 'row', gap: 6, marginTop: 10 },
   templateActionBtn: { flex: 1, borderRadius: 6, paddingVertical: 8, alignItems: 'center' },
   templateActionText: { fontSize: 12, fontWeight: '700' },
 
-  generateTemplateBtn: { backgroundColor: COLORS.accent, paddingHorizontal: 20, paddingVertical: 10, borderRadius: 8 },
-  generateTemplateBtnText: { color: COLORS.text, fontSize: 14, fontWeight: '600' },
+  generateTemplateBtn: { backgroundColor: theme.accent, paddingHorizontal: 20, paddingVertical: 10, borderRadius: 8 },
+  generateTemplateBtnText: { color: theme.text, fontSize: 14, fontWeight: '600' },
 
-  sectionTitle: { color: COLORS.text, fontSize: 15, fontWeight: '700' },
+  sectionTitle: { color: theme.text, fontSize: 15, fontWeight: '700' },
 
   // Modal
-  modalContainer: { flex: 1, backgroundColor: COLORS.background },
-  modalHeader: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingHorizontal: 16, paddingVertical: 12, borderBottomWidth: 1, borderBottomColor: COLORS.border },
-  modalTitle: { color: COLORS.text, fontSize: 17, fontWeight: 'bold' },
-  modalCancel: { color: COLORS.textSecondary, fontSize: 15 },
-  modalSave: { color: COLORS.accent, fontSize: 15, fontWeight: '700' },
-  fieldLabel: { color: COLORS.textSecondary, fontSize: 12, fontWeight: '600', marginBottom: 6, marginTop: 4 },
-  input: { backgroundColor: COLORS.card, borderRadius: 8, paddingHorizontal: 12, paddingVertical: 10, color: COLORS.text, fontSize: 14, borderWidth: 1, borderColor: COLORS.border, marginBottom: 12 },
-  chipBtn: { paddingHorizontal: 12, paddingVertical: 6, borderRadius: 6, backgroundColor: COLORS.card, borderWidth: 1, borderColor: COLORS.border },
-  chipBtnActive: { backgroundColor: COLORS.accent, borderColor: COLORS.accent },
-  chipBtnText: { color: COLORS.textSecondary, fontSize: 12, fontWeight: '600' },
-  chipBtnTextActive: { color: COLORS.text },
-  addSmallBtn: { backgroundColor: COLORS.accent + '33', paddingHorizontal: 12, paddingVertical: 6, borderRadius: 6 },
-  addSmallBtnText: { color: COLORS.accent, fontSize: 12, fontWeight: '700' },
+  modalContainer: { flex: 1, backgroundColor: theme.background },
+  modalHeader: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingHorizontal: 16, paddingVertical: 12, borderBottomWidth: 1, borderBottomColor: theme.border },
+  modalTitle: { color: theme.text, fontSize: 17, fontWeight: 'bold' },
+  modalCancel: { color: theme.textSecondary, fontSize: 15 },
+  modalSave: { color: theme.accent, fontSize: 15, fontWeight: '700' },
+  fieldLabel: { color: theme.textSecondary, fontSize: 12, fontWeight: '600', marginBottom: 6, marginTop: 4 },
+  input: { backgroundColor: theme.surface, borderRadius: 8, paddingHorizontal: 12, paddingVertical: 10, color: theme.text, fontSize: 14, borderWidth: 1, borderColor: theme.border, marginBottom: 12 },
+  chipBtn: { paddingHorizontal: 12, paddingVertical: 6, borderRadius: 6, backgroundColor: theme.surface, borderWidth: 1, borderColor: theme.border },
+  chipBtnActive: { backgroundColor: theme.accent, borderColor: theme.accent },
+  chipBtnText: { color: theme.textSecondary, fontSize: 12, fontWeight: '600' },
+  chipBtnTextActive: { color: theme.text },
+  addSmallBtn: { backgroundColor: theme.accent + '33', paddingHorizontal: 12, paddingVertical: 6, borderRadius: 6 },
+  addSmallBtnText: { color: theme.accent, fontSize: 12, fontWeight: '700' },
   templateItemForm: { flexDirection: 'row', alignItems: 'center', gap: 8, marginBottom: 4 },
-  miniCheckbox: { width: 18, height: 18, borderRadius: 4, borderWidth: 1.5, borderColor: COLORS.border, justifyContent: 'center', alignItems: 'center' },
-  miniCheckboxActive: { backgroundColor: COLORS.error, borderColor: COLORS.error },
-  criticalToggle: { color: COLORS.textSecondary, fontSize: 12, fontWeight: '600' },
-  removeBtn: { width: 32, height: 32, borderRadius: 6, backgroundColor: COLORS.error + '22', justifyContent: 'center', alignItems: 'center' },
-  removeBtnText: { color: COLORS.error, fontSize: 14, fontWeight: 'bold' },
+  miniCheckbox: { width: 18, height: 18, borderRadius: 4, borderWidth: 1.5, borderColor: theme.border, justifyContent: 'center', alignItems: 'center' },
+  miniCheckboxActive: { backgroundColor: theme.error, borderColor: theme.error },
+  criticalToggle: { color: theme.textSecondary, fontSize: 12, fontWeight: '600' },
+  removeBtn: { width: 32, height: 32, borderRadius: 6, backgroundColor: theme.error + '22', justifyContent: 'center', alignItems: 'center' },
+  removeBtnText: { color: theme.error, fontSize: 14, fontWeight: 'bold' },
 });

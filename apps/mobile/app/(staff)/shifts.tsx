@@ -16,6 +16,7 @@ import {
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useApi } from '@/hooks/useApi';
+import { useTheme, typography, spacing, radius } from '@/lib/theme';
 
 // ---------------------------------------------------------------------------
 // Types
@@ -55,17 +56,6 @@ interface ShiftReport {
 // ---------------------------------------------------------------------------
 // Constants
 // ---------------------------------------------------------------------------
-const COLORS = {
-  background: '#1a1a2e',
-  card: '#16213e',
-  accent: '#6c63ff',
-  text: '#ffffff',
-  textSecondary: '#8888aa',
-  success: '#00c853',
-  warning: '#ffa726',
-  error: '#ef5350',
-  border: '#2d2d44',
-};
 
 const MOVEMENT_TYPES = [
   { value: 'cash_in', label: 'Cash In' },
@@ -78,6 +68,8 @@ const MOVEMENT_TYPES = [
 // Component
 // ---------------------------------------------------------------------------
 export default function ShiftsScreen() {
+  const theme = useTheme();
+  const styles = createStyles(theme);
   const api = useApi();
 
   const [currentShift, setCurrentShift] = useState<Shift | null>(null);
@@ -235,7 +227,7 @@ export default function ShiftsScreen() {
   if (loading) {
     return (
       <View style={styles.centered}>
-        <ActivityIndicator size="large" color={COLORS.accent} />
+        <ActivityIndicator size="large" color={theme.accent} />
         <Text style={styles.loadingText}>Loading shifts...</Text>
       </View>
     );
@@ -244,7 +236,7 @@ export default function ShiftsScreen() {
   if (error) {
     return (
       <View style={styles.centered}>
-        <Ionicons name="alert-circle" size={48} color={COLORS.error} />
+        <Ionicons name="alert-circle" size={48} color={theme.error} />
         <Text style={styles.errorText}>{error}</Text>
         <Pressable style={styles.retryBtn} onPress={fetchData}>
           <Text style={styles.retryText}>Retry</Text>
@@ -257,7 +249,7 @@ export default function ShiftsScreen() {
     <View style={styles.container}>
       <ScrollView
         refreshControl={
-          <RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={COLORS.accent} />
+          <RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={theme.accent} />
         }
         contentContainerStyle={{ paddingBottom: 40 }}
       >
@@ -313,7 +305,7 @@ export default function ShiftsScreen() {
                       <Ionicons
                         name={m.type === 'cash_in' ? 'arrow-down' : 'arrow-up'}
                         size={16}
-                        color={m.type === 'cash_in' ? COLORS.success : COLORS.error}
+                        color={m.type === 'cash_in' ? theme.success : theme.error}
                       />
                       <View>
                         <Text style={styles.movementType}>
@@ -327,7 +319,7 @@ export default function ShiftsScreen() {
                     <Text
                       style={[
                         styles.movementAmount,
-                        { color: m.type === 'cash_in' ? COLORS.success : COLORS.error },
+                        { color: m.type === 'cash_in' ? theme.success : theme.error },
                       ]}
                     >
                       {m.type === 'cash_in' ? '+' : '-'}${m.amount.toFixed(2)}
@@ -340,29 +332,29 @@ export default function ShiftsScreen() {
             {/* Actions */}
             <View style={styles.currentShiftActions}>
               <Pressable
-                style={[styles.shiftActionBtn, { backgroundColor: COLORS.accent + '22' }]}
+                style={[styles.shiftActionBtn, { backgroundColor: theme.accent + '22' }]}
                 onPress={() => setShowCashModal(true)}
               >
-                <Ionicons name="cash" size={18} color={COLORS.accent} />
-                <Text style={[styles.shiftActionText, { color: COLORS.accent }]}>
+                <Ionicons name="cash" size={18} color={theme.accent} />
+                <Text style={[styles.shiftActionText, { color: theme.accent }]}>
                   Cash Movement
                 </Text>
               </Pressable>
               <Pressable
-                style={[styles.shiftActionBtn, { backgroundColor: COLORS.textSecondary + '22' }]}
+                style={[styles.shiftActionBtn, { backgroundColor: theme.textSecondary + '22' }]}
                 onPress={() => viewReport(currentShift.id, 'x')}
               >
-                <Ionicons name="document-text" size={18} color={COLORS.textSecondary} />
-                <Text style={[styles.shiftActionText, { color: COLORS.textSecondary }]}>
+                <Ionicons name="document-text" size={18} color={theme.textSecondary} />
+                <Text style={[styles.shiftActionText, { color: theme.textSecondary }]}>
                   X Report
                 </Text>
               </Pressable>
               <Pressable
-                style={[styles.shiftActionBtn, { backgroundColor: COLORS.warning + '22' }]}
+                style={[styles.shiftActionBtn, { backgroundColor: theme.warning + '22' }]}
                 onPress={() => setShowCloseModal(true)}
               >
-                <Ionicons name="lock-closed" size={18} color={COLORS.warning} />
-                <Text style={[styles.shiftActionText, { color: COLORS.warning }]}>
+                <Ionicons name="lock-closed" size={18} color={theme.warning} />
+                <Text style={[styles.shiftActionText, { color: theme.warning }]}>
                   Close Shift
                 </Text>
               </Pressable>
@@ -370,7 +362,7 @@ export default function ShiftsScreen() {
           </View>
         ) : (
           <View style={styles.noShiftCard}>
-            <Ionicons name="time-outline" size={48} color={COLORS.textSecondary} />
+            <Ionicons name="time-outline" size={48} color={theme.textSecondary} />
             <Text style={styles.noShiftText}>No active shift</Text>
             <Text style={styles.noShiftSubtext}>Open a shift to start tracking cash</Text>
             <Pressable
@@ -407,13 +399,13 @@ export default function ShiftsScreen() {
                       styles.historyStatus,
                       {
                         backgroundColor:
-                          shift.status === 'open' ? COLORS.success + '22' : COLORS.textSecondary + '22',
+                          shift.status === 'open' ? theme.success + '22' : theme.textSecondary + '22',
                       },
                     ]}
                   >
                     <Text
                       style={{
-                        color: shift.status === 'open' ? COLORS.success : COLORS.textSecondary,
+                        color: shift.status === 'open' ? theme.success : theme.textSecondary,
                         fontSize: 11,
                         fontWeight: '600',
                       }}
@@ -452,8 +444,8 @@ export default function ShiftsScreen() {
                         shift.cash_difference != null && {
                           color:
                             Math.abs(shift.cash_difference) < 0.01
-                              ? COLORS.success
-                              : COLORS.error,
+                              ? theme.success
+                              : theme.error,
                         },
                       ]}
                     >
@@ -469,7 +461,7 @@ export default function ShiftsScreen() {
                     style={styles.viewReportBtn}
                     onPress={() => viewReport(shift.id, 'z')}
                   >
-                    <Ionicons name="document-text" size={14} color={COLORS.accent} />
+                    <Ionicons name="document-text" size={14} color={theme.accent} />
                     <Text style={styles.viewReportText}>View Z Report</Text>
                   </Pressable>
                 )}
@@ -489,7 +481,7 @@ export default function ShiftsScreen() {
             <View style={styles.modalHeader}>
               <Text style={styles.modalTitle}>Open Shift</Text>
               <Pressable onPress={() => setShowOpenModal(false)}>
-                <Ionicons name="close" size={24} color={COLORS.text} />
+                <Ionicons name="close" size={24} color={theme.text} />
               </Pressable>
             </View>
             <View style={styles.modalBody}>
@@ -502,7 +494,7 @@ export default function ShiftsScreen() {
                   onChangeText={setOpeningFloat}
                   keyboardType="decimal-pad"
                   placeholder="0.00"
-                  placeholderTextColor={COLORS.textSecondary}
+                  placeholderTextColor={theme.textSecondary}
                   autoFocus
                 />
               </View>
@@ -540,7 +532,7 @@ export default function ShiftsScreen() {
             <View style={styles.modalHeader}>
               <Text style={styles.modalTitle}>Close Shift</Text>
               <Pressable onPress={() => setShowCloseModal(false)}>
-                <Ionicons name="close" size={24} color={COLORS.text} />
+                <Ionicons name="close" size={24} color={theme.text} />
               </Pressable>
             </View>
             <ScrollView style={styles.modalBody}>
@@ -562,7 +554,7 @@ export default function ShiftsScreen() {
                   onChangeText={setClosingCash}
                   keyboardType="decimal-pad"
                   placeholder="0.00"
-                  placeholderTextColor={COLORS.textSecondary}
+                  placeholderTextColor={theme.textSecondary}
                   autoFocus
                 />
               </View>
@@ -576,8 +568,8 @@ export default function ShiftsScreen() {
                       {
                         color:
                           Math.abs(parseFloat(closingCash) - (currentShift.expected_cash || 0)) < 0.01
-                            ? COLORS.success
-                            : COLORS.error,
+                            ? theme.success
+                            : theme.error,
                       },
                     ]}
                   >
@@ -592,7 +584,7 @@ export default function ShiftsScreen() {
                 value={closeNotes}
                 onChangeText={setCloseNotes}
                 placeholder="Shift notes..."
-                placeholderTextColor={COLORS.textSecondary}
+                placeholderTextColor={theme.textSecondary}
                 multiline
               />
             </ScrollView>
@@ -604,7 +596,7 @@ export default function ShiftsScreen() {
                 <Text style={styles.cancelBtnText}>Cancel</Text>
               </Pressable>
               <Pressable
-                style={[styles.footerBtn, { backgroundColor: COLORS.warning }]}
+                style={[styles.footerBtn, { backgroundColor: theme.warning }]}
                 onPress={handleCloseShift}
                 disabled={actionLoading}
               >
@@ -629,7 +621,7 @@ export default function ShiftsScreen() {
             <View style={styles.modalHeader}>
               <Text style={styles.modalTitle}>Record Cash Movement</Text>
               <Pressable onPress={() => setShowCashModal(false)}>
-                <Ionicons name="close" size={24} color={COLORS.text} />
+                <Ionicons name="close" size={24} color={theme.text} />
               </Pressable>
             </View>
             <ScrollView style={styles.modalBody}>
@@ -665,7 +657,7 @@ export default function ShiftsScreen() {
                   onChangeText={setCashAmount}
                   keyboardType="decimal-pad"
                   placeholder="0.00"
-                  placeholderTextColor={COLORS.textSecondary}
+                  placeholderTextColor={theme.textSecondary}
                 />
               </View>
 
@@ -675,7 +667,7 @@ export default function ShiftsScreen() {
                 value={cashReason}
                 onChangeText={setCashReason}
                 placeholder="Reason for this movement"
-                placeholderTextColor={COLORS.textSecondary}
+                placeholderTextColor={theme.textSecondary}
               />
             </ScrollView>
             <View style={styles.modalFooter}>
@@ -708,7 +700,7 @@ export default function ShiftsScreen() {
             <View style={styles.modalHeader}>
               <Text style={styles.modalTitle}>Shift Report</Text>
               <Pressable onPress={() => setShowReportModal(false)}>
-                <Ionicons name="close" size={24} color={COLORS.text} />
+                <Ionicons name="close" size={24} color={theme.text} />
               </Pressable>
             </View>
             <ScrollView style={styles.modalBody}>
@@ -741,8 +733,8 @@ export default function ShiftsScreen() {
                           {
                             color:
                               Math.abs(reportData.summary.cash_difference || 0) < 0.01
-                                ? COLORS.success
-                                : COLORS.error,
+                                ? theme.success
+                                : theme.error,
                           },
                         ]}
                       >
@@ -789,105 +781,105 @@ export default function ShiftsScreen() {
 // ---------------------------------------------------------------------------
 // Styles
 // ---------------------------------------------------------------------------
-const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: COLORS.background },
-  centered: { flex: 1, backgroundColor: COLORS.background, justifyContent: 'center', alignItems: 'center', padding: 20 },
-  loadingText: { color: COLORS.textSecondary, marginTop: 12, fontSize: 14 },
-  errorText: { color: COLORS.error, marginTop: 12, fontSize: 14, textAlign: 'center' },
-  retryBtn: { marginTop: 16, paddingHorizontal: 24, paddingVertical: 10, backgroundColor: COLORS.accent, borderRadius: 8 },
+const createStyles = (theme: any) => StyleSheet.create({
+  container: { flex: 1, backgroundColor: theme.background },
+  centered: { flex: 1, backgroundColor: theme.background, justifyContent: 'center', alignItems: 'center', padding: 20 },
+  loadingText: { color: theme.textSecondary, marginTop: 12, fontSize: 14 },
+  errorText: { color: theme.error, marginTop: 12, fontSize: 14, textAlign: 'center' },
+  retryBtn: { marginTop: 16, paddingHorizontal: 24, paddingVertical: 10, backgroundColor: theme.accent, borderRadius: 8 },
   retryText: { color: '#fff', fontWeight: '600' },
 
-  screenTitle: { fontSize: 22, fontWeight: '700', color: COLORS.text, paddingHorizontal: 16, paddingTop: 16, paddingBottom: 12 },
+  screenTitle: { fontSize: 22, fontWeight: '700', color: theme.text, paddingHorizontal: 16, paddingTop: 16, paddingBottom: 12 },
 
   // Current shift
-  currentShiftCard: { backgroundColor: COLORS.card, marginHorizontal: 16, borderRadius: 14, padding: 16, borderWidth: 1, borderColor: COLORS.success + '44' },
+  currentShiftCard: { backgroundColor: theme.surface, marginHorizontal: 16, borderRadius: 14, padding: 16, borderWidth: 1, borderColor: theme.success + '44' },
   currentShiftHeader: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 12 },
   activeRow: { flexDirection: 'row', alignItems: 'center', gap: 6 },
-  activeDot: { width: 10, height: 10, borderRadius: 5, backgroundColor: COLORS.success },
-  activeText: { color: COLORS.success, fontSize: 15, fontWeight: '700' },
-  durationText: { color: COLORS.textSecondary, fontSize: 13 },
+  activeDot: { width: 10, height: 10, borderRadius: 5, backgroundColor: theme.success },
+  activeText: { color: theme.success, fontSize: 15, fontWeight: '700' },
+  durationText: { color: theme.textSecondary, fontSize: 13 },
   currentShiftGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginBottom: 12 },
-  currentShiftStat: { width: '47%', backgroundColor: COLORS.background, borderRadius: 10, padding: 10 },
-  statLabel: { color: COLORS.textSecondary, fontSize: 11, marginBottom: 4 },
-  statValue: { color: COLORS.text, fontSize: 16, fontWeight: '700' },
+  currentShiftStat: { width: '47%', backgroundColor: theme.background, borderRadius: 10, padding: 10 },
+  statLabel: { color: theme.textSecondary, fontSize: 11, marginBottom: 4 },
+  statValue: { color: theme.text, fontSize: 16, fontWeight: '700' },
 
-  movementsSection: { borderTopWidth: 1, borderTopColor: COLORS.border, paddingTop: 12, marginBottom: 12 },
-  movementsTitle: { color: COLORS.textSecondary, fontSize: 13, fontWeight: '600', marginBottom: 8 },
+  movementsSection: { borderTopWidth: 1, borderTopColor: theme.border, paddingTop: 12, marginBottom: 12 },
+  movementsTitle: { color: theme.textSecondary, fontSize: 13, fontWeight: '600', marginBottom: 8 },
   movementRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingVertical: 6 },
   movementLeft: { flexDirection: 'row', alignItems: 'center', gap: 8 },
-  movementType: { color: COLORS.text, fontSize: 13, fontWeight: '500', textTransform: 'capitalize' },
-  movementReason: { color: COLORS.textSecondary, fontSize: 11 },
+  movementType: { color: theme.text, fontSize: 13, fontWeight: '500', textTransform: 'capitalize' },
+  movementReason: { color: theme.textSecondary, fontSize: 11 },
   movementAmount: { fontSize: 14, fontWeight: '700' },
 
-  currentShiftActions: { flexDirection: 'row', gap: 8, borderTopWidth: 1, borderTopColor: COLORS.border, paddingTop: 12 },
+  currentShiftActions: { flexDirection: 'row', gap: 8, borderTopWidth: 1, borderTopColor: theme.border, paddingTop: 12 },
   shiftActionBtn: { flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 4, paddingVertical: 10, borderRadius: 8 },
   shiftActionText: { fontSize: 12, fontWeight: '600' },
 
   // No shift
-  noShiftCard: { backgroundColor: COLORS.card, marginHorizontal: 16, borderRadius: 14, padding: 30, alignItems: 'center', borderWidth: 1, borderColor: COLORS.border },
-  noShiftText: { color: COLORS.text, fontSize: 18, fontWeight: '600', marginTop: 12 },
-  noShiftSubtext: { color: COLORS.textSecondary, fontSize: 14, marginTop: 4 },
-  openShiftBtn: { flexDirection: 'row', alignItems: 'center', gap: 6, backgroundColor: COLORS.accent, paddingHorizontal: 24, paddingVertical: 12, borderRadius: 10, marginTop: 16 },
+  noShiftCard: { backgroundColor: theme.surface, marginHorizontal: 16, borderRadius: 14, padding: 30, alignItems: 'center', borderWidth: 1, borderColor: theme.border },
+  noShiftText: { color: theme.text, fontSize: 18, fontWeight: '600', marginTop: 12 },
+  noShiftSubtext: { color: theme.textSecondary, fontSize: 14, marginTop: 4 },
+  openShiftBtn: { flexDirection: 'row', alignItems: 'center', gap: 6, backgroundColor: theme.accent, paddingHorizontal: 24, paddingVertical: 12, borderRadius: 10, marginTop: 16 },
   openShiftBtnText: { color: '#fff', fontSize: 15, fontWeight: '600' },
 
   // History
   historySection: { paddingHorizontal: 16, marginTop: 20 },
-  sectionTitle: { color: COLORS.text, fontSize: 18, fontWeight: '600', marginBottom: 12 },
+  sectionTitle: { color: theme.text, fontSize: 18, fontWeight: '600', marginBottom: 12 },
   emptyHistory: { alignItems: 'center', paddingVertical: 30 },
-  emptyHistoryText: { color: COLORS.textSecondary, fontSize: 14 },
-  historyCard: { backgroundColor: COLORS.card, borderRadius: 12, padding: 14, marginBottom: 10, borderWidth: 1, borderColor: COLORS.border },
+  emptyHistoryText: { color: theme.textSecondary, fontSize: 14 },
+  historyCard: { backgroundColor: theme.surface, borderRadius: 12, padding: 14, marginBottom: 10, borderWidth: 1, borderColor: theme.border },
   historyHeader: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 10 },
-  historyDate: { color: COLORS.text, fontSize: 14, fontWeight: '600' },
-  historyUser: { color: COLORS.textSecondary, fontSize: 12, marginTop: 2 },
+  historyDate: { color: theme.text, fontSize: 14, fontWeight: '600' },
+  historyUser: { color: theme.textSecondary, fontSize: 12, marginTop: 2 },
   historyStatus: { paddingHorizontal: 8, paddingVertical: 3, borderRadius: 8 },
   historyNumbers: { flexDirection: 'row', justifyContent: 'space-between' },
   historyNumItem: { alignItems: 'center' },
-  historyNumLabel: { color: COLORS.textSecondary, fontSize: 11 },
-  historyNumValue: { color: COLORS.text, fontSize: 13, fontWeight: '600', marginTop: 2 },
-  viewReportBtn: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 4, marginTop: 10, paddingTop: 10, borderTopWidth: 1, borderTopColor: COLORS.border },
-  viewReportText: { color: COLORS.accent, fontSize: 13, fontWeight: '500' },
+  historyNumLabel: { color: theme.textSecondary, fontSize: 11 },
+  historyNumValue: { color: theme.text, fontSize: 13, fontWeight: '600', marginTop: 2 },
+  viewReportBtn: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 4, marginTop: 10, paddingTop: 10, borderTopWidth: 1, borderTopColor: theme.border },
+  viewReportText: { color: theme.accent, fontSize: 13, fontWeight: '500' },
 
   // Modal
   modalOverlay: { flex: 1, backgroundColor: 'rgba(0,0,0,0.7)', justifyContent: 'flex-end' },
-  modalContent: { backgroundColor: COLORS.card, borderTopLeftRadius: 20, borderTopRightRadius: 20, maxHeight: '80%' },
-  modalHeader: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', padding: 16, borderBottomWidth: 1, borderBottomColor: COLORS.border },
-  modalTitle: { fontSize: 18, fontWeight: '700', color: COLORS.text },
+  modalContent: { backgroundColor: theme.surface, borderTopLeftRadius: 20, borderTopRightRadius: 20, maxHeight: '80%' },
+  modalHeader: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', padding: 16, borderBottomWidth: 1, borderBottomColor: theme.border },
+  modalTitle: { fontSize: 18, fontWeight: '700', color: theme.text },
   modalBody: { padding: 16 },
-  modalFooter: { flexDirection: 'row', gap: 10, padding: 16, borderTopWidth: 1, borderTopColor: COLORS.border },
+  modalFooter: { flexDirection: 'row', gap: 10, padding: 16, borderTopWidth: 1, borderTopColor: theme.border },
   footerBtn: { flex: 1, paddingVertical: 12, borderRadius: 10, alignItems: 'center' },
-  cancelBtn: { backgroundColor: COLORS.background, borderWidth: 1, borderColor: COLORS.border },
-  cancelBtnText: { color: COLORS.textSecondary, fontWeight: '600' },
-  saveBtn: { backgroundColor: COLORS.accent },
+  cancelBtn: { backgroundColor: theme.background, borderWidth: 1, borderColor: theme.border },
+  cancelBtnText: { color: theme.textSecondary, fontWeight: '600' },
+  saveBtn: { backgroundColor: theme.accent },
   saveBtnText: { color: '#fff', fontWeight: '600' },
-  fieldLabel: { color: COLORS.textSecondary, fontSize: 13, fontWeight: '500', marginBottom: 6, marginTop: 12 },
-  input: { backgroundColor: COLORS.background, borderWidth: 1, borderColor: COLORS.border, borderRadius: 10, paddingHorizontal: 14, paddingVertical: 12, color: COLORS.text, fontSize: 15 },
+  fieldLabel: { color: theme.textSecondary, fontSize: 13, fontWeight: '500', marginBottom: 6, marginTop: 12 },
+  input: { backgroundColor: theme.background, borderWidth: 1, borderColor: theme.border, borderRadius: 10, paddingHorizontal: 14, paddingVertical: 12, color: theme.text, fontSize: 15 },
 
-  currencyInputRow: { flexDirection: 'row', alignItems: 'center', backgroundColor: COLORS.background, borderWidth: 1, borderColor: COLORS.border, borderRadius: 10, paddingHorizontal: 14 },
-  currencySymbol: { color: COLORS.textSecondary, fontSize: 20, fontWeight: '600', marginRight: 4 },
-  currencyInput: { flex: 1, color: COLORS.text, fontSize: 22, fontWeight: '600', paddingVertical: 12 },
+  currencyInputRow: { flexDirection: 'row', alignItems: 'center', backgroundColor: theme.background, borderWidth: 1, borderColor: theme.border, borderRadius: 10, paddingHorizontal: 14 },
+  currencySymbol: { color: theme.textSecondary, fontSize: 20, fontWeight: '600', marginRight: 4 },
+  currencyInput: { flex: 1, color: theme.text, fontSize: 22, fontWeight: '600', paddingVertical: 12 },
 
-  expectedCashBox: { backgroundColor: COLORS.background, borderRadius: 10, padding: 14, marginBottom: 12, alignItems: 'center' },
-  expectedLabel: { color: COLORS.textSecondary, fontSize: 12 },
-  expectedValue: { color: COLORS.text, fontSize: 24, fontWeight: '700', marginTop: 4 },
+  expectedCashBox: { backgroundColor: theme.background, borderRadius: 10, padding: 14, marginBottom: 12, alignItems: 'center' },
+  expectedLabel: { color: theme.textSecondary, fontSize: 12 },
+  expectedValue: { color: theme.text, fontSize: 24, fontWeight: '700', marginTop: 4 },
 
-  varianceBox: { backgroundColor: COLORS.background, borderRadius: 10, padding: 10, marginTop: 8, flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
-  varianceLabel: { color: COLORS.textSecondary, fontSize: 13 },
+  varianceBox: { backgroundColor: theme.background, borderRadius: 10, padding: 10, marginTop: 8, flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
+  varianceLabel: { color: theme.textSecondary, fontSize: 13 },
   varianceValue: { fontSize: 16, fontWeight: '700' },
 
   typeRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
-  typeChip: { paddingHorizontal: 14, paddingVertical: 8, borderRadius: 8, backgroundColor: COLORS.background, borderWidth: 1, borderColor: COLORS.border },
-  typeChipActive: { backgroundColor: COLORS.accent + '33', borderColor: COLORS.accent },
-  typeChipText: { color: COLORS.textSecondary, fontSize: 13, fontWeight: '500' },
-  typeChipTextActive: { color: COLORS.accent },
+  typeChip: { paddingHorizontal: 14, paddingVertical: 8, borderRadius: 8, backgroundColor: theme.background, borderWidth: 1, borderColor: theme.border },
+  typeChipActive: { backgroundColor: theme.accent + '33', borderColor: theme.accent },
+  typeChipText: { color: theme.textSecondary, fontSize: 13, fontWeight: '500' },
+  typeChipTextActive: { color: theme.accent },
 
   // Report
   reportGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: 10 },
-  reportStat: { width: '47%', backgroundColor: COLORS.background, borderRadius: 10, padding: 12 },
-  reportStatLabel: { color: COLORS.textSecondary, fontSize: 11 },
-  reportStatValue: { color: COLORS.text, fontSize: 18, fontWeight: '700', marginTop: 4 },
+  reportStat: { width: '47%', backgroundColor: theme.background, borderRadius: 10, padding: 12 },
+  reportStatLabel: { color: theme.textSecondary, fontSize: 11 },
+  reportStatValue: { color: theme.text, fontSize: 18, fontWeight: '700', marginTop: 4 },
   paymentMethodsSection: { marginTop: 16 },
-  paymentMethodsTitle: { color: COLORS.text, fontSize: 15, fontWeight: '600', marginBottom: 8 },
-  paymentMethodRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', backgroundColor: COLORS.background, borderRadius: 8, padding: 10, marginBottom: 6 },
-  paymentMethodName: { color: COLORS.text, fontSize: 14, textTransform: 'capitalize' },
-  paymentMethodAmount: { color: COLORS.accent, fontSize: 14, fontWeight: '600' },
+  paymentMethodsTitle: { color: theme.text, fontSize: 15, fontWeight: '600', marginBottom: 8 },
+  paymentMethodRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', backgroundColor: theme.background, borderRadius: 8, padding: 10, marginBottom: 6 },
+  paymentMethodName: { color: theme.text, fontSize: 14, textTransform: 'capitalize' },
+  paymentMethodAmount: { color: theme.accent, fontSize: 14, fontWeight: '600' },
 });

@@ -7,6 +7,7 @@ import { useRouter } from 'expo-router';
 import { useApi } from '@/hooks/useApi';
 import { useAuth } from '@/contexts/AuthContext';
 import { config, APP_VERSION } from '@/lib/config';
+import { useTheme, typography, spacing, radius } from '@/lib/theme';
 
 // ---------------------------------------------------------------------------
 // Types
@@ -50,11 +51,6 @@ interface Settings {
 // ---------------------------------------------------------------------------
 // Constants
 // ---------------------------------------------------------------------------
-const COLORS = {
-  background: '#1a1a2e', card: '#16213e', accent: '#6c63ff', text: '#ffffff',
-  textSecondary: '#8888aa', success: '#00c853', warning: '#ffa726',
-  error: '#ef5350', border: '#2d2d44',
-};
 
 const TIMEZONES = [
   'Pacific/Auckland', 'Australia/Sydney', 'Australia/Melbourne',
@@ -73,25 +69,27 @@ const CURRENCIES = [
 const ORDER_TYPES = ['dine_in', 'takeaway', 'delivery'];
 
 // ---------------------------------------------------------------------------
-// Sub-components
+// Main Component
 // ---------------------------------------------------------------------------
-function SectionHeader({ title }: { title: string }) {
-  return <Text style={styles.sectionHeader}>{title}</Text>;
-}
+export default function SettingsScreen() {
+  const theme = useTheme();
+  const styles = createStyles(theme);
 
-function SettingRow({ label, children }: { label: string; children: React.ReactNode }) {
-  return (
+  // Sub-components (need access to theme/styles)
+  const SectionHeader = ({ title }: { title: string }) => (
+    <Text style={styles.sectionHeader}>{title}</Text>
+  );
+
+  const SettingRow = ({ label, children }: { label: string; children: React.ReactNode }) => (
     <View style={styles.settingRow}>
       <Text style={styles.settingLabel}>{label}</Text>
       {children}
     </View>
   );
-}
 
-function ToggleRow({ label, desc, value, onToggle }: {
-  label: string; desc?: string; value: boolean; onToggle: (v: boolean) => void;
-}) {
-  return (
+  const ToggleRow = ({ label, desc, value, onToggle }: {
+    label: string; desc?: string; value: boolean; onToggle: (v: boolean) => void;
+  }) => (
     <View style={styles.toggleRow}>
       <View style={{ flex: 1 }}>
         <Text style={styles.settingLabel}>{label}</Text>
@@ -100,15 +98,13 @@ function ToggleRow({ label, desc, value, onToggle }: {
       <Switch
         value={value}
         onValueChange={onToggle}
-        trackColor={{ false: COLORS.border, true: COLORS.accent + '88' }}
-        thumbColor={value ? COLORS.accent : '#666'}
+        trackColor={{ false: theme.border, true: theme.accent + '88' }}
+        thumbColor={value ? theme.accent : '#666'}
       />
     </View>
   );
-}
 
-function NavRow({ label, desc, onPress }: { label: string; desc?: string; onPress: () => void }) {
-  return (
+  const NavRow = ({ label, desc, onPress }: { label: string; desc?: string; onPress: () => void }) => (
     <Pressable style={styles.navRow} onPress={onPress}>
       <View style={{ flex: 1 }}>
         <Text style={styles.settingLabel}>{label}</Text>
@@ -117,13 +113,11 @@ function NavRow({ label, desc, onPress }: { label: string; desc?: string; onPres
       <Text style={styles.navArrow}>{'>'}</Text>
     </Pressable>
   );
-}
 
-function PickerRow({ label, value, options, onChange }: {
-  label: string; value: string; options: { value: string; label: string }[];
-  onChange: (v: string) => void;
-}) {
-  return (
+  const PickerRow = ({ label, value, options, onChange }: {
+    label: string; value: string; options: { value: string; label: string }[];
+    onChange: (v: string) => void;
+  }) => (
     <View style={styles.settingRow}>
       <Text style={styles.settingLabel}>{label}</Text>
       <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginTop: 8 }}>
@@ -141,12 +135,7 @@ function PickerRow({ label, value, options, onChange }: {
       </ScrollView>
     </View>
   );
-}
 
-// ---------------------------------------------------------------------------
-// Main Component
-// ---------------------------------------------------------------------------
-export default function SettingsScreen() {
   const api = useApi();
   const router = useRouter();
   const { user } = useAuth();
@@ -218,7 +207,7 @@ export default function SettingsScreen() {
     return (
       <SafeAreaView style={styles.container}>
         <View style={styles.loadingContainer}>
-          <ActivityIndicator size="large" color={COLORS.accent} />
+          <ActivityIndicator size="large" color={theme.accent} />
           <Text style={styles.loadingText}>Loading settings...</Text>
         </View>
       </SafeAreaView>
@@ -242,7 +231,7 @@ export default function SettingsScreen() {
     <SafeAreaView style={styles.container}>
       <ScrollView
         contentContainerStyle={styles.scrollContent}
-        refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={COLORS.accent} />}
+        refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={theme.accent} />}
       >
         {/* ============ RESTAURANT INFO ============ */}
         <SectionHeader title="Restaurant Info" />
@@ -253,7 +242,7 @@ export default function SettingsScreen() {
               value={settings.restaurant_name || ''}
               onChangeText={(v) => updateSetting('restaurant_name', v)}
               placeholder="Enter name"
-              placeholderTextColor={COLORS.textSecondary}
+              placeholderTextColor={theme.textSecondary}
             />
           </SettingRow>
           <SettingRow label="Address">
@@ -262,7 +251,7 @@ export default function SettingsScreen() {
               value={settings.restaurant_address || ''}
               onChangeText={(v) => updateSetting('restaurant_address', v)}
               placeholder="Enter address"
-              placeholderTextColor={COLORS.textSecondary}
+              placeholderTextColor={theme.textSecondary}
               multiline
             />
           </SettingRow>
@@ -272,7 +261,7 @@ export default function SettingsScreen() {
               value={settings.restaurant_phone || ''}
               onChangeText={(v) => updateSetting('restaurant_phone', v)}
               placeholder="Enter phone"
-              placeholderTextColor={COLORS.textSecondary}
+              placeholderTextColor={theme.textSecondary}
               keyboardType="phone-pad"
             />
           </SettingRow>
@@ -282,7 +271,7 @@ export default function SettingsScreen() {
               value={settings.restaurant_email || ''}
               onChangeText={(v) => updateSetting('restaurant_email', v)}
               placeholder="Enter email"
-              placeholderTextColor={COLORS.textSecondary}
+              placeholderTextColor={theme.textSecondary}
               keyboardType="email-address"
               autoCapitalize="none"
             />
@@ -330,7 +319,7 @@ export default function SettingsScreen() {
               value={settings.order_number_format || 'ORD-{num}'}
               onChangeText={(v) => updateSetting('order_number_format', v)}
               placeholder="ORD-{num}"
-              placeholderTextColor={COLORS.textSecondary}
+              placeholderTextColor={theme.textSecondary}
             />
           </SettingRow>
         </View>
@@ -371,7 +360,7 @@ export default function SettingsScreen() {
                     onChangeText={(v) => updateSetting(key, v)}
                     keyboardType="number-pad"
                     placeholder={['10', '15', '20'][i]}
-                    placeholderTextColor={COLORS.textSecondary}
+                    placeholderTextColor={theme.textSecondary}
                   />
                 ))}
               </View>
@@ -442,8 +431,8 @@ export default function SettingsScreen() {
           <View style={styles.settingRow}>
             <Text style={styles.settingLabel}>Primary Color</Text>
             <View style={styles.colorPreview}>
-              <View style={[styles.colorSwatch, { backgroundColor: settings.branding_primary_color || COLORS.accent }]} />
-              <Text style={styles.colorText}>{settings.branding_primary_color || COLORS.accent}</Text>
+              <View style={[styles.colorSwatch, { backgroundColor: settings.branding_primary_color || theme.accent }]} />
+              <Text style={styles.colorText}>{settings.branding_primary_color || theme.accent}</Text>
             </View>
           </View>
           <View style={styles.settingRow}>
@@ -467,10 +456,10 @@ export default function SettingsScreen() {
               <Text style={styles.settingDesc}>Payment processing</Text>
             </View>
             <View style={[styles.statusBadge, {
-              backgroundColor: settings.stripe_connected === 'true' ? COLORS.success + '22' : COLORS.error + '22',
+              backgroundColor: settings.stripe_connected === 'true' ? theme.success + '22' : theme.error + '22',
             }]}>
               <Text style={[styles.statusBadgeText, {
-                color: settings.stripe_connected === 'true' ? COLORS.success : COLORS.error,
+                color: settings.stripe_connected === 'true' ? theme.success : theme.error,
               }]}>
                 {settings.stripe_connected === 'true' ? 'Connected' : 'Not Connected'}
               </Text>
@@ -493,7 +482,7 @@ export default function SettingsScreen() {
               value={settings.receipt_header || ''}
               onChangeText={(v) => updateSetting('receipt_header', v)}
               placeholder="Thank you for visiting!"
-              placeholderTextColor={COLORS.textSecondary}
+              placeholderTextColor={theme.textSecondary}
               multiline
             />
           </SettingRow>
@@ -503,7 +492,7 @@ export default function SettingsScreen() {
               value={settings.receipt_footer || ''}
               onChangeText={(v) => updateSetting('receipt_footer', v)}
               placeholder="See you again soon!"
-              placeholderTextColor={COLORS.textSecondary}
+              placeholderTextColor={theme.textSecondary}
               multiline
             />
           </SettingRow>
@@ -554,68 +543,68 @@ export default function SettingsScreen() {
 // ---------------------------------------------------------------------------
 // Styles
 // ---------------------------------------------------------------------------
-const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: COLORS.background },
+const createStyles = (theme: any) => StyleSheet.create({
+  container: { flex: 1, backgroundColor: theme.background },
   scrollContent: { padding: 16 },
   loadingContainer: { flex: 1, justifyContent: 'center', alignItems: 'center', paddingVertical: 60 },
-  loadingText: { color: COLORS.textSecondary, marginTop: 12 },
+  loadingText: { color: theme.textSecondary, marginTop: 12 },
   errorContainer: { flex: 1, justifyContent: 'center', alignItems: 'center', paddingVertical: 60 },
-  errorText: { color: COLORS.error, fontSize: 14, marginBottom: 12 },
-  retryBtn: { backgroundColor: COLORS.accent, paddingHorizontal: 20, paddingVertical: 10, borderRadius: 8 },
+  errorText: { color: theme.error, fontSize: 14, marginBottom: 12 },
+  retryBtn: { backgroundColor: theme.accent, paddingHorizontal: 20, paddingVertical: 10, borderRadius: 8 },
   retryBtnText: { color: '#fff', fontWeight: '600' },
   sectionHeader: {
-    color: COLORS.textSecondary, fontSize: 12, fontWeight: '700',
+    color: theme.textSecondary, fontSize: 12, fontWeight: '700',
     textTransform: 'uppercase', letterSpacing: 1, marginTop: 20, marginBottom: 8,
   },
   card: {
-    backgroundColor: COLORS.card, borderRadius: 12, padding: 4,
-    borderWidth: 1, borderColor: COLORS.border,
+    backgroundColor: theme.surface, borderRadius: 12, padding: 4,
+    borderWidth: 1, borderColor: theme.border,
   },
-  settingRow: { padding: 14, borderBottomWidth: 1, borderBottomColor: COLORS.border },
-  settingLabel: { color: COLORS.text, fontSize: 14, fontWeight: '600' },
-  settingDesc: { color: COLORS.textSecondary, fontSize: 12, marginTop: 2 },
+  settingRow: { padding: 14, borderBottomWidth: 1, borderBottomColor: theme.border },
+  settingLabel: { color: theme.text, fontSize: 14, fontWeight: '600' },
+  settingDesc: { color: theme.textSecondary, fontSize: 12, marginTop: 2 },
   input: {
-    backgroundColor: COLORS.background, color: COLORS.text, borderRadius: 8,
+    backgroundColor: theme.background, color: theme.text, borderRadius: 8,
     paddingHorizontal: 12, paddingVertical: 10, marginTop: 8, fontSize: 14,
-    borderWidth: 1, borderColor: COLORS.border,
+    borderWidth: 1, borderColor: theme.border,
   },
   toggleRow: {
     flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between',
-    padding: 14, borderBottomWidth: 1, borderBottomColor: COLORS.border,
+    padding: 14, borderBottomWidth: 1, borderBottomColor: theme.border,
   },
   navRow: {
     flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between',
-    padding: 14, borderBottomWidth: 1, borderBottomColor: COLORS.border,
+    padding: 14, borderBottomWidth: 1, borderBottomColor: theme.border,
   },
-  navArrow: { color: COLORS.textSecondary, fontSize: 18, fontWeight: '600' },
+  navArrow: { color: theme.textSecondary, fontSize: 18, fontWeight: '600' },
   optionChip: {
     paddingHorizontal: 14, paddingVertical: 6, borderRadius: 16,
-    backgroundColor: COLORS.background, marginRight: 8,
-    borderWidth: 1, borderColor: COLORS.border,
+    backgroundColor: theme.background, marginRight: 8,
+    borderWidth: 1, borderColor: theme.border,
   },
-  optionChipActive: { backgroundColor: COLORS.accent, borderColor: COLORS.accent },
-  optionChipText: { color: COLORS.textSecondary, fontSize: 12, fontWeight: '600' },
+  optionChipActive: { backgroundColor: theme.accent, borderColor: theme.accent },
+  optionChipText: { color: theme.textSecondary, fontSize: 12, fontWeight: '600' },
   optionChipTextActive: { color: '#fff' },
   tipPresets: { padding: 14 },
   tipRow: { flexDirection: 'row', gap: 10, marginTop: 8 },
   tipInput: {
-    flex: 1, backgroundColor: COLORS.background, color: COLORS.text,
+    flex: 1, backgroundColor: theme.background, color: theme.text,
     borderRadius: 8, paddingHorizontal: 12, paddingVertical: 8,
-    textAlign: 'center', borderWidth: 1, borderColor: COLORS.border,
+    textAlign: 'center', borderWidth: 1, borderColor: theme.border,
   },
   colorPreview: { flexDirection: 'row', alignItems: 'center', marginTop: 8 },
   colorSwatch: { width: 24, height: 24, borderRadius: 6, marginRight: 10 },
-  colorText: { color: COLORS.textSecondary, fontSize: 13, fontFamily: Platform.OS === 'ios' ? 'Menlo' : 'monospace' },
+  colorText: { color: theme.textSecondary, fontSize: 13, fontFamily: Platform.OS === 'ios' ? 'Menlo' : 'monospace' },
   statusBadge: { paddingHorizontal: 10, paddingVertical: 4, borderRadius: 8 },
   statusBadgeText: { fontSize: 12, fontWeight: '700' },
   aboutRow: {
     flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center',
-    padding: 14, borderBottomWidth: 1, borderBottomColor: COLORS.border,
+    padding: 14, borderBottomWidth: 1, borderBottomColor: theme.border,
   },
-  aboutLabel: { color: COLORS.textSecondary, fontSize: 14 },
-  aboutValue: { color: COLORS.text, fontSize: 14, fontWeight: '600' },
+  aboutLabel: { color: theme.textSecondary, fontSize: 14 },
+  aboutValue: { color: theme.text, fontSize: 14, fontWeight: '600' },
   saveBtn: {
-    backgroundColor: COLORS.accent, paddingVertical: 14, borderRadius: 12,
+    backgroundColor: theme.accent, paddingVertical: 14, borderRadius: 12,
     alignItems: 'center', marginTop: 20,
   },
   saveBtnDisabled: { opacity: 0.6 },

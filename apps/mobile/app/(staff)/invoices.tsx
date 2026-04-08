@@ -5,6 +5,7 @@ import {
   KeyboardAvoidingView, Platform,
 } from 'react-native';
 import { useApi } from '@/hooks/useApi';
+import { useTheme, typography, spacing, radius } from '@/lib/theme';
 
 // Lazy-load expo-image-picker (may not be installed in all setups)
 let ImagePicker: any = null;
@@ -53,20 +54,7 @@ type StatusFilter = 'all' | 'pending' | 'confirmed' | 'rejected';
 // ---------------------------------------------------------------------------
 // Constants
 // ---------------------------------------------------------------------------
-const COLORS = {
-  background: '#1a1a2e', card: '#16213e', accent: '#6c63ff', text: '#ffffff',
-  textSecondary: '#8888aa', success: '#00c853', warning: '#ffa726',
-  error: '#ef5350', border: '#2d2d44',
-};
 
-const STATUS_COLORS: Record<string, { bg: string; fg: string }> = {
-  pending: { bg: COLORS.warning + '22', fg: COLORS.warning },
-  confirmed: { bg: COLORS.success + '22', fg: COLORS.success },
-  rejected: { bg: COLORS.error + '22', fg: COLORS.error },
-  paid: { bg: COLORS.accent + '22', fg: COLORS.accent },
-  approved: { bg: COLORS.success + '22', fg: COLORS.success },
-  pending_approval: { bg: COLORS.warning + '22', fg: COLORS.warning },
-};
 
 const fmt = (v: number | string | undefined | null): string =>
   '$' + parseFloat(String(v || 0)).toFixed(2);
@@ -75,6 +63,17 @@ const fmt = (v: number | string | undefined | null): string =>
 // Main Component
 // ---------------------------------------------------------------------------
 export default function InvoicesScreen() {
+  const theme = useTheme();
+  const styles = createStyles(theme);
+
+  const STATUS_COLORS: Record<string, { bg: string; fg: string }> = {
+    pending: { bg: theme.warning + '22', fg: theme.warning },
+    confirmed: { bg: theme.success + '22', fg: theme.success },
+    rejected: { bg: theme.error + '22', fg: theme.error },
+    paid: { bg: theme.accent + '22', fg: theme.accent },
+    approved: { bg: theme.success + '22', fg: theme.success },
+    pending_approval: { bg: theme.warning + '22', fg: theme.warning },
+  };
   const api = useApi();
   const [invoices, setInvoices] = useState<Invoice[]>([]);
   const [suppliers, setSuppliers] = useState<Supplier[]>([]);
@@ -363,10 +362,10 @@ export default function InvoicesScreen() {
         </View>
         {item.approval_status && item.approval_status !== 'not_required' && (
           <View style={[styles.approvalBadge, {
-            backgroundColor: STATUS_COLORS[item.approval_status]?.bg || COLORS.border,
+            backgroundColor: STATUS_COLORS[item.approval_status]?.bg || theme.border,
           }]}>
             <Text style={[styles.approvalText, {
-              color: STATUS_COLORS[item.approval_status]?.fg || COLORS.textSecondary,
+              color: STATUS_COLORS[item.approval_status]?.fg || theme.textSecondary,
             }]}>
               {item.approval_status.replace('_', ' ')}
             </Text>
@@ -396,7 +395,7 @@ export default function InvoicesScreen() {
       {/* Action Buttons */}
       <View style={styles.actionBar}>
         <Pressable
-          style={[styles.actionBtn, { backgroundColor: COLORS.accent }]}
+          style={[styles.actionBtn, { backgroundColor: theme.accent }]}
           onPress={() => pickImage(true)}
           disabled={uploading}
         >
@@ -405,14 +404,14 @@ export default function InvoicesScreen() {
           </Text>
         </Pressable>
         <Pressable
-          style={[styles.actionBtn, { backgroundColor: COLORS.accent + 'cc' }]}
+          style={[styles.actionBtn, { backgroundColor: theme.accent + 'cc' }]}
           onPress={() => pickImage(false)}
           disabled={uploading}
         >
           <Text style={styles.actionBtnText}>Gallery</Text>
         </Pressable>
         <Pressable
-          style={[styles.actionBtn, { backgroundColor: COLORS.border }]}
+          style={[styles.actionBtn, { backgroundColor: theme.border }]}
           onPress={() => setShowManualForm(true)}
         >
           <Text style={styles.actionBtnText}>Manual</Text>
@@ -421,7 +420,7 @@ export default function InvoicesScreen() {
 
       {processing && (
         <View style={styles.processingBanner}>
-          <ActivityIndicator size="small" color={COLORS.accent} />
+          <ActivityIndicator size="small" color={theme.accent} />
           <Text style={styles.processingText}>Processing invoice (OCR)...</Text>
         </View>
       )}
@@ -429,7 +428,7 @@ export default function InvoicesScreen() {
       {/* Invoice List */}
       {loading ? (
         <View style={styles.loadingContainer}>
-          <ActivityIndicator size="large" color={COLORS.accent} />
+          <ActivityIndicator size="large" color={theme.accent} />
         </View>
       ) : error ? (
         <View style={styles.errorContainer}>
@@ -445,7 +444,7 @@ export default function InvoicesScreen() {
           renderItem={renderInvoice}
           contentContainerStyle={styles.listContent}
           refreshControl={
-            <RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={COLORS.accent} />
+            <RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={theme.accent} />
           }
           ListEmptyComponent={
             <View style={styles.emptyState}>
@@ -470,7 +469,7 @@ export default function InvoicesScreen() {
 
           {detailLoading ? (
             <View style={styles.loadingContainer}>
-              <ActivityIndicator size="large" color={COLORS.accent} />
+              <ActivityIndicator size="large" color={theme.accent} />
             </View>
           ) : selectedInvoice ? (
             <ScrollView contentContainerStyle={styles.detailContent}>
@@ -514,8 +513,8 @@ export default function InvoicesScreen() {
                   <View style={styles.detailRow}>
                     <Text style={styles.detailLabel}>OCR Confidence</Text>
                     <Text style={[styles.detailValue, {
-                      color: selectedInvoice.ocr_confidence > 0.8 ? COLORS.success
-                        : selectedInvoice.ocr_confidence > 0.6 ? COLORS.warning : COLORS.error,
+                      color: selectedInvoice.ocr_confidence > 0.8 ? theme.success
+                        : selectedInvoice.ocr_confidence > 0.6 ? theme.warning : theme.error,
                     }]}>
                       {(selectedInvoice.ocr_confidence * 100).toFixed(1)}%
                     </Text>
@@ -541,10 +540,10 @@ export default function InvoicesScreen() {
                             <Text style={styles.itemTotal}>{fmt(item.line_total)}</Text>
                           )}
                           <View style={[styles.matchBadge, {
-                            backgroundColor: item.matched_stock_id ? COLORS.success + '22' : COLORS.warning + '22',
+                            backgroundColor: item.matched_stock_id ? theme.success + '22' : theme.warning + '22',
                           }]}>
                             <Text style={[styles.matchText, {
-                              color: item.matched_stock_id ? COLORS.success : COLORS.warning,
+                              color: item.matched_stock_id ? theme.success : theme.warning,
                             }]}>
                               {item.matched_stock_id ? 'Matched' : 'Unmatched'}
                             </Text>
@@ -562,7 +561,7 @@ export default function InvoicesScreen() {
                   <>
                     {selectedInvoice.approval_status !== 'pending_approval' && (
                       <Pressable
-                        style={[styles.detailBtn, { backgroundColor: COLORS.success }]}
+                        style={[styles.detailBtn, { backgroundColor: theme.success }]}
                         onPress={() => confirmInvoice(selectedInvoice.id)}
                       >
                         <Text style={styles.detailBtnText}>Confirm & Update Inventory</Text>
@@ -570,14 +569,14 @@ export default function InvoicesScreen() {
                     )}
                     {selectedInvoice.approval_status === 'pending_approval' && (
                       <Pressable
-                        style={[styles.detailBtn, { backgroundColor: COLORS.success }]}
+                        style={[styles.detailBtn, { backgroundColor: theme.success }]}
                         onPress={() => approveInvoice(selectedInvoice.id)}
                       >
                         <Text style={styles.detailBtnText}>Approve</Text>
                       </Pressable>
                     )}
                     <Pressable
-                      style={[styles.detailBtn, { backgroundColor: COLORS.error }]}
+                      style={[styles.detailBtn, { backgroundColor: theme.error }]}
                       onPress={() => rejectInvoice(selectedInvoice.id)}
                     >
                       <Text style={styles.detailBtnText}>Reject</Text>
@@ -585,7 +584,7 @@ export default function InvoicesScreen() {
                   </>
                 )}
                 <Pressable
-                  style={[styles.detailBtn, { backgroundColor: COLORS.border }]}
+                  style={[styles.detailBtn, { backgroundColor: theme.border }]}
                   onPress={() => deleteInvoice(selectedInvoice.id)}
                 >
                   <Text style={styles.detailBtnText}>Delete</Text>
@@ -609,7 +608,7 @@ export default function InvoicesScreen() {
               </Pressable>
               <Text style={styles.modalTitle}>Manual Invoice</Text>
               <Pressable onPress={saveManualInvoice} disabled={manualSaving}>
-                <Text style={[styles.modalClose, { color: COLORS.accent }]}>
+                <Text style={[styles.modalClose, { color: theme.accent }]}>
                   {manualSaving ? 'Saving...' : 'Save'}
                 </Text>
               </Pressable>
@@ -622,7 +621,7 @@ export default function InvoicesScreen() {
                 value={manualForm.supplier_name}
                 onChangeText={(v) => setManualForm((p) => ({ ...p, supplier_name: v }))}
                 placeholder="Enter supplier name"
-                placeholderTextColor={COLORS.textSecondary}
+                placeholderTextColor={theme.textSecondary}
               />
 
               <Text style={styles.formLabel}>Date</Text>
@@ -631,7 +630,7 @@ export default function InvoicesScreen() {
                 value={manualForm.date}
                 onChangeText={(v) => setManualForm((p) => ({ ...p, date: v }))}
                 placeholder="YYYY-MM-DD"
-                placeholderTextColor={COLORS.textSecondary}
+                placeholderTextColor={theme.textSecondary}
               />
 
               <Text style={styles.formLabel}>Total Amount</Text>
@@ -640,7 +639,7 @@ export default function InvoicesScreen() {
                 value={manualForm.total_amount}
                 onChangeText={(v) => setManualForm((p) => ({ ...p, total_amount: v }))}
                 placeholder="0.00"
-                placeholderTextColor={COLORS.textSecondary}
+                placeholderTextColor={theme.textSecondary}
                 keyboardType="decimal-pad"
               />
 
@@ -650,7 +649,7 @@ export default function InvoicesScreen() {
                 value={manualForm.notes}
                 onChangeText={(v) => setManualForm((p) => ({ ...p, notes: v }))}
                 placeholder="Optional notes"
-                placeholderTextColor={COLORS.textSecondary}
+                placeholderTextColor={theme.textSecondary}
                 multiline
               />
 
@@ -668,14 +667,14 @@ export default function InvoicesScreen() {
                     value={item.raw_name}
                     onChangeText={(v) => updateManualItem(i, 'raw_name', v)}
                     placeholder="Item name"
-                    placeholderTextColor={COLORS.textSecondary}
+                    placeholderTextColor={theme.textSecondary}
                   />
                   <TextInput
                     style={[styles.formInput, { flex: 1, marginHorizontal: 6 }]}
                     value={item.quantity}
                     onChangeText={(v) => updateManualItem(i, 'quantity', v)}
                     placeholder="Qty"
-                    placeholderTextColor={COLORS.textSecondary}
+                    placeholderTextColor={theme.textSecondary}
                     keyboardType="decimal-pad"
                   />
                   <TextInput
@@ -683,7 +682,7 @@ export default function InvoicesScreen() {
                     value={item.unit_price}
                     onChangeText={(v) => updateManualItem(i, 'unit_price', v)}
                     placeholder="Price"
-                    placeholderTextColor={COLORS.textSecondary}
+                    placeholderTextColor={theme.textSecondary}
                     keyboardType="decimal-pad"
                   />
                   {manualForm.items.length > 1 && (
@@ -704,17 +703,17 @@ export default function InvoicesScreen() {
 // ---------------------------------------------------------------------------
 // Styles
 // ---------------------------------------------------------------------------
-const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: COLORS.background },
+const createStyles = (theme: any) => StyleSheet.create({
+  container: { flex: 1, backgroundColor: theme.background },
   filterBar: {
     flexDirection: 'row', paddingHorizontal: 12, paddingVertical: 8, gap: 8,
   },
   filterTab: {
     flex: 1, paddingVertical: 8, borderRadius: 20, alignItems: 'center',
-    backgroundColor: COLORS.card, borderWidth: 1, borderColor: COLORS.border,
+    backgroundColor: theme.surface, borderWidth: 1, borderColor: theme.border,
   },
-  filterTabActive: { backgroundColor: COLORS.accent, borderColor: COLORS.accent },
-  filterTabText: { color: COLORS.textSecondary, fontSize: 12, fontWeight: '600' },
+  filterTabActive: { backgroundColor: theme.accent, borderColor: theme.accent },
+  filterTabText: { color: theme.textSecondary, fontSize: 12, fontWeight: '600' },
   filterTabTextActive: { color: '#fff' },
   actionBar: { flexDirection: 'row', paddingHorizontal: 12, gap: 8, marginBottom: 8 },
   actionBtn: {
@@ -723,25 +722,25 @@ const styles = StyleSheet.create({
   actionBtnText: { color: '#fff', fontWeight: '700', fontSize: 13 },
   processingBanner: {
     flexDirection: 'row', alignItems: 'center', justifyContent: 'center',
-    backgroundColor: COLORS.accent + '22', paddingVertical: 8, gap: 8,
+    backgroundColor: theme.accent + '22', paddingVertical: 8, gap: 8,
   },
-  processingText: { color: COLORS.accent, fontSize: 13, fontWeight: '600' },
+  processingText: { color: theme.accent, fontSize: 13, fontWeight: '600' },
   listContent: { padding: 12, paddingBottom: 40 },
   loadingContainer: { flex: 1, justifyContent: 'center', alignItems: 'center' },
   errorContainer: { flex: 1, justifyContent: 'center', alignItems: 'center', padding: 20 },
-  errorText: { color: COLORS.error, fontSize: 14, marginBottom: 12 },
-  retryBtn: { backgroundColor: COLORS.accent, paddingHorizontal: 20, paddingVertical: 10, borderRadius: 8 },
+  errorText: { color: theme.error, fontSize: 14, marginBottom: 12 },
+  retryBtn: { backgroundColor: theme.accent, paddingHorizontal: 20, paddingVertical: 10, borderRadius: 8 },
   retryBtnText: { color: '#fff', fontWeight: '600' },
   invoiceCard: {
-    backgroundColor: COLORS.card, borderRadius: 12, padding: 14, marginBottom: 10,
-    borderWidth: 1, borderColor: COLORS.border,
+    backgroundColor: theme.surface, borderRadius: 12, padding: 14, marginBottom: 10,
+    borderWidth: 1, borderColor: theme.border,
   },
   invoiceHeader: { flexDirection: 'row', alignItems: 'flex-start', marginBottom: 8 },
-  invoiceTitle: { color: COLORS.text, fontSize: 15, fontWeight: '700' },
-  invoiceSub: { color: COLORS.textSecondary, fontSize: 12, marginTop: 2 },
+  invoiceTitle: { color: theme.text, fontSize: 15, fontWeight: '700' },
+  invoiceSub: { color: theme.textSecondary, fontSize: 12, marginTop: 2 },
   invoiceFooter: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
-  invoiceDate: { color: COLORS.textSecondary, fontSize: 12 },
-  invoiceAmount: { color: COLORS.text, fontSize: 16, fontWeight: '700' },
+  invoiceDate: { color: theme.textSecondary, fontSize: 12 },
+  invoiceAmount: { color: theme.text, fontSize: 16, fontWeight: '700' },
   statusBadge: { paddingHorizontal: 10, paddingVertical: 3, borderRadius: 8 },
   statusText: { fontSize: 11, fontWeight: '700', textTransform: 'capitalize' },
   approvalBadge: {
@@ -751,43 +750,43 @@ const styles = StyleSheet.create({
   approvalText: { fontSize: 10, fontWeight: '700', textTransform: 'capitalize' },
   emptyState: { alignItems: 'center', paddingVertical: 60 },
   emptyIcon: {
-    fontSize: 28, fontWeight: '700', color: COLORS.accent,
-    backgroundColor: COLORS.accent + '22', width: 56, height: 56,
+    fontSize: 28, fontWeight: '700', color: theme.accent,
+    backgroundColor: theme.accent + '22', width: 56, height: 56,
     borderRadius: 28, textAlign: 'center', lineHeight: 56, marginBottom: 12,
   },
-  emptyTitle: { color: COLORS.text, fontSize: 18, fontWeight: '700' },
-  emptySubtitle: { color: COLORS.textSecondary, fontSize: 14, marginTop: 4, textAlign: 'center' },
+  emptyTitle: { color: theme.text, fontSize: 18, fontWeight: '700' },
+  emptySubtitle: { color: theme.textSecondary, fontSize: 14, marginTop: 4, textAlign: 'center' },
   // Detail modal
   modalHeader: {
     flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between',
     paddingHorizontal: 16, paddingVertical: 12,
-    borderBottomWidth: 1, borderBottomColor: COLORS.border,
+    borderBottomWidth: 1, borderBottomColor: theme.border,
   },
-  modalClose: { color: COLORS.error, fontSize: 15, fontWeight: '600' },
-  modalTitle: { color: COLORS.text, fontSize: 16, fontWeight: '700' },
+  modalClose: { color: theme.error, fontSize: 15, fontWeight: '600' },
+  modalTitle: { color: theme.text, fontSize: 16, fontWeight: '700' },
   detailContent: { padding: 16, paddingBottom: 40 },
   card: {
-    backgroundColor: COLORS.card, borderRadius: 12, padding: 4,
-    borderWidth: 1, borderColor: COLORS.border,
+    backgroundColor: theme.surface, borderRadius: 12, padding: 4,
+    borderWidth: 1, borderColor: theme.border,
   },
   detailRow: {
     flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center',
-    padding: 12, borderBottomWidth: 1, borderBottomColor: COLORS.border,
+    padding: 12, borderBottomWidth: 1, borderBottomColor: theme.border,
   },
-  detailLabel: { color: COLORS.textSecondary, fontSize: 13 },
-  detailValue: { color: COLORS.text, fontSize: 14, fontWeight: '600' },
+  detailLabel: { color: theme.textSecondary, fontSize: 13 },
+  detailValue: { color: theme.text, fontSize: 14, fontWeight: '600' },
   section: { marginTop: 16 },
   sectionTitle: {
-    color: COLORS.textSecondary, fontSize: 12, fontWeight: '700',
+    color: theme.textSecondary, fontSize: 12, fontWeight: '700',
     textTransform: 'uppercase', letterSpacing: 1, marginBottom: 8,
   },
   itemRow: {
     flexDirection: 'row', alignItems: 'center', padding: 12,
-    borderBottomWidth: 1, borderBottomColor: COLORS.border,
+    borderBottomWidth: 1, borderBottomColor: theme.border,
   },
-  itemName: { color: COLORS.text, fontSize: 14, fontWeight: '600' },
-  itemSub: { color: COLORS.textSecondary, fontSize: 12, marginTop: 2 },
-  itemTotal: { color: COLORS.text, fontSize: 14, fontWeight: '700' },
+  itemName: { color: theme.text, fontSize: 14, fontWeight: '600' },
+  itemSub: { color: theme.textSecondary, fontSize: 12, marginTop: 2 },
+  itemTotal: { color: theme.text, fontSize: 14, fontWeight: '700' },
   matchBadge: { paddingHorizontal: 6, paddingVertical: 2, borderRadius: 4, marginTop: 4 },
   matchText: { fontSize: 10, fontWeight: '700' },
   detailActions: { marginTop: 20, gap: 10 },
@@ -798,27 +797,27 @@ const styles = StyleSheet.create({
   // Manual form
   formContent: { padding: 16, paddingBottom: 40 },
   formLabel: {
-    color: COLORS.textSecondary, fontSize: 12, fontWeight: '700',
+    color: theme.textSecondary, fontSize: 12, fontWeight: '700',
     textTransform: 'uppercase', marginTop: 12, marginBottom: 6,
   },
   formInput: {
-    backgroundColor: COLORS.card, color: COLORS.text, borderRadius: 8,
+    backgroundColor: theme.surface, color: theme.text, borderRadius: 8,
     paddingHorizontal: 12, paddingVertical: 10, fontSize: 14,
-    borderWidth: 1, borderColor: COLORS.border,
+    borderWidth: 1, borderColor: theme.border,
   },
   formItemsHeader: {
     flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center',
     marginTop: 16,
   },
   addItemBtn: {
-    backgroundColor: COLORS.accent + '33', paddingHorizontal: 12, paddingVertical: 6,
+    backgroundColor: theme.accent + '33', paddingHorizontal: 12, paddingVertical: 6,
     borderRadius: 8,
   },
-  addItemText: { color: COLORS.accent, fontWeight: '700', fontSize: 12 },
+  addItemText: { color: theme.accent, fontWeight: '700', fontSize: 12 },
   formItemRow: { flexDirection: 'row', alignItems: 'center', marginTop: 8 },
   removeItemBtn: {
     marginLeft: 6, width: 32, height: 32, borderRadius: 16,
-    backgroundColor: COLORS.error + '22', justifyContent: 'center', alignItems: 'center',
+    backgroundColor: theme.error + '22', justifyContent: 'center', alignItems: 'center',
   },
-  removeItemText: { color: COLORS.error, fontWeight: '700', fontSize: 12 },
+  removeItemText: { color: theme.error, fontWeight: '700', fontSize: 12 },
 });

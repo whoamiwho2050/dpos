@@ -16,6 +16,7 @@ import {
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useApi } from '@/hooks/useApi';
+import { useTheme, typography, spacing, radius } from '@/lib/theme';
 
 // ---------------------------------------------------------------------------
 // Types
@@ -44,29 +45,21 @@ interface GiftCardTransaction {
 // ---------------------------------------------------------------------------
 // Constants
 // ---------------------------------------------------------------------------
-const COLORS = {
-  background: '#1a1a2e',
-  card: '#16213e',
-  accent: '#6c63ff',
-  text: '#ffffff',
-  textSecondary: '#8888aa',
-  success: '#00c853',
-  warning: '#ffa726',
-  error: '#ef5350',
-  border: '#2d2d44',
-};
 
-const STATUS_CONFIG: Record<string, { color: string }> = {
-  active: { color: COLORS.success },
-  redeemed: { color: COLORS.textSecondary },
-  deactivated: { color: COLORS.error },
-  expired: { color: COLORS.warning },
-};
 
 // ---------------------------------------------------------------------------
 // Component
 // ---------------------------------------------------------------------------
 export default function GiftCardsScreen() {
+  const theme = useTheme();
+  const styles = createStyles(theme);
+
+  const STATUS_CONFIG: Record<string, { color: string }> = {
+    active: { color: theme.success },
+    redeemed: { color: theme.textSecondary },
+    deactivated: { color: theme.error },
+    expired: { color: theme.warning },
+  };
   const api = useApi();
 
   const [giftCards, setGiftCards] = useState<GiftCard[]>([]);
@@ -247,7 +240,7 @@ export default function GiftCardsScreen() {
   if (loading) {
     return (
       <View style={styles.centered}>
-        <ActivityIndicator size="large" color={COLORS.accent} />
+        <ActivityIndicator size="large" color={theme.accent} />
         <Text style={styles.loadingText}>Loading gift cards...</Text>
       </View>
     );
@@ -256,7 +249,7 @@ export default function GiftCardsScreen() {
   if (error) {
     return (
       <View style={styles.centered}>
-        <Ionicons name="alert-circle" size={48} color={COLORS.error} />
+        <Ionicons name="alert-circle" size={48} color={theme.error} />
         <Text style={styles.errorText}>{error}</Text>
         <Pressable style={styles.retryBtn} onPress={fetchData}>
           <Text style={styles.retryText}>Retry</Text>
@@ -286,11 +279,11 @@ export default function GiftCardsScreen() {
           <Text style={styles.statLabel}>Total Cards</Text>
         </View>
         <View style={styles.statCard}>
-          <Text style={[styles.statValue, { color: COLORS.success }]}>{activeCards.length}</Text>
+          <Text style={[styles.statValue, { color: theme.success }]}>{activeCards.length}</Text>
           <Text style={styles.statLabel}>Active</Text>
         </View>
         <View style={styles.statCard}>
-          <Text style={[styles.statValue, { color: COLORS.accent }]}>${totalBalance.toFixed(2)}</Text>
+          <Text style={[styles.statValue, { color: theme.accent }]}>${totalBalance.toFixed(2)}</Text>
           <Text style={styles.statLabel}>Balance</Text>
         </View>
       </View>
@@ -301,15 +294,15 @@ export default function GiftCardsScreen() {
           style={styles.quickActionBtn}
           onPress={() => setShowCheckModal(true)}
         >
-          <Ionicons name="search" size={18} color={COLORS.accent} />
+          <Ionicons name="search" size={18} color={theme.accent} />
           <Text style={styles.quickActionText}>Check Balance</Text>
         </Pressable>
         <Pressable
           style={styles.quickActionBtn}
           onPress={() => setShowRedeemModal(true)}
         >
-          <Ionicons name="card" size={18} color={COLORS.success} />
-          <Text style={[styles.quickActionText, { color: COLORS.success }]}>Redeem</Text>
+          <Ionicons name="card" size={18} color={theme.success} />
+          <Text style={[styles.quickActionText, { color: theme.success }]}>Redeem</Text>
         </Pressable>
       </View>
 
@@ -319,11 +312,11 @@ export default function GiftCardsScreen() {
         keyExtractor={(item) => String(item.id)}
         contentContainerStyle={styles.listContent}
         refreshControl={
-          <RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={COLORS.accent} />
+          <RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={theme.accent} />
         }
         ListEmptyComponent={
           <View style={styles.emptyState}>
-            <Ionicons name="gift" size={48} color={COLORS.textSecondary} />
+            <Ionicons name="gift" size={48} color={theme.textSecondary} />
             <Text style={styles.emptyText}>No gift cards issued yet</Text>
           </View>
         }
@@ -336,7 +329,7 @@ export default function GiftCardsScreen() {
             >
               <View style={styles.giftCardHeader}>
                 <View style={styles.giftCardIcon}>
-                  <Ionicons name="gift" size={20} color={COLORS.accent} />
+                  <Ionicons name="gift" size={20} color={theme.accent} />
                 </View>
                 <View style={{ flex: 1 }}>
                   <Text style={styles.giftCardCode}>{item.code}</Text>
@@ -373,21 +366,21 @@ export default function GiftCardsScreen() {
               {item.status === 'active' && (
                 <View style={styles.giftCardActions}>
                   <Pressable
-                    style={[styles.gcActionBtn, { backgroundColor: COLORS.success + '22' }]}
+                    style={[styles.gcActionBtn, { backgroundColor: theme.success + '22' }]}
                     onPress={() => {
                       setRedeemCode(item.code);
                       setShowRedeemModal(true);
                     }}
                   >
-                    <Ionicons name="card" size={14} color={COLORS.success} />
-                    <Text style={[styles.gcActionText, { color: COLORS.success }]}>Redeem</Text>
+                    <Ionicons name="card" size={14} color={theme.success} />
+                    <Text style={[styles.gcActionText, { color: theme.success }]}>Redeem</Text>
                   </Pressable>
                   <Pressable
-                    style={[styles.gcActionBtn, { backgroundColor: COLORS.error + '22' }]}
+                    style={[styles.gcActionBtn, { backgroundColor: theme.error + '22' }]}
                     onPress={() => handleDeactivate(item)}
                   >
-                    <Ionicons name="close-circle" size={14} color={COLORS.error} />
-                    <Text style={[styles.gcActionText, { color: COLORS.error }]}>Deactivate</Text>
+                    <Ionicons name="close-circle" size={14} color={theme.error} />
+                    <Text style={[styles.gcActionText, { color: theme.error }]}>Deactivate</Text>
                   </Pressable>
                 </View>
               )}
@@ -406,7 +399,7 @@ export default function GiftCardsScreen() {
             <View style={styles.modalHeader}>
               <Text style={styles.modalTitle}>Issue Gift Card</Text>
               <Pressable onPress={() => setShowIssueModal(false)}>
-                <Ionicons name="close" size={24} color={COLORS.text} />
+                <Ionicons name="close" size={24} color={theme.text} />
               </Pressable>
             </View>
             <ScrollView style={styles.modalBody}>
@@ -419,7 +412,7 @@ export default function GiftCardsScreen() {
                   onChangeText={(v) => setIssueForm({ ...issueForm, amount: v })}
                   keyboardType="decimal-pad"
                   placeholder="0.00"
-                  placeholderTextColor={COLORS.textSecondary}
+                  placeholderTextColor={theme.textSecondary}
                   autoFocus
                 />
               </View>
@@ -443,7 +436,7 @@ export default function GiftCardsScreen() {
                 value={issueForm.recipient_name}
                 onChangeText={(v) => setIssueForm({ ...issueForm, recipient_name: v })}
                 placeholder="Optional"
-                placeholderTextColor={COLORS.textSecondary}
+                placeholderTextColor={theme.textSecondary}
               />
 
               <Text style={styles.fieldLabel}>Recipient Email</Text>
@@ -452,7 +445,7 @@ export default function GiftCardsScreen() {
                 value={issueForm.recipient_email}
                 onChangeText={(v) => setIssueForm({ ...issueForm, recipient_email: v })}
                 placeholder="Optional - send notification"
-                placeholderTextColor={COLORS.textSecondary}
+                placeholderTextColor={theme.textSecondary}
                 keyboardType="email-address"
                 autoCapitalize="none"
               />
@@ -463,7 +456,7 @@ export default function GiftCardsScreen() {
                 value={issueForm.message}
                 onChangeText={(v) => setIssueForm({ ...issueForm, message: v })}
                 placeholder="Optional gift message"
-                placeholderTextColor={COLORS.textSecondary}
+                placeholderTextColor={theme.textSecondary}
                 multiline
               />
             </ScrollView>
@@ -497,7 +490,7 @@ export default function GiftCardsScreen() {
             <View style={styles.modalHeader}>
               <Text style={styles.modalTitle}>Check Balance</Text>
               <Pressable onPress={() => { setShowCheckModal(false); setCheckResult(null); setCheckCode(''); }}>
-                <Ionicons name="close" size={24} color={COLORS.text} />
+                <Ionicons name="close" size={24} color={theme.text} />
               </Pressable>
             </View>
             <View style={styles.modalBody}>
@@ -507,7 +500,7 @@ export default function GiftCardsScreen() {
                 value={checkCode}
                 onChangeText={setCheckCode}
                 placeholder="Enter code"
-                placeholderTextColor={COLORS.textSecondary}
+                placeholderTextColor={theme.textSecondary}
                 autoCapitalize="characters"
                 autoFocus
               />
@@ -549,7 +542,7 @@ export default function GiftCardsScreen() {
             <View style={styles.modalHeader}>
               <Text style={styles.modalTitle}>Redeem Gift Card</Text>
               <Pressable onPress={() => setShowRedeemModal(false)}>
-                <Ionicons name="close" size={24} color={COLORS.text} />
+                <Ionicons name="close" size={24} color={theme.text} />
               </Pressable>
             </View>
             <View style={styles.modalBody}>
@@ -559,7 +552,7 @@ export default function GiftCardsScreen() {
                 value={redeemCode}
                 onChangeText={setRedeemCode}
                 placeholder="Enter code"
-                placeholderTextColor={COLORS.textSecondary}
+                placeholderTextColor={theme.textSecondary}
                 autoCapitalize="characters"
               />
 
@@ -572,7 +565,7 @@ export default function GiftCardsScreen() {
                   onChangeText={setRedeemAmount}
                   keyboardType="decimal-pad"
                   placeholder="0.00"
-                  placeholderTextColor={COLORS.textSecondary}
+                  placeholderTextColor={theme.textSecondary}
                 />
               </View>
             </View>
@@ -581,7 +574,7 @@ export default function GiftCardsScreen() {
                 <Text style={styles.cancelBtnText}>Cancel</Text>
               </Pressable>
               <Pressable
-                style={[styles.footerBtn, { backgroundColor: COLORS.success }]}
+                style={[styles.footerBtn, { backgroundColor: theme.success }]}
                 onPress={handleRedeem}
                 disabled={redeeming}
               >
@@ -604,12 +597,12 @@ export default function GiftCardsScreen() {
               <View style={styles.modalHeader}>
                 <Text style={styles.modalTitle}>Card Details</Text>
                 <Pressable onPress={() => setSelectedCard(null)}>
-                  <Ionicons name="close" size={24} color={COLORS.text} />
+                  <Ionicons name="close" size={24} color={theme.text} />
                 </Pressable>
               </View>
               <ScrollView style={styles.modalBody}>
                 <View style={styles.cardDetailHeader}>
-                  <Ionicons name="gift" size={36} color={COLORS.accent} />
+                  <Ionicons name="gift" size={36} color={theme.accent} />
                   <Text style={styles.cardDetailCode}>{selectedCard.code}</Text>
                   <Text style={styles.cardDetailBalance}>
                     ${selectedCard.balance.toFixed(2)}
@@ -617,13 +610,13 @@ export default function GiftCardsScreen() {
                   <View
                     style={[
                       styles.statusBadge,
-                      { backgroundColor: (STATUS_CONFIG[selectedCard.status]?.color || COLORS.textSecondary) + '22' },
+                      { backgroundColor: (STATUS_CONFIG[selectedCard.status]?.color || theme.textSecondary) + '22' },
                     ]}
                   >
                     <Text
                       style={[
                         styles.statusText,
-                        { color: STATUS_CONFIG[selectedCard.status]?.color || COLORS.textSecondary },
+                        { color: STATUS_CONFIG[selectedCard.status]?.color || theme.textSecondary },
                       ]}
                     >
                       {selectedCard.status}
@@ -668,7 +661,7 @@ export default function GiftCardsScreen() {
                         style={[
                           styles.txnAmount,
                           {
-                            color: txn.type === 'redeem' ? COLORS.error : COLORS.success,
+                            color: txn.type === 'redeem' ? theme.error : theme.success,
                           },
                         ]}
                       >
@@ -697,98 +690,98 @@ export default function GiftCardsScreen() {
 // ---------------------------------------------------------------------------
 // Styles
 // ---------------------------------------------------------------------------
-const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: COLORS.background },
-  centered: { flex: 1, backgroundColor: COLORS.background, justifyContent: 'center', alignItems: 'center', padding: 20 },
-  loadingText: { color: COLORS.textSecondary, marginTop: 12, fontSize: 14 },
-  errorText: { color: COLORS.error, marginTop: 12, fontSize: 14, textAlign: 'center' },
-  retryBtn: { marginTop: 16, paddingHorizontal: 24, paddingVertical: 10, backgroundColor: COLORS.accent, borderRadius: 8 },
+const createStyles = (theme: any) => StyleSheet.create({
+  container: { flex: 1, backgroundColor: theme.background },
+  centered: { flex: 1, backgroundColor: theme.background, justifyContent: 'center', alignItems: 'center', padding: 20 },
+  loadingText: { color: theme.textSecondary, marginTop: 12, fontSize: 14 },
+  errorText: { color: theme.error, marginTop: 12, fontSize: 14, textAlign: 'center' },
+  retryBtn: { marginTop: 16, paddingHorizontal: 24, paddingVertical: 10, backgroundColor: theme.accent, borderRadius: 8 },
   retryText: { color: '#fff', fontWeight: '600' },
 
   header: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingHorizontal: 16, paddingTop: 16, paddingBottom: 8 },
-  headerTitle: { fontSize: 22, fontWeight: '700', color: COLORS.text },
-  addBtn: { flexDirection: 'row', alignItems: 'center', gap: 4, paddingHorizontal: 14, paddingVertical: 8, backgroundColor: COLORS.accent, borderRadius: 8 },
+  headerTitle: { fontSize: 22, fontWeight: '700', color: theme.text },
+  addBtn: { flexDirection: 'row', alignItems: 'center', gap: 4, paddingHorizontal: 14, paddingVertical: 8, backgroundColor: theme.accent, borderRadius: 8 },
   addBtnText: { color: '#fff', fontWeight: '600', fontSize: 14 },
 
   statsRow: { flexDirection: 'row', gap: 10, paddingHorizontal: 16, paddingBottom: 8 },
-  statCard: { flex: 1, backgroundColor: COLORS.card, borderRadius: 12, padding: 14, alignItems: 'center', borderWidth: 1, borderColor: COLORS.border },
-  statValue: { color: COLORS.text, fontSize: 20, fontWeight: '700' },
-  statLabel: { color: COLORS.textSecondary, fontSize: 11, marginTop: 4 },
+  statCard: { flex: 1, backgroundColor: theme.surface, borderRadius: 12, padding: 14, alignItems: 'center', borderWidth: 1, borderColor: theme.border },
+  statValue: { color: theme.text, fontSize: 20, fontWeight: '700' },
+  statLabel: { color: theme.textSecondary, fontSize: 11, marginTop: 4 },
 
   quickActions: { flexDirection: 'row', gap: 10, paddingHorizontal: 16, paddingBottom: 12 },
-  quickActionBtn: { flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, paddingVertical: 10, backgroundColor: COLORS.card, borderRadius: 10, borderWidth: 1, borderColor: COLORS.border },
-  quickActionText: { color: COLORS.accent, fontSize: 14, fontWeight: '500' },
+  quickActionBtn: { flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, paddingVertical: 10, backgroundColor: theme.surface, borderRadius: 10, borderWidth: 1, borderColor: theme.border },
+  quickActionText: { color: theme.accent, fontSize: 14, fontWeight: '500' },
 
   listContent: { paddingHorizontal: 16, paddingBottom: 40 },
 
-  giftCardItem: { backgroundColor: COLORS.card, borderRadius: 12, padding: 14, marginBottom: 10, borderWidth: 1, borderColor: COLORS.border },
+  giftCardItem: { backgroundColor: theme.surface, borderRadius: 12, padding: 14, marginBottom: 10, borderWidth: 1, borderColor: theme.border },
   giftCardHeader: { flexDirection: 'row', alignItems: 'center', gap: 10, marginBottom: 10 },
-  giftCardIcon: { width: 36, height: 36, borderRadius: 10, backgroundColor: COLORS.accent + '22', justifyContent: 'center', alignItems: 'center' },
-  giftCardCode: { color: COLORS.text, fontSize: 15, fontWeight: '700', letterSpacing: 1 },
-  giftCardRecipient: { color: COLORS.textSecondary, fontSize: 12, marginTop: 2 },
+  giftCardIcon: { width: 36, height: 36, borderRadius: 10, backgroundColor: theme.accent + '22', justifyContent: 'center', alignItems: 'center' },
+  giftCardCode: { color: theme.text, fontSize: 15, fontWeight: '700', letterSpacing: 1 },
+  giftCardRecipient: { color: theme.textSecondary, fontSize: 12, marginTop: 2 },
   statusBadge: { paddingHorizontal: 10, paddingVertical: 3, borderRadius: 8 },
   statusText: { fontSize: 11, fontWeight: '600' },
 
-  giftCardBalance: { flexDirection: 'row', justifyContent: 'space-between', backgroundColor: COLORS.background, borderRadius: 10, padding: 12, marginBottom: 8 },
-  balanceLabel: { color: COLORS.textSecondary, fontSize: 11 },
-  balanceValue: { color: COLORS.success, fontSize: 18, fontWeight: '700', marginTop: 2 },
-  balanceOriginal: { color: COLORS.text, fontSize: 14, fontWeight: '600', marginTop: 2 },
-  balanceDate: { color: COLORS.textSecondary, fontSize: 13, marginTop: 2 },
+  giftCardBalance: { flexDirection: 'row', justifyContent: 'space-between', backgroundColor: theme.background, borderRadius: 10, padding: 12, marginBottom: 8 },
+  balanceLabel: { color: theme.textSecondary, fontSize: 11 },
+  balanceValue: { color: theme.success, fontSize: 18, fontWeight: '700', marginTop: 2 },
+  balanceOriginal: { color: theme.text, fontSize: 14, fontWeight: '600', marginTop: 2 },
+  balanceDate: { color: theme.textSecondary, fontSize: 13, marginTop: 2 },
 
-  giftCardActions: { flexDirection: 'row', gap: 8, borderTopWidth: 1, borderTopColor: COLORS.border, paddingTop: 10 },
+  giftCardActions: { flexDirection: 'row', gap: 8, borderTopWidth: 1, borderTopColor: theme.border, paddingTop: 10 },
   gcActionBtn: { flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 4, paddingVertical: 8, borderRadius: 8 },
   gcActionText: { fontSize: 12, fontWeight: '600' },
 
   emptyState: { alignItems: 'center', paddingVertical: 40 },
-  emptyText: { color: COLORS.textSecondary, fontSize: 14, marginTop: 12 },
+  emptyText: { color: theme.textSecondary, fontSize: 14, marginTop: 12 },
 
   // Modal
   modalOverlay: { flex: 1, backgroundColor: 'rgba(0,0,0,0.7)', justifyContent: 'flex-end' },
-  modalContent: { backgroundColor: COLORS.card, borderTopLeftRadius: 20, borderTopRightRadius: 20, maxHeight: '85%' },
-  modalHeader: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', padding: 16, borderBottomWidth: 1, borderBottomColor: COLORS.border },
-  modalTitle: { fontSize: 18, fontWeight: '700', color: COLORS.text },
+  modalContent: { backgroundColor: theme.surface, borderTopLeftRadius: 20, borderTopRightRadius: 20, maxHeight: '85%' },
+  modalHeader: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', padding: 16, borderBottomWidth: 1, borderBottomColor: theme.border },
+  modalTitle: { fontSize: 18, fontWeight: '700', color: theme.text },
   modalBody: { padding: 16 },
-  modalFooter: { flexDirection: 'row', gap: 10, padding: 16, borderTopWidth: 1, borderTopColor: COLORS.border },
+  modalFooter: { flexDirection: 'row', gap: 10, padding: 16, borderTopWidth: 1, borderTopColor: theme.border },
   footerBtn: { flex: 1, paddingVertical: 12, borderRadius: 10, alignItems: 'center' },
-  cancelBtn: { backgroundColor: COLORS.background, borderWidth: 1, borderColor: COLORS.border },
-  cancelBtnText: { color: COLORS.textSecondary, fontWeight: '600' },
-  saveBtn: { backgroundColor: COLORS.accent },
+  cancelBtn: { backgroundColor: theme.background, borderWidth: 1, borderColor: theme.border },
+  cancelBtnText: { color: theme.textSecondary, fontWeight: '600' },
+  saveBtn: { backgroundColor: theme.accent },
   saveBtnText: { color: '#fff', fontWeight: '600' },
-  fieldLabel: { color: COLORS.textSecondary, fontSize: 13, fontWeight: '500', marginBottom: 6, marginTop: 12 },
-  input: { backgroundColor: COLORS.background, borderWidth: 1, borderColor: COLORS.border, borderRadius: 10, paddingHorizontal: 14, paddingVertical: 12, color: COLORS.text, fontSize: 15 },
+  fieldLabel: { color: theme.textSecondary, fontSize: 13, fontWeight: '500', marginBottom: 6, marginTop: 12 },
+  input: { backgroundColor: theme.background, borderWidth: 1, borderColor: theme.border, borderRadius: 10, paddingHorizontal: 14, paddingVertical: 12, color: theme.text, fontSize: 15 },
 
-  currencyRow: { flexDirection: 'row', alignItems: 'center', backgroundColor: COLORS.background, borderWidth: 1, borderColor: COLORS.border, borderRadius: 10, paddingHorizontal: 14 },
-  currencySymbol: { color: COLORS.textSecondary, fontSize: 22, fontWeight: '600', marginRight: 4 },
-  currencyInput: { flex: 1, color: COLORS.text, fontSize: 24, fontWeight: '700', paddingVertical: 12 },
+  currencyRow: { flexDirection: 'row', alignItems: 'center', backgroundColor: theme.background, borderWidth: 1, borderColor: theme.border, borderRadius: 10, paddingHorizontal: 14 },
+  currencySymbol: { color: theme.textSecondary, fontSize: 22, fontWeight: '600', marginRight: 4 },
+  currencyInput: { flex: 1, color: theme.text, fontSize: 24, fontWeight: '700', paddingVertical: 12 },
 
   quickAmountRow: { flexDirection: 'row', gap: 8, marginTop: 8 },
-  quickAmountBtn: { flex: 1, paddingVertical: 8, borderRadius: 8, backgroundColor: COLORS.background, borderWidth: 1, borderColor: COLORS.border, alignItems: 'center' },
-  quickAmountText: { color: COLORS.accent, fontSize: 14, fontWeight: '600' },
+  quickAmountBtn: { flex: 1, paddingVertical: 8, borderRadius: 8, backgroundColor: theme.background, borderWidth: 1, borderColor: theme.border, alignItems: 'center' },
+  quickAmountText: { color: theme.accent, fontSize: 14, fontWeight: '600' },
 
-  checkBtn: { backgroundColor: COLORS.accent, paddingVertical: 12, borderRadius: 10, alignItems: 'center', marginTop: 12 },
+  checkBtn: { backgroundColor: theme.accent, paddingVertical: 12, borderRadius: 10, alignItems: 'center', marginTop: 12 },
   checkBtnText: { color: '#fff', fontSize: 15, fontWeight: '600' },
-  checkResultBox: { backgroundColor: COLORS.background, borderRadius: 12, padding: 20, alignItems: 'center', marginTop: 16 },
-  checkResultCode: { color: COLORS.textSecondary, fontSize: 14, letterSpacing: 2 },
-  checkResultBalance: { color: COLORS.success, fontSize: 32, fontWeight: '700', marginTop: 8 },
-  checkResultStatus: { color: COLORS.textSecondary, fontSize: 13, marginTop: 6 },
+  checkResultBox: { backgroundColor: theme.background, borderRadius: 12, padding: 20, alignItems: 'center', marginTop: 16 },
+  checkResultCode: { color: theme.textSecondary, fontSize: 14, letterSpacing: 2 },
+  checkResultBalance: { color: theme.success, fontSize: 32, fontWeight: '700', marginTop: 8 },
+  checkResultStatus: { color: theme.textSecondary, fontSize: 13, marginTop: 6 },
 
   // Card detail
   cardDetailHeader: { alignItems: 'center', marginBottom: 16 },
-  cardDetailCode: { color: COLORS.text, fontSize: 18, fontWeight: '700', letterSpacing: 2, marginTop: 10 },
-  cardDetailBalance: { color: COLORS.success, fontSize: 28, fontWeight: '700', marginTop: 4 },
-  cardDetailGrid: { backgroundColor: COLORS.background, borderRadius: 12, padding: 12 },
-  cardDetailRow: { flexDirection: 'row', justifyContent: 'space-between', paddingVertical: 8, borderBottomWidth: 1, borderBottomColor: COLORS.border },
-  cardDetailLabel: { color: COLORS.textSecondary, fontSize: 13 },
-  cardDetailValue: { color: COLORS.text, fontSize: 13, fontWeight: '500' },
-  cardMessage: { backgroundColor: COLORS.background, borderRadius: 10, padding: 12, marginTop: 12 },
-  cardMessageLabel: { color: COLORS.textSecondary, fontSize: 12, marginBottom: 4 },
-  cardMessageText: { color: COLORS.text, fontSize: 14 },
+  cardDetailCode: { color: theme.text, fontSize: 18, fontWeight: '700', letterSpacing: 2, marginTop: 10 },
+  cardDetailBalance: { color: theme.success, fontSize: 28, fontWeight: '700', marginTop: 4 },
+  cardDetailGrid: { backgroundColor: theme.background, borderRadius: 12, padding: 12 },
+  cardDetailRow: { flexDirection: 'row', justifyContent: 'space-between', paddingVertical: 8, borderBottomWidth: 1, borderBottomColor: theme.border },
+  cardDetailLabel: { color: theme.textSecondary, fontSize: 13 },
+  cardDetailValue: { color: theme.text, fontSize: 13, fontWeight: '500' },
+  cardMessage: { backgroundColor: theme.background, borderRadius: 10, padding: 12, marginTop: 12 },
+  cardMessageLabel: { color: theme.textSecondary, fontSize: 12, marginBottom: 4 },
+  cardMessageText: { color: theme.text, fontSize: 14 },
 
-  txnTitle: { color: COLORS.text, fontSize: 15, fontWeight: '600', marginTop: 16, marginBottom: 8 },
-  noTxnText: { color: COLORS.textSecondary, fontSize: 13, textAlign: 'center', paddingVertical: 16 },
-  txnRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingVertical: 10, borderBottomWidth: 1, borderBottomColor: COLORS.border },
+  txnTitle: { color: theme.text, fontSize: 15, fontWeight: '600', marginTop: 16, marginBottom: 8 },
+  noTxnText: { color: theme.textSecondary, fontSize: 13, textAlign: 'center', paddingVertical: 16 },
+  txnRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingVertical: 10, borderBottomWidth: 1, borderBottomColor: theme.border },
   txnInfo: {},
-  txnType: { color: COLORS.text, fontSize: 14, fontWeight: '500', textTransform: 'capitalize' },
-  txnDate: { color: COLORS.textSecondary, fontSize: 11, marginTop: 2 },
+  txnType: { color: theme.text, fontSize: 14, fontWeight: '500', textTransform: 'capitalize' },
+  txnDate: { color: theme.textSecondary, fontSize: 11, marginTop: 2 },
   txnAmount: { fontSize: 15, fontWeight: '700' },
 });

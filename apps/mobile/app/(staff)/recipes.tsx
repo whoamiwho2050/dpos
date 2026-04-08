@@ -5,6 +5,7 @@ import {
   KeyboardAvoidingView, Platform,
 } from 'react-native';
 import { useApi } from '@/hooks/useApi';
+import { useTheme, typography, spacing, radius } from '@/lib/theme';
 
 // ---------------------------------------------------------------------------
 // Types
@@ -85,11 +86,6 @@ interface MenuItem {
 // ---------------------------------------------------------------------------
 // Constants
 // ---------------------------------------------------------------------------
-const COLORS = {
-  background: '#1a1a2e', card: '#16213e', accent: '#6c63ff', text: '#ffffff',
-  textSecondary: '#8888aa', success: '#00c853', warning: '#ffa726',
-  error: '#ef5350', border: '#2d2d44',
-};
 
 const CATEGORIES = ['sauce', 'base', 'protein', 'garnish', 'pastry', 'beverage', 'side', 'other'];
 const DIFFICULTIES = ['easy', 'medium', 'hard'];
@@ -98,6 +94,8 @@ const DIFFICULTIES = ['easy', 'medium', 'hard'];
 // Component
 // ---------------------------------------------------------------------------
 export default function RecipesScreen() {
+  const theme = useTheme();
+  const styles = createStyles(theme);
   const api = useApi();
   const [recipes, setRecipes] = useState<Recipe[]>([]);
   const [stockItems, setStockItems] = useState<StockItem[]>([]);
@@ -344,18 +342,18 @@ export default function RecipesScreen() {
             <Text style={styles.recipeName}>{recipe.name}</Text>
             <View style={styles.tagRow}>
               {recipe.category ? (
-                <View style={[styles.badge, { backgroundColor: COLORS.warning + '22' }]}>
-                  <Text style={[styles.badgeText, { color: COLORS.warning }]}>{recipe.category}</Text>
+                <View style={[styles.badge, { backgroundColor: theme.warning + '22' }]}>
+                  <Text style={[styles.badgeText, { color: theme.warning }]}>{recipe.category}</Text>
                 </View>
               ) : null}
               {recipe.station_name ? (
-                <View style={[styles.badge, { backgroundColor: (recipe.station_color || COLORS.accent) + '22' }]}>
-                  <Text style={[styles.badgeText, { color: recipe.station_color || COLORS.accent }]}>{recipe.station_name}</Text>
+                <View style={[styles.badge, { backgroundColor: (recipe.station_color || theme.accent) + '22' }]}>
+                  <Text style={[styles.badgeText, { color: recipe.station_color || theme.accent }]}>{recipe.station_name}</Text>
                 </View>
               ) : null}
               {recipe.menu_item_count && recipe.menu_item_count > 0 ? (
-                <View style={[styles.badge, { backgroundColor: COLORS.success + '22' }]}>
-                  <Text style={[styles.badgeText, { color: COLORS.success }]}>{recipe.menu_item_count} dish{recipe.menu_item_count !== 1 ? 'es' : ''}</Text>
+                <View style={[styles.badge, { backgroundColor: theme.success + '22' }]}>
+                  <Text style={[styles.badgeText, { color: theme.success }]}>{recipe.menu_item_count} dish{recipe.menu_item_count !== 1 ? 'es' : ''}</Text>
                 </View>
               ) : null}
             </View>
@@ -415,17 +413,17 @@ export default function RecipesScreen() {
 
             {/* Action buttons */}
             <View style={styles.actionRow}>
-              <Pressable style={[styles.actionBtn, { backgroundColor: COLORS.accent }]} onPress={() => openEditor(recipe)}>
+              <Pressable style={[styles.actionBtn, { backgroundColor: theme.accent }]} onPress={() => openEditor(recipe)}>
                 <Text style={styles.actionBtnText}>Edit</Text>
               </Pressable>
-              <Pressable style={[styles.actionBtn, { backgroundColor: COLORS.success + '33', borderWidth: 1, borderColor: COLORS.success }]} onPress={() => handleDuplicate(recipe)}>
-                <Text style={[styles.actionBtnText, { color: COLORS.success }]}>Duplicate</Text>
+              <Pressable style={[styles.actionBtn, { backgroundColor: theme.success + '33', borderWidth: 1, borderColor: theme.success }]} onPress={() => handleDuplicate(recipe)}>
+                <Text style={[styles.actionBtnText, { color: theme.success }]}>Duplicate</Text>
               </Pressable>
-              <Pressable style={[styles.actionBtn, { backgroundColor: COLORS.warning + '33', borderWidth: 1, borderColor: COLORS.warning }]} onPress={() => handleCostBreakdown(recipe)}>
-                <Text style={[styles.actionBtnText, { color: COLORS.warning }]}>Cost</Text>
+              <Pressable style={[styles.actionBtn, { backgroundColor: theme.warning + '33', borderWidth: 1, borderColor: theme.warning }]} onPress={() => handleCostBreakdown(recipe)}>
+                <Text style={[styles.actionBtnText, { color: theme.warning }]}>Cost</Text>
               </Pressable>
-              <Pressable style={[styles.actionBtn, { backgroundColor: COLORS.error + '22', borderWidth: 1, borderColor: COLORS.error }]} onPress={() => handleDelete(recipe)}>
-                <Text style={[styles.actionBtnText, { color: COLORS.error }]}>Delete</Text>
+              <Pressable style={[styles.actionBtn, { backgroundColor: theme.error + '22', borderWidth: 1, borderColor: theme.error }]} onPress={() => handleDelete(recipe)}>
+                <Text style={[styles.actionBtnText, { color: theme.error }]}>Delete</Text>
               </Pressable>
             </View>
           </View>
@@ -455,7 +453,7 @@ export default function RecipesScreen() {
         <TextInput
           style={styles.searchInput}
           placeholder="Search recipes..."
-          placeholderTextColor={COLORS.textSecondary}
+          placeholderTextColor={theme.textSecondary}
           value={search}
           onChangeText={setSearch}
         />
@@ -486,7 +484,7 @@ export default function RecipesScreen() {
       {/* Content */}
       {loading && recipes.length === 0 ? (
         <View style={styles.centered}>
-          <ActivityIndicator size="large" color={COLORS.accent} />
+          <ActivityIndicator size="large" color={theme.accent} />
           <Text style={styles.loadingText}>Loading recipes...</Text>
         </View>
       ) : (
@@ -495,7 +493,7 @@ export default function RecipesScreen() {
           keyExtractor={item => String(item.id)}
           renderItem={renderRecipe}
           contentContainerStyle={styles.listContent}
-          refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={COLORS.accent} />}
+          refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={theme.accent} />}
           ListEmptyComponent={
             <View style={styles.emptyState}>
               <Text style={styles.emptyIcon}>&#x1F468;&#x200D;&#x1F373;</Text>
@@ -539,7 +537,7 @@ export default function RecipesScreen() {
               {activeSection === 'basics' && (
                 <View style={styles.formSection}>
                   <Text style={styles.fieldLabel}>Recipe Name *</Text>
-                  <TextInput style={styles.input} value={form.name} onChangeText={v => setForm(f => ({ ...f, name: v }))} placeholder="e.g. Bechamel Sauce" placeholderTextColor={COLORS.textSecondary} />
+                  <TextInput style={styles.input} value={form.name} onChangeText={v => setForm(f => ({ ...f, name: v }))} placeholder="e.g. Bechamel Sauce" placeholderTextColor={theme.textSecondary} />
 
                   <Text style={styles.fieldLabel}>Category</Text>
                   <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginBottom: 16 }}>
@@ -568,7 +566,7 @@ export default function RecipesScreen() {
                     </View>
                     <View style={{ flex: 1 }}>
                       <Text style={styles.fieldLabel}>Yield Unit</Text>
-                      <TextInput style={styles.input} value={form.yield_unit} onChangeText={v => setForm(f => ({ ...f, yield_unit: v }))} placeholder="portion" placeholderTextColor={COLORS.textSecondary} />
+                      <TextInput style={styles.input} value={form.yield_unit} onChangeText={v => setForm(f => ({ ...f, yield_unit: v }))} placeholder="portion" placeholderTextColor={theme.textSecondary} />
                     </View>
                   </View>
 
@@ -584,7 +582,7 @@ export default function RecipesScreen() {
                   </View>
 
                   <Text style={styles.fieldLabel}>Description</Text>
-                  <TextInput style={[styles.input, { height: 80, textAlignVertical: 'top' }]} value={form.description} onChangeText={v => setForm(f => ({ ...f, description: v }))} multiline placeholder="Brief description..." placeholderTextColor={COLORS.textSecondary} />
+                  <TextInput style={[styles.input, { height: 80, textAlignVertical: 'top' }]} value={form.description} onChangeText={v => setForm(f => ({ ...f, description: v }))} multiline placeholder="Brief description..." placeholderTextColor={theme.textSecondary} />
 
                   {estimatedCost > 0 && (
                     <View style={styles.costEstimate}>
@@ -643,8 +641,8 @@ export default function RecipesScreen() {
                         </ScrollView>
                       )}
                       <View style={{ flexDirection: 'row', gap: 8 }}>
-                        <TextInput style={[styles.input, { flex: 1 }]} value={ing.quantity} onChangeText={v => updateIngredient(idx, 'quantity', v)} placeholder="Qty" placeholderTextColor={COLORS.textSecondary} keyboardType="decimal-pad" />
-                        <TextInput style={[styles.input, { flex: 1 }]} value={ing.unit} onChangeText={v => updateIngredient(idx, 'unit', v)} placeholder="Unit" placeholderTextColor={COLORS.textSecondary} />
+                        <TextInput style={[styles.input, { flex: 1 }]} value={ing.quantity} onChangeText={v => updateIngredient(idx, 'quantity', v)} placeholder="Qty" placeholderTextColor={theme.textSecondary} keyboardType="decimal-pad" />
+                        <TextInput style={[styles.input, { flex: 1 }]} value={ing.unit} onChangeText={v => updateIngredient(idx, 'unit', v)} placeholder="Unit" placeholderTextColor={theme.textSecondary} />
                         <Pressable style={styles.removeBtn} onPress={() => removeIngredient(idx)}>
                           <Text style={styles.removeBtnText}>X</Text>
                         </Pressable>
@@ -679,9 +677,9 @@ export default function RecipesScreen() {
                         <Text style={styles.stepFormNumberText}>{idx + 1}</Text>
                       </View>
                       <View style={{ flex: 1 }}>
-                        <TextInput style={[styles.input, { height: 60, textAlignVertical: 'top' }]} value={step.text} onChangeText={v => updateStep(idx, 'text', v)} placeholder="Describe this step..." placeholderTextColor={COLORS.textSecondary} multiline />
+                        <TextInput style={[styles.input, { height: 60, textAlignVertical: 'top' }]} value={step.text} onChangeText={v => updateStep(idx, 'text', v)} placeholder="Describe this step..." placeholderTextColor={theme.textSecondary} multiline />
                         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 4 }}>
-                          <TextInput style={[styles.input, { width: 60 }]} value={step.time_mins} onChangeText={v => updateStep(idx, 'time_mins', v)} placeholder="mins" placeholderTextColor={COLORS.textSecondary} keyboardType="number-pad" />
+                          <TextInput style={[styles.input, { width: 60 }]} value={step.time_mins} onChangeText={v => updateStep(idx, 'time_mins', v)} placeholder="mins" placeholderTextColor={theme.textSecondary} keyboardType="number-pad" />
                           <Text style={styles.fieldHint}>minutes</Text>
                         </View>
                       </View>
@@ -713,19 +711,19 @@ export default function RecipesScreen() {
                   <View style={styles.row}>
                     <View style={{ flex: 1 }}>
                       <Text style={styles.fieldLabel}>Shelf Life (hrs)</Text>
-                      <TextInput style={styles.input} value={form.shelf_life_hours} onChangeText={v => setForm(f => ({ ...f, shelf_life_hours: v }))} keyboardType="number-pad" placeholder="e.g. 48" placeholderTextColor={COLORS.textSecondary} />
+                      <TextInput style={styles.input} value={form.shelf_life_hours} onChangeText={v => setForm(f => ({ ...f, shelf_life_hours: v }))} keyboardType="number-pad" placeholder="e.g. 48" placeholderTextColor={theme.textSecondary} />
                     </View>
                     <View style={{ flex: 1 }}>
                       <Text style={styles.fieldLabel}>Par Level</Text>
-                      <TextInput style={styles.input} value={form.par_level} onChangeText={v => setForm(f => ({ ...f, par_level: v }))} keyboardType="decimal-pad" placeholder="e.g. 30" placeholderTextColor={COLORS.textSecondary} />
+                      <TextInput style={styles.input} value={form.par_level} onChangeText={v => setForm(f => ({ ...f, par_level: v }))} keyboardType="decimal-pad" placeholder="e.g. 30" placeholderTextColor={theme.textSecondary} />
                     </View>
                   </View>
 
                   <Text style={styles.fieldLabel}>Par Unit</Text>
-                  <TextInput style={styles.input} value={form.par_unit} onChangeText={v => setForm(f => ({ ...f, par_unit: v }))} placeholder="e.g. portions" placeholderTextColor={COLORS.textSecondary} />
+                  <TextInput style={styles.input} value={form.par_unit} onChangeText={v => setForm(f => ({ ...f, par_unit: v }))} placeholder="e.g. portions" placeholderTextColor={theme.textSecondary} />
 
                   <Text style={styles.fieldLabel}>Chef's Notes</Text>
-                  <TextInput style={[styles.input, { height: 80, textAlignVertical: 'top' }]} value={form.chef_notes} onChangeText={v => setForm(f => ({ ...f, chef_notes: v }))} multiline placeholder="Tips, variations, plating notes..." placeholderTextColor={COLORS.textSecondary} />
+                  <TextInput style={[styles.input, { height: 80, textAlignVertical: 'top' }]} value={form.chef_notes} onChangeText={v => setForm(f => ({ ...f, chef_notes: v }))} multiline placeholder="Tips, variations, plating notes..." placeholderTextColor={theme.textSecondary} />
                 </View>
               )}
             </ScrollView>
@@ -752,11 +750,11 @@ export default function RecipesScreen() {
                     <Text style={styles.costCardLabel}>Total Cost</Text>
                   </View>
                   <View style={[styles.costCard, { flex: 1 }]}>
-                    <Text style={[styles.costCardValue, { color: COLORS.accent }]}>${costDetail.cost_per_yield.toFixed(2)}</Text>
+                    <Text style={[styles.costCardValue, { color: theme.accent }]}>${costDetail.cost_per_yield.toFixed(2)}</Text>
                     <Text style={styles.costCardLabel}>Per {costDetail.yield_unit}</Text>
                   </View>
                   <View style={[styles.costCard, { flex: 1 }]}>
-                    <Text style={[styles.costCardValue, { color: COLORS.success }]}>{costDetail.yield_quantity}</Text>
+                    <Text style={[styles.costCardValue, { color: theme.success }]}>{costDetail.yield_quantity}</Text>
                     <Text style={styles.costCardLabel}>{costDetail.yield_unit}</Text>
                   </View>
                 </View>
@@ -778,7 +776,7 @@ export default function RecipesScreen() {
                     {costDetail.margins.map((m, i) => (
                       <View key={i} style={styles.marginRow}>
                         <Text style={styles.marginName}>{m.menu_item}</Text>
-                        <Text style={[styles.marginPct, { color: m.margin_pct >= 65 ? COLORS.success : m.margin_pct >= 50 ? COLORS.warning : COLORS.error }]}>
+                        <Text style={[styles.marginPct, { color: m.margin_pct >= 65 ? theme.success : m.margin_pct >= 50 ? theme.warning : theme.error }]}>
                           {m.margin_pct}%
                         </Text>
                       </View>
@@ -797,130 +795,130 @@ export default function RecipesScreen() {
 // ---------------------------------------------------------------------------
 // Styles
 // ---------------------------------------------------------------------------
-const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: COLORS.background },
+const createStyles = (theme: any) => StyleSheet.create({
+  container: { flex: 1, backgroundColor: theme.background },
   header: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingHorizontal: 16, paddingVertical: 10 },
-  headerTitle: { color: COLORS.text, fontSize: 24, fontWeight: 'bold' },
-  headerSub: { color: COLORS.textSecondary, fontSize: 13, marginTop: 2 },
-  addBtn: { backgroundColor: COLORS.accent, paddingHorizontal: 16, paddingVertical: 10, borderRadius: 8 },
-  addBtnText: { color: COLORS.text, fontWeight: '700', fontSize: 14 },
+  headerTitle: { color: theme.text, fontSize: 24, fontWeight: 'bold' },
+  headerSub: { color: theme.textSecondary, fontSize: 13, marginTop: 2 },
+  addBtn: { backgroundColor: theme.accent, paddingHorizontal: 16, paddingVertical: 10, borderRadius: 8 },
+  addBtnText: { color: theme.text, fontWeight: '700', fontSize: 14 },
 
   searchRow: { paddingHorizontal: 12, marginBottom: 8 },
-  searchInput: { backgroundColor: COLORS.card, borderRadius: 10, paddingHorizontal: 14, paddingVertical: 10, color: COLORS.text, fontSize: 14, borderWidth: 1, borderColor: COLORS.border },
+  searchInput: { backgroundColor: theme.surface, borderRadius: 10, paddingHorizontal: 14, paddingVertical: 10, color: theme.text, fontSize: 14, borderWidth: 1, borderColor: theme.border },
 
   filterScroll: { maxHeight: 40, marginBottom: 8 },
   filterContent: { paddingHorizontal: 12, gap: 6 },
-  filterChip: { paddingHorizontal: 14, paddingVertical: 8, borderRadius: 8, backgroundColor: COLORS.card, borderWidth: 1, borderColor: COLORS.border },
-  filterChipActive: { backgroundColor: COLORS.accent, borderColor: COLORS.accent },
-  filterChipText: { color: COLORS.textSecondary, fontSize: 13, fontWeight: '600' },
-  filterChipTextActive: { color: COLORS.text },
+  filterChip: { paddingHorizontal: 14, paddingVertical: 8, borderRadius: 8, backgroundColor: theme.surface, borderWidth: 1, borderColor: theme.border },
+  filterChipActive: { backgroundColor: theme.accent, borderColor: theme.accent },
+  filterChipText: { color: theme.textSecondary, fontSize: 13, fontWeight: '600' },
+  filterChipTextActive: { color: theme.text },
 
-  errorBanner: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', backgroundColor: COLORS.error + '22', marginHorizontal: 12, marginBottom: 8, paddingHorizontal: 14, paddingVertical: 8, borderRadius: 8 },
-  errorText: { color: COLORS.error, fontSize: 13, flex: 1 },
-  retryText: { color: COLORS.accent, fontSize: 13, fontWeight: '700' },
+  errorBanner: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', backgroundColor: theme.error + '22', marginHorizontal: 12, marginBottom: 8, paddingHorizontal: 14, paddingVertical: 8, borderRadius: 8 },
+  errorText: { color: theme.error, fontSize: 13, flex: 1 },
+  retryText: { color: theme.accent, fontSize: 13, fontWeight: '700' },
 
   centered: { flex: 1, justifyContent: 'center', alignItems: 'center', gap: 12 },
-  loadingText: { color: COLORS.textSecondary, fontSize: 14 },
+  loadingText: { color: theme.textSecondary, fontSize: 14 },
   listContent: { padding: 12, gap: 10, paddingBottom: 32 },
 
   emptyState: { alignItems: 'center', paddingVertical: 48 },
   emptyIcon: { fontSize: 40, marginBottom: 12 },
-  emptyTitle: { color: COLORS.textSecondary, fontSize: 16, fontWeight: '600' },
+  emptyTitle: { color: theme.textSecondary, fontSize: 16, fontWeight: '600' },
   emptySub: { color: '#555', fontSize: 13, marginTop: 4 },
 
   // Recipe card
-  recipeCard: { backgroundColor: COLORS.card, borderRadius: 12, padding: 16, borderWidth: 1, borderColor: COLORS.border },
+  recipeCard: { backgroundColor: theme.surface, borderRadius: 12, padding: 16, borderWidth: 1, borderColor: theme.border },
   recipeHeader: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: 6 },
-  recipeName: { color: COLORS.text, fontSize: 16, fontWeight: 'bold' },
+  recipeName: { color: theme.text, fontSize: 16, fontWeight: 'bold' },
   tagRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 4, marginTop: 4 },
   badge: { paddingHorizontal: 8, paddingVertical: 2, borderRadius: 6 },
   badgeText: { fontSize: 11, fontWeight: '600' },
-  costBadge: { flexDirection: 'row', alignItems: 'baseline', backgroundColor: COLORS.accent + '22', paddingHorizontal: 8, paddingVertical: 4, borderRadius: 8 },
-  costText: { color: COLORS.accent, fontSize: 16, fontWeight: 'bold' },
-  costUnit: { color: COLORS.textSecondary, fontSize: 11 },
-  recipeDesc: { color: COLORS.textSecondary, fontSize: 12, marginBottom: 8 },
+  costBadge: { flexDirection: 'row', alignItems: 'baseline', backgroundColor: theme.accent + '22', paddingHorizontal: 8, paddingVertical: 4, borderRadius: 8 },
+  costText: { color: theme.accent, fontSize: 16, fontWeight: 'bold' },
+  costUnit: { color: theme.textSecondary, fontSize: 11 },
+  recipeDesc: { color: theme.textSecondary, fontSize: 12, marginBottom: 8 },
   recipeStats: { flexDirection: 'row', gap: 12 },
-  statText: { color: COLORS.textSecondary, fontSize: 12 },
+  statText: { color: theme.textSecondary, fontSize: 12 },
 
   // Expanded
   expandedSection: { marginTop: 12 },
-  divider: { height: 1, backgroundColor: COLORS.border, marginBottom: 12 },
-  sectionLabel: { color: COLORS.text, fontSize: 13, fontWeight: '700', marginBottom: 6 },
+  divider: { height: 1, backgroundColor: theme.border, marginBottom: 12 },
+  sectionLabel: { color: theme.text, fontSize: 13, fontWeight: '700', marginBottom: 6 },
   ingredientRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingVertical: 4 },
   ingredientName: { color: '#ccc', fontSize: 13, flex: 1 },
-  ingredientQty: { color: COLORS.textSecondary, fontSize: 12, marginRight: 8 },
-  ingredientCost: { color: COLORS.warning, fontSize: 12, fontWeight: '600' },
+  ingredientQty: { color: theme.textSecondary, fontSize: 12, marginRight: 8 },
+  ingredientCost: { color: theme.warning, fontSize: 12, fontWeight: '600' },
   stepRow: { flexDirection: 'row', gap: 8, marginBottom: 8 },
-  stepNumber: { width: 24, height: 24, borderRadius: 12, backgroundColor: COLORS.accent + '33', justifyContent: 'center', alignItems: 'center' },
-  stepNumberText: { color: COLORS.accent, fontSize: 12, fontWeight: 'bold' },
+  stepNumber: { width: 24, height: 24, borderRadius: 12, backgroundColor: theme.accent + '33', justifyContent: 'center', alignItems: 'center' },
+  stepNumberText: { color: theme.accent, fontSize: 12, fontWeight: 'bold' },
   stepText: { color: '#ccc', fontSize: 13 },
-  stepTime: { color: COLORS.textSecondary, fontSize: 11, marginTop: 2 },
+  stepTime: { color: theme.textSecondary, fontSize: 11, marginTop: 2 },
 
   actionRow: { flexDirection: 'row', gap: 8, marginTop: 10 },
   actionBtn: { flex: 1, borderRadius: 8, paddingVertical: 10, alignItems: 'center' },
-  actionBtnText: { color: COLORS.text, fontSize: 12, fontWeight: '700' },
+  actionBtnText: { color: theme.text, fontSize: 12, fontWeight: '700' },
 
   // Modal
-  modalContainer: { flex: 1, backgroundColor: COLORS.background },
-  modalHeader: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingHorizontal: 16, paddingVertical: 12, borderBottomWidth: 1, borderBottomColor: COLORS.border },
-  modalTitle: { color: COLORS.text, fontSize: 17, fontWeight: 'bold' },
-  modalCancel: { color: COLORS.textSecondary, fontSize: 15 },
-  modalSave: { color: COLORS.accent, fontSize: 15, fontWeight: '700' },
+  modalContainer: { flex: 1, backgroundColor: theme.background },
+  modalHeader: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingHorizontal: 16, paddingVertical: 12, borderBottomWidth: 1, borderBottomColor: theme.border },
+  modalTitle: { color: theme.text, fontSize: 17, fontWeight: 'bold' },
+  modalCancel: { color: theme.textSecondary, fontSize: 15 },
+  modalSave: { color: theme.accent, fontSize: 15, fontWeight: '700' },
 
-  sectionTabs: { maxHeight: 44, borderBottomWidth: 1, borderBottomColor: COLORS.border },
+  sectionTabs: { maxHeight: 44, borderBottomWidth: 1, borderBottomColor: theme.border },
   sectionTabsContent: { paddingHorizontal: 12, gap: 4 },
   sectionTab: { paddingHorizontal: 14, paddingVertical: 10 },
-  sectionTabActive: { borderBottomWidth: 2, borderBottomColor: COLORS.accent },
-  sectionTabText: { color: COLORS.textSecondary, fontSize: 13, fontWeight: '600' },
-  sectionTabTextActive: { color: COLORS.accent },
+  sectionTabActive: { borderBottomWidth: 2, borderBottomColor: theme.accent },
+  sectionTabText: { color: theme.textSecondary, fontSize: 13, fontWeight: '600' },
+  sectionTabTextActive: { color: theme.accent },
 
   formScroll: { flex: 1 },
   formContent: { padding: 16 },
   formSection: {},
-  fieldLabel: { color: COLORS.textSecondary, fontSize: 12, fontWeight: '600', marginBottom: 6, marginTop: 4 },
-  fieldHint: { color: COLORS.textSecondary, fontSize: 11 },
-  input: { backgroundColor: COLORS.card, borderRadius: 8, paddingHorizontal: 12, paddingVertical: 10, color: COLORS.text, fontSize: 14, borderWidth: 1, borderColor: COLORS.border, marginBottom: 12 },
+  fieldLabel: { color: theme.textSecondary, fontSize: 12, fontWeight: '600', marginBottom: 6, marginTop: 4 },
+  fieldHint: { color: theme.textSecondary, fontSize: 11 },
+  input: { backgroundColor: theme.surface, borderRadius: 8, paddingHorizontal: 12, paddingVertical: 10, color: theme.text, fontSize: 14, borderWidth: 1, borderColor: theme.border, marginBottom: 12 },
   row: { flexDirection: 'row', gap: 12 },
 
-  chipBtn: { paddingHorizontal: 12, paddingVertical: 6, borderRadius: 6, backgroundColor: COLORS.card, borderWidth: 1, borderColor: COLORS.border },
-  chipBtnActive: { backgroundColor: COLORS.accent, borderColor: COLORS.accent },
-  chipBtnText: { color: COLORS.textSecondary, fontSize: 12, fontWeight: '600' },
-  chipBtnTextActive: { color: COLORS.text },
+  chipBtn: { paddingHorizontal: 12, paddingVertical: 6, borderRadius: 6, backgroundColor: theme.surface, borderWidth: 1, borderColor: theme.border },
+  chipBtnActive: { backgroundColor: theme.accent, borderColor: theme.accent },
+  chipBtnText: { color: theme.textSecondary, fontSize: 12, fontWeight: '600' },
+  chipBtnTextActive: { color: theme.text },
 
-  itemChip: { paddingHorizontal: 10, paddingVertical: 6, borderRadius: 6, backgroundColor: COLORS.card, borderWidth: 1, borderColor: COLORS.border, maxWidth: 160 },
-  itemChipActive: { backgroundColor: COLORS.accent + '44', borderColor: COLORS.accent },
-  itemChipText: { color: COLORS.textSecondary, fontSize: 11 },
-  itemChipTextActive: { color: COLORS.text },
+  itemChip: { paddingHorizontal: 10, paddingVertical: 6, borderRadius: 6, backgroundColor: theme.surface, borderWidth: 1, borderColor: theme.border, maxWidth: 160 },
+  itemChipActive: { backgroundColor: theme.accent + '44', borderColor: theme.accent },
+  itemChipText: { color: theme.textSecondary, fontSize: 11 },
+  itemChipTextActive: { color: theme.text },
 
   sectionHeader: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 12 },
-  sectionHeaderText: { color: COLORS.text, fontSize: 15, fontWeight: '700' },
-  addSmallBtn: { backgroundColor: COLORS.accent + '33', paddingHorizontal: 12, paddingVertical: 6, borderRadius: 6 },
-  addSmallBtnText: { color: COLORS.accent, fontSize: 12, fontWeight: '700' },
-  emptyHint: { color: COLORS.textSecondary, fontSize: 13, fontStyle: 'italic', marginBottom: 12 },
+  sectionHeaderText: { color: theme.text, fontSize: 15, fontWeight: '700' },
+  addSmallBtn: { backgroundColor: theme.accent + '33', paddingHorizontal: 12, paddingVertical: 6, borderRadius: 6 },
+  addSmallBtnText: { color: theme.accent, fontSize: 12, fontWeight: '700' },
+  emptyHint: { color: theme.textSecondary, fontSize: 13, fontStyle: 'italic', marginBottom: 12 },
 
-  ingredientForm: { backgroundColor: COLORS.background, borderRadius: 8, padding: 12, marginBottom: 8, borderWidth: 1, borderColor: COLORS.border },
-  removeBtn: { width: 32, height: 32, borderRadius: 6, backgroundColor: COLORS.error + '22', justifyContent: 'center', alignItems: 'center' },
-  removeBtnText: { color: COLORS.error, fontSize: 14, fontWeight: 'bold' },
+  ingredientForm: { backgroundColor: theme.background, borderRadius: 8, padding: 12, marginBottom: 8, borderWidth: 1, borderColor: theme.border },
+  removeBtn: { width: 32, height: 32, borderRadius: 6, backgroundColor: theme.error + '22', justifyContent: 'center', alignItems: 'center' },
+  removeBtnText: { color: theme.error, fontSize: 14, fontWeight: 'bold' },
 
-  stepForm: { flexDirection: 'row', gap: 8, backgroundColor: COLORS.background, borderRadius: 8, padding: 12, marginBottom: 8, borderWidth: 1, borderColor: COLORS.border },
-  stepFormNumber: { width: 28, height: 28, borderRadius: 14, backgroundColor: COLORS.accent + '33', justifyContent: 'center', alignItems: 'center' },
-  stepFormNumberText: { color: COLORS.accent, fontSize: 13, fontWeight: 'bold' },
+  stepForm: { flexDirection: 'row', gap: 8, backgroundColor: theme.background, borderRadius: 8, padding: 12, marginBottom: 8, borderWidth: 1, borderColor: theme.border },
+  stepFormNumber: { width: 28, height: 28, borderRadius: 14, backgroundColor: theme.accent + '33', justifyContent: 'center', alignItems: 'center' },
+  stepFormNumberText: { color: theme.accent, fontSize: 13, fontWeight: 'bold' },
 
-  costEstimate: { flexDirection: 'row', alignItems: 'center', backgroundColor: COLORS.success + '11', borderRadius: 8, padding: 10, marginTop: 4 },
-  costEstimateLabel: { color: COLORS.textSecondary, fontSize: 12 },
-  costEstimateValue: { color: COLORS.success, fontSize: 14, fontWeight: 'bold', marginLeft: 4 },
+  costEstimate: { flexDirection: 'row', alignItems: 'center', backgroundColor: theme.success + '11', borderRadius: 8, padding: 10, marginTop: 4 },
+  costEstimateLabel: { color: theme.textSecondary, fontSize: 12 },
+  costEstimateValue: { color: theme.success, fontSize: 14, fontWeight: 'bold', marginLeft: 4 },
 
   // Cost modal
   costModalOverlay: { flex: 1, backgroundColor: 'rgba(0,0,0,0.5)', justifyContent: 'flex-end' },
-  costModalContent: { backgroundColor: COLORS.background, borderTopLeftRadius: 16, borderTopRightRadius: 16, maxHeight: '80%' },
-  costCard: { backgroundColor: COLORS.card, borderRadius: 8, padding: 12, alignItems: 'center' },
-  costCardValue: { color: COLORS.text, fontSize: 18, fontWeight: 'bold' },
-  costCardLabel: { color: COLORS.textSecondary, fontSize: 11, marginTop: 2 },
-  costLine: { flexDirection: 'row', alignItems: 'center', paddingVertical: 6, borderBottomWidth: 1, borderBottomColor: COLORS.border },
+  costModalContent: { backgroundColor: theme.background, borderTopLeftRadius: 16, borderTopRightRadius: 16, maxHeight: '80%' },
+  costCard: { backgroundColor: theme.surface, borderRadius: 8, padding: 12, alignItems: 'center' },
+  costCardValue: { color: theme.text, fontSize: 18, fontWeight: 'bold' },
+  costCardLabel: { color: theme.textSecondary, fontSize: 11, marginTop: 2 },
+  costLine: { flexDirection: 'row', alignItems: 'center', paddingVertical: 6, borderBottomWidth: 1, borderBottomColor: theme.border },
   costLineName: { color: '#ccc', fontSize: 13, flex: 1 },
-  costLineQty: { color: COLORS.textSecondary, fontSize: 12, marginRight: 12 },
-  costLineValue: { color: COLORS.warning, fontSize: 13, fontWeight: '600', width: 60, textAlign: 'right' },
-  marginRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingVertical: 6, borderBottomWidth: 1, borderBottomColor: COLORS.border },
+  costLineQty: { color: theme.textSecondary, fontSize: 12, marginRight: 12 },
+  costLineValue: { color: theme.warning, fontSize: 13, fontWeight: '600', width: 60, textAlign: 'right' },
+  marginRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingVertical: 6, borderBottomWidth: 1, borderBottomColor: theme.border },
   marginName: { color: '#ccc', fontSize: 13 },
   marginPct: { fontSize: 14, fontWeight: 'bold' },
 });

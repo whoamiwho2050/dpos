@@ -16,6 +16,7 @@ import {
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useApi } from '@/hooks/useApi';
+import { useTheme, typography, spacing, radius } from '@/lib/theme';
 
 // ---------------------------------------------------------------------------
 // Types
@@ -54,30 +55,22 @@ interface Driver {
 // ---------------------------------------------------------------------------
 // Constants
 // ---------------------------------------------------------------------------
-const COLORS = {
-  background: '#1a1a2e',
-  card: '#16213e',
-  accent: '#6c63ff',
-  text: '#ffffff',
-  textSecondary: '#8888aa',
-  success: '#00c853',
-  warning: '#ffa726',
-  error: '#ef5350',
-  border: '#2d2d44',
-};
 
-const STATUS_CONFIG: Record<string, { label: string; color: string; icon: keyof typeof Ionicons.glyphMap }> = {
-  pending: { label: 'Pending', color: COLORS.warning, icon: 'time' },
-  assigned: { label: 'Assigned', color: COLORS.accent, icon: 'person' },
-  picked_up: { label: 'Picked Up', color: '#2196f3', icon: 'bicycle' },
-  delivered: { label: 'Delivered', color: COLORS.success, icon: 'checkmark-circle' },
-  cancelled: { label: 'Cancelled', color: COLORS.error, icon: 'close-circle' },
-};
 
 // ---------------------------------------------------------------------------
 // Component
 // ---------------------------------------------------------------------------
 export default function DeliveriesScreen() {
+  const theme = useTheme();
+  const styles = createStyles(theme);
+
+  const STATUS_CONFIG: Record<string, { label: string; color: string; icon: keyof typeof Ionicons.glyphMap }> = {
+    pending: { label: 'Pending', color: theme.warning, icon: 'time' },
+    assigned: { label: 'Assigned', color: theme.accent, icon: 'person' },
+    picked_up: { label: 'Picked Up', color: '#2196f3', icon: 'bicycle' },
+    delivered: { label: 'Delivered', color: theme.success, icon: 'checkmark-circle' },
+    cancelled: { label: 'Cancelled', color: theme.error, icon: 'close-circle' },
+  };
   const api = useApi();
 
   const [deliveries, setDeliveries] = useState<Delivery[]>([]);
@@ -242,7 +235,7 @@ export default function DeliveriesScreen() {
   if (loading) {
     return (
       <View style={styles.centered}>
-        <ActivityIndicator size="large" color={COLORS.accent} />
+        <ActivityIndicator size="large" color={theme.accent} />
         <Text style={styles.loadingText}>Loading deliveries...</Text>
       </View>
     );
@@ -251,7 +244,7 @@ export default function DeliveriesScreen() {
   if (error) {
     return (
       <View style={styles.centered}>
-        <Ionicons name="alert-circle" size={48} color={COLORS.error} />
+        <Ionicons name="alert-circle" size={48} color={theme.error} />
         <Text style={styles.errorText}>{error}</Text>
         <Pressable style={styles.retryBtn} onPress={fetchData}>
           <Text style={styles.retryText}>Retry</Text>
@@ -301,11 +294,11 @@ export default function DeliveriesScreen() {
           keyExtractor={(item) => String(item.id)}
           contentContainerStyle={styles.listContent}
           refreshControl={
-            <RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={COLORS.accent} />
+            <RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={theme.accent} />
           }
           ListEmptyComponent={
             <View style={styles.emptyState}>
-              <Ionicons name="bicycle" size={48} color={COLORS.textSecondary} />
+              <Ionicons name="bicycle" size={48} color={theme.textSecondary} />
               <Text style={styles.emptyText}>No active deliveries</Text>
             </View>
           }
@@ -334,42 +327,42 @@ export default function DeliveriesScreen() {
                 </View>
 
                 <View style={styles.deliveryAddress}>
-                  <Ionicons name="location" size={16} color={COLORS.textSecondary} />
+                  <Ionicons name="location" size={16} color={theme.textSecondary} />
                   <Text style={styles.deliveryAddressText}>{item.address}</Text>
                 </View>
 
                 {item.driver_name && (
                   <View style={styles.driverRow}>
-                    <Ionicons name="person" size={14} color={COLORS.accent} />
+                    <Ionicons name="person" size={14} color={theme.accent} />
                     <Text style={styles.driverName}>{item.driver_name}</Text>
                   </View>
                 )}
 
                 {item.estimated_time && (
                   <View style={styles.driverRow}>
-                    <Ionicons name="time" size={14} color={COLORS.textSecondary} />
+                    <Ionicons name="time" size={14} color={theme.textSecondary} />
                     <Text style={styles.driverName}>ETA: {item.estimated_time}</Text>
                   </View>
                 )}
 
                 <View style={styles.deliveryActions}>
                   <Pressable
-                    style={[styles.deliveryActionBtn, { backgroundColor: COLORS.accent + '22' }]}
+                    style={[styles.deliveryActionBtn, { backgroundColor: theme.accent + '22' }]}
                     onPress={() => openAssignModal(item)}
                   >
-                    <Ionicons name="person-add" size={14} color={COLORS.accent} />
-                    <Text style={[styles.deliveryActionText, { color: COLORS.accent }]}>
+                    <Ionicons name="person-add" size={14} color={theme.accent} />
+                    <Text style={[styles.deliveryActionText, { color: theme.accent }]}>
                       {item.driver_id ? 'Reassign' : 'Assign'}
                     </Text>
                   </Pressable>
 
                   {nextStatus && (
                     <Pressable
-                      style={[styles.deliveryActionBtn, { backgroundColor: COLORS.success + '22' }]}
+                      style={[styles.deliveryActionBtn, { backgroundColor: theme.success + '22' }]}
                       onPress={() => updateStatus(item, nextStatus)}
                     >
-                      <Ionicons name="arrow-forward" size={14} color={COLORS.success} />
-                      <Text style={[styles.deliveryActionText, { color: COLORS.success }]}>
+                      <Ionicons name="arrow-forward" size={14} color={theme.success} />
+                      <Text style={[styles.deliveryActionText, { color: theme.success }]}>
                         {nextStatus === 'assigned' ? 'Assign' :
                          nextStatus === 'picked_up' ? 'Picked Up' :
                          'Delivered'}
@@ -387,18 +380,18 @@ export default function DeliveriesScreen() {
           keyExtractor={(item) => String(item.id)}
           contentContainerStyle={styles.listContent}
           refreshControl={
-            <RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={COLORS.accent} />
+            <RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={theme.accent} />
           }
           ListHeaderComponent={
             <View style={styles.mapPlaceholder}>
-              <Ionicons name="map" size={36} color={COLORS.textSecondary} />
+              <Ionicons name="map" size={36} color={theme.textSecondary} />
               <Text style={styles.mapPlaceholderText}>Zone Map View</Text>
               <Text style={styles.mapPlaceholderSub}>Visual zone map coming soon</Text>
             </View>
           }
           ListEmptyComponent={
             <View style={styles.emptyState}>
-              <Ionicons name="map" size={48} color={COLORS.textSecondary} />
+              <Ionicons name="map" size={48} color={theme.textSecondary} />
               <Text style={styles.emptyText}>No delivery zones. Add zones to manage delivery areas.</Text>
             </View>
           }
@@ -413,10 +406,10 @@ export default function DeliveriesScreen() {
                 </View>
                 <View style={styles.zoneActions}>
                   <Pressable onPress={() => openEditZone(zone)}>
-                    <Ionicons name="pencil" size={16} color={COLORS.accent} />
+                    <Ionicons name="pencil" size={16} color={theme.accent} />
                   </Pressable>
                   <Pressable onPress={() => handleDeleteZone(zone)}>
-                    <Ionicons name="trash" size={16} color={COLORS.error} />
+                    <Ionicons name="trash" size={16} color={theme.error} />
                   </Pressable>
                 </View>
               </View>
@@ -448,7 +441,7 @@ export default function DeliveriesScreen() {
             <View style={styles.modalHeader}>
               <Text style={styles.modalTitle}>Assign Driver</Text>
               <Pressable onPress={() => setShowAssignModal(false)}>
-                <Ionicons name="close" size={24} color={COLORS.text} />
+                <Ionicons name="close" size={24} color={theme.text} />
               </Pressable>
             </View>
             <FlatList
@@ -463,7 +456,7 @@ export default function DeliveriesScreen() {
                   ]}
                   onPress={() => setSelectedDriverId(item.id)}
                 >
-                  <View style={[styles.driverDot, { borderColor: selectedDriverId === item.id ? COLORS.accent : COLORS.border }]}>
+                  <View style={[styles.driverDot, { borderColor: selectedDriverId === item.id ? theme.accent : theme.border }]}>
                     {selectedDriverId === item.id && (
                       <View style={styles.driverDotInner} />
                     )}
@@ -506,7 +499,7 @@ export default function DeliveriesScreen() {
                 {editingZone ? 'Edit Zone' : 'Add Delivery Zone'}
               </Text>
               <Pressable onPress={() => setShowZoneModal(false)}>
-                <Ionicons name="close" size={24} color={COLORS.text} />
+                <Ionicons name="close" size={24} color={theme.text} />
               </Pressable>
             </View>
             <ScrollView style={styles.modalBody}>
@@ -516,7 +509,7 @@ export default function DeliveriesScreen() {
                 value={zoneForm.name}
                 onChangeText={(v) => setZoneForm({ ...zoneForm, name: v })}
                 placeholder="e.g. Downtown"
-                placeholderTextColor={COLORS.textSecondary}
+                placeholderTextColor={theme.textSecondary}
               />
 
               <Text style={styles.fieldLabel}>Description</Text>
@@ -525,7 +518,7 @@ export default function DeliveriesScreen() {
                 value={zoneForm.description}
                 onChangeText={(v) => setZoneForm({ ...zoneForm, description: v })}
                 placeholder="Zone description"
-                placeholderTextColor={COLORS.textSecondary}
+                placeholderTextColor={theme.textSecondary}
               />
 
               <Text style={styles.fieldLabel}>Delivery Fee ($)</Text>
@@ -535,7 +528,7 @@ export default function DeliveriesScreen() {
                 onChangeText={(v) => setZoneForm({ ...zoneForm, delivery_fee: v })}
                 keyboardType="decimal-pad"
                 placeholder="0.00"
-                placeholderTextColor={COLORS.textSecondary}
+                placeholderTextColor={theme.textSecondary}
               />
 
               <Text style={styles.fieldLabel}>Minimum Order ($)</Text>
@@ -545,7 +538,7 @@ export default function DeliveriesScreen() {
                 onChangeText={(v) => setZoneForm({ ...zoneForm, min_order_amount: v })}
                 keyboardType="decimal-pad"
                 placeholder="0.00"
-                placeholderTextColor={COLORS.textSecondary}
+                placeholderTextColor={theme.textSecondary}
               />
 
               <Text style={styles.fieldLabel}>Estimated Delivery Time</Text>
@@ -554,7 +547,7 @@ export default function DeliveriesScreen() {
                 value={zoneForm.estimated_time}
                 onChangeText={(v) => setZoneForm({ ...zoneForm, estimated_time: v })}
                 placeholder="e.g. 30-45 min"
-                placeholderTextColor={COLORS.textSecondary}
+                placeholderTextColor={theme.textSecondary}
               />
             </ScrollView>
             <View style={styles.modalFooter}>
@@ -583,81 +576,81 @@ export default function DeliveriesScreen() {
 // ---------------------------------------------------------------------------
 // Styles
 // ---------------------------------------------------------------------------
-const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: COLORS.background },
-  centered: { flex: 1, backgroundColor: COLORS.background, justifyContent: 'center', alignItems: 'center', padding: 20 },
-  loadingText: { color: COLORS.textSecondary, marginTop: 12, fontSize: 14 },
-  errorText: { color: COLORS.error, marginTop: 12, fontSize: 14, textAlign: 'center' },
-  retryBtn: { marginTop: 16, paddingHorizontal: 24, paddingVertical: 10, backgroundColor: COLORS.accent, borderRadius: 8 },
+const createStyles = (theme: any) => StyleSheet.create({
+  container: { flex: 1, backgroundColor: theme.background },
+  centered: { flex: 1, backgroundColor: theme.background, justifyContent: 'center', alignItems: 'center', padding: 20 },
+  loadingText: { color: theme.textSecondary, marginTop: 12, fontSize: 14 },
+  errorText: { color: theme.error, marginTop: 12, fontSize: 14, textAlign: 'center' },
+  retryBtn: { marginTop: 16, paddingHorizontal: 24, paddingVertical: 10, backgroundColor: theme.accent, borderRadius: 8 },
   retryText: { color: '#fff', fontWeight: '600' },
 
   header: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingHorizontal: 16, paddingTop: 16, paddingBottom: 8 },
-  headerTitle: { fontSize: 22, fontWeight: '700', color: COLORS.text },
-  addBtn: { flexDirection: 'row', alignItems: 'center', gap: 4, paddingHorizontal: 14, paddingVertical: 8, backgroundColor: COLORS.accent, borderRadius: 8 },
+  headerTitle: { fontSize: 22, fontWeight: '700', color: theme.text },
+  addBtn: { flexDirection: 'row', alignItems: 'center', gap: 4, paddingHorizontal: 14, paddingVertical: 8, backgroundColor: theme.accent, borderRadius: 8 },
   addBtnText: { color: '#fff', fontWeight: '600', fontSize: 14 },
 
   tabRow: { flexDirection: 'row', paddingHorizontal: 16, paddingBottom: 10, gap: 8 },
-  tab: { flex: 1, paddingVertical: 10, borderRadius: 10, backgroundColor: COLORS.card, borderWidth: 1, borderColor: COLORS.border, alignItems: 'center' },
-  tabActive: { backgroundColor: COLORS.accent + '33', borderColor: COLORS.accent },
-  tabText: { color: COLORS.textSecondary, fontSize: 13, fontWeight: '500' },
-  tabTextActive: { color: COLORS.accent },
+  tab: { flex: 1, paddingVertical: 10, borderRadius: 10, backgroundColor: theme.surface, borderWidth: 1, borderColor: theme.border, alignItems: 'center' },
+  tabActive: { backgroundColor: theme.accent + '33', borderColor: theme.accent },
+  tabText: { color: theme.textSecondary, fontSize: 13, fontWeight: '500' },
+  tabTextActive: { color: theme.accent },
 
   listContent: { paddingHorizontal: 16, paddingBottom: 40 },
 
   // Delivery card
-  deliveryCard: { backgroundColor: COLORS.card, borderRadius: 12, padding: 14, marginBottom: 10, borderWidth: 1, borderColor: COLORS.border },
+  deliveryCard: { backgroundColor: theme.surface, borderRadius: 12, padding: 14, marginBottom: 10, borderWidth: 1, borderColor: theme.border },
   deliveryHeader: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: 8 },
   deliveryOrderInfo: {},
-  deliveryOrderNum: { color: COLORS.text, fontSize: 16, fontWeight: '700' },
-  deliveryCustomer: { color: COLORS.textSecondary, fontSize: 13, marginTop: 2 },
+  deliveryOrderNum: { color: theme.text, fontSize: 16, fontWeight: '700' },
+  deliveryCustomer: { color: theme.textSecondary, fontSize: 13, marginTop: 2 },
   statusBadge: { flexDirection: 'row', alignItems: 'center', gap: 4, paddingHorizontal: 10, paddingVertical: 4, borderRadius: 8 },
   statusText: { fontSize: 12, fontWeight: '600' },
   deliveryAddress: { flexDirection: 'row', alignItems: 'flex-start', gap: 6, marginBottom: 8 },
-  deliveryAddressText: { color: COLORS.textSecondary, fontSize: 13, flex: 1 },
+  deliveryAddressText: { color: theme.textSecondary, fontSize: 13, flex: 1 },
   driverRow: { flexDirection: 'row', alignItems: 'center', gap: 6, marginBottom: 4 },
-  driverName: { color: COLORS.textSecondary, fontSize: 13 },
-  deliveryActions: { flexDirection: 'row', gap: 8, marginTop: 8, borderTopWidth: 1, borderTopColor: COLORS.border, paddingTop: 10 },
+  driverName: { color: theme.textSecondary, fontSize: 13 },
+  deliveryActions: { flexDirection: 'row', gap: 8, marginTop: 8, borderTopWidth: 1, borderTopColor: theme.border, paddingTop: 10 },
   deliveryActionBtn: { flexDirection: 'row', alignItems: 'center', gap: 4, paddingHorizontal: 12, paddingVertical: 8, borderRadius: 8 },
   deliveryActionText: { fontSize: 12, fontWeight: '600' },
 
   // Zone card
-  zoneCard: { backgroundColor: COLORS.card, borderRadius: 12, padding: 14, marginBottom: 10, borderWidth: 1, borderColor: COLORS.border },
+  zoneCard: { backgroundColor: theme.surface, borderRadius: 12, padding: 14, marginBottom: 10, borderWidth: 1, borderColor: theme.border },
   zoneHeader: { flexDirection: 'row', justifyContent: 'space-between', marginBottom: 10 },
-  zoneName: { color: COLORS.text, fontSize: 16, fontWeight: '600' },
-  zoneDesc: { color: COLORS.textSecondary, fontSize: 13, marginTop: 2 },
+  zoneName: { color: theme.text, fontSize: 16, fontWeight: '600' },
+  zoneDesc: { color: theme.textSecondary, fontSize: 13, marginTop: 2 },
   zoneActions: { flexDirection: 'row', gap: 12 },
   zoneStats: { flexDirection: 'row', gap: 10 },
-  zoneStat: { flex: 1, backgroundColor: COLORS.background, borderRadius: 8, padding: 10, alignItems: 'center' },
-  zoneStatLabel: { color: COLORS.textSecondary, fontSize: 10 },
-  zoneStatValue: { color: COLORS.text, fontSize: 14, fontWeight: '600', marginTop: 2 },
+  zoneStat: { flex: 1, backgroundColor: theme.background, borderRadius: 8, padding: 10, alignItems: 'center' },
+  zoneStatLabel: { color: theme.textSecondary, fontSize: 10 },
+  zoneStatValue: { color: theme.text, fontSize: 14, fontWeight: '600', marginTop: 2 },
 
-  mapPlaceholder: { backgroundColor: COLORS.card, borderRadius: 12, padding: 30, alignItems: 'center', marginBottom: 14, borderWidth: 1, borderColor: COLORS.border, borderStyle: 'dashed' },
-  mapPlaceholderText: { color: COLORS.textSecondary, fontSize: 15, fontWeight: '600', marginTop: 8 },
-  mapPlaceholderSub: { color: COLORS.textSecondary, fontSize: 12, marginTop: 4 },
+  mapPlaceholder: { backgroundColor: theme.surface, borderRadius: 12, padding: 30, alignItems: 'center', marginBottom: 14, borderWidth: 1, borderColor: theme.border, borderStyle: 'dashed' },
+  mapPlaceholderText: { color: theme.textSecondary, fontSize: 15, fontWeight: '600', marginTop: 8 },
+  mapPlaceholderSub: { color: theme.textSecondary, fontSize: 12, marginTop: 4 },
 
   emptyState: { alignItems: 'center', paddingVertical: 40 },
-  emptyText: { color: COLORS.textSecondary, fontSize: 14, marginTop: 12, textAlign: 'center' },
+  emptyText: { color: theme.textSecondary, fontSize: 14, marginTop: 12, textAlign: 'center' },
 
   // Driver option
-  driverOption: { flexDirection: 'row', alignItems: 'center', gap: 12, padding: 14, borderRadius: 10, borderWidth: 1, borderColor: COLORS.border, marginBottom: 8 },
-  driverOptionActive: { backgroundColor: COLORS.accent + '22', borderColor: COLORS.accent },
+  driverOption: { flexDirection: 'row', alignItems: 'center', gap: 12, padding: 14, borderRadius: 10, borderWidth: 1, borderColor: theme.border, marginBottom: 8 },
+  driverOptionActive: { backgroundColor: theme.accent + '22', borderColor: theme.accent },
   driverDot: { width: 20, height: 20, borderRadius: 10, borderWidth: 2, justifyContent: 'center', alignItems: 'center' },
-  driverDotInner: { width: 10, height: 10, borderRadius: 5, backgroundColor: COLORS.accent },
-  driverOptionName: { color: COLORS.text, fontSize: 15, fontWeight: '500' },
-  driverOptionRole: { color: COLORS.textSecondary, fontSize: 12 },
+  driverDotInner: { width: 10, height: 10, borderRadius: 5, backgroundColor: theme.accent },
+  driverOptionName: { color: theme.text, fontSize: 15, fontWeight: '500' },
+  driverOptionRole: { color: theme.textSecondary, fontSize: 12 },
 
   // Modal
   modalOverlay: { flex: 1, backgroundColor: 'rgba(0,0,0,0.7)', justifyContent: 'flex-end' },
-  modalContent: { backgroundColor: COLORS.card, borderTopLeftRadius: 20, borderTopRightRadius: 20, maxHeight: '85%' },
-  modalHeader: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', padding: 16, borderBottomWidth: 1, borderBottomColor: COLORS.border },
-  modalTitle: { fontSize: 18, fontWeight: '700', color: COLORS.text },
+  modalContent: { backgroundColor: theme.surface, borderTopLeftRadius: 20, borderTopRightRadius: 20, maxHeight: '85%' },
+  modalHeader: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', padding: 16, borderBottomWidth: 1, borderBottomColor: theme.border },
+  modalTitle: { fontSize: 18, fontWeight: '700', color: theme.text },
   modalBody: { padding: 16 },
-  modalFooter: { flexDirection: 'row', gap: 10, padding: 16, borderTopWidth: 1, borderTopColor: COLORS.border },
+  modalFooter: { flexDirection: 'row', gap: 10, padding: 16, borderTopWidth: 1, borderTopColor: theme.border },
   footerBtn: { flex: 1, paddingVertical: 12, borderRadius: 10, alignItems: 'center' },
-  cancelBtn: { backgroundColor: COLORS.background, borderWidth: 1, borderColor: COLORS.border },
-  cancelBtnText: { color: COLORS.textSecondary, fontWeight: '600' },
-  saveBtn: { backgroundColor: COLORS.accent },
+  cancelBtn: { backgroundColor: theme.background, borderWidth: 1, borderColor: theme.border },
+  cancelBtnText: { color: theme.textSecondary, fontWeight: '600' },
+  saveBtn: { backgroundColor: theme.accent },
   saveBtnText: { color: '#fff', fontWeight: '600' },
-  fieldLabel: { color: COLORS.textSecondary, fontSize: 13, fontWeight: '500', marginBottom: 6, marginTop: 12 },
-  input: { backgroundColor: COLORS.background, borderWidth: 1, borderColor: COLORS.border, borderRadius: 10, paddingHorizontal: 14, paddingVertical: 12, color: COLORS.text, fontSize: 15 },
+  fieldLabel: { color: theme.textSecondary, fontSize: 13, fontWeight: '500', marginBottom: 6, marginTop: 12 },
+  input: { backgroundColor: theme.background, borderWidth: 1, borderColor: theme.border, borderRadius: 10, paddingHorizontal: 14, paddingVertical: 12, color: theme.text, fontSize: 15 },
 });

@@ -16,6 +16,7 @@ import { useRouter } from 'expo-router';
 import { useApi } from '@/hooks/useApi';
 import { useSocketEvent } from '@/hooks/useSocket';
 import { OfflineBanner } from '@/components/common/OfflineBanner';
+import { useTheme, typography, spacing, radius } from '@/lib/theme';
 
 // ---------------------------------------------------------------------------
 // Types
@@ -64,26 +65,7 @@ interface Reservation {
 // ---------------------------------------------------------------------------
 // Constants
 // ---------------------------------------------------------------------------
-const COLORS = {
-  background: '#1a1a2e',
-  card: '#16213e',
-  cardLight: '#1e2a47',
-  accent: '#6c63ff',
-  text: '#ffffff',
-  textSecondary: '#8888aa',
-  success: '#00c853',
-  warning: '#ffa726',
-  error: '#ef5350',
-  border: '#2d2d44',
-};
 
-const STATUS_COLORS: Record<TableStatus, string> = {
-  available: COLORS.success,
-  occupied: COLORS.error,
-  reserved: COLORS.warning,
-  blocked: '#555555',
-  cleaning: COLORS.textSecondary,
-};
 
 const STATUS_LABELS: Record<TableStatus, string> = {
   available: 'Available',
@@ -113,6 +95,16 @@ function formatTime(dateStr: string): string {
 // Component
 // ---------------------------------------------------------------------------
 export default function TablesScreen() {
+  const theme = useTheme();
+  const styles = createStyles(theme);
+
+  const STATUS_COLORS: Record<TableStatus, string> = {
+    available: theme.success,
+    occupied: theme.error,
+    reserved: theme.warning,
+    blocked: '#555555',
+    cleaning: theme.textSecondary,
+  };
   const api = useApi();
   const router = useRouter();
   const [tables, setTables] = useState<Table[]>([]);
@@ -270,7 +262,7 @@ export default function TablesScreen() {
     return (
       <SafeAreaView style={styles.container}>
         <View style={styles.loadingContainer}>
-          <ActivityIndicator size="large" color={COLORS.accent} />
+          <ActivityIndicator size="large" color={theme.accent} />
           <Text style={styles.loadingText}>Loading tables...</Text>
         </View>
       </SafeAreaView>
@@ -392,15 +384,15 @@ export default function TablesScreen() {
                 </View>
                 <View style={[styles.resStatusBadge, {
                   backgroundColor:
-                    res.status === 'confirmed' ? COLORS.success + '22' :
-                    res.status === 'seated' ? COLORS.accent + '22' :
-                    COLORS.warning + '22',
+                    res.status === 'confirmed' ? theme.success + '22' :
+                    res.status === 'seated' ? theme.accent + '22' :
+                    theme.warning + '22',
                 }]}>
                   <Text style={[styles.resStatusText, {
                     color:
-                      res.status === 'confirmed' ? COLORS.success :
-                      res.status === 'seated' ? COLORS.accent :
-                      COLORS.warning,
+                      res.status === 'confirmed' ? theme.success :
+                      res.status === 'seated' ? theme.accent :
+                      theme.warning,
                   }]}>
                     {res.status}
                   </Text>
@@ -415,12 +407,12 @@ export default function TablesScreen() {
       <ScrollView
         contentContainerStyle={styles.floorPlan}
         refreshControl={
-          <RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={COLORS.accent} />
+          <RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={theme.accent} />
         }
       >
         <View style={styles.tableGrid}>
           {filteredTables.map((table) => {
-            const statusColor = STATUS_COLORS[table.status] || COLORS.textSecondary;
+            const statusColor = STATUS_COLORS[table.status] || theme.textSecondary;
             const isOccupied = table.status === 'occupied';
             const isBlocked = table.status === 'blocked';
 
@@ -535,13 +527,13 @@ export default function TablesScreen() {
                 {selectedTable.status === 'available' && (
                   <>
                     <Pressable
-                      style={[styles.actionBtn, { backgroundColor: COLORS.accent }]}
+                      style={[styles.actionBtn, { backgroundColor: theme.accent }]}
                       onPress={() => handleNewOrder(selectedTable)}
                     >
                       <Text style={styles.actionBtnText}>New Order</Text>
                     </Pressable>
                     <Pressable
-                      style={[styles.actionBtn, { backgroundColor: COLORS.warning }]}
+                      style={[styles.actionBtn, { backgroundColor: theme.warning }]}
                       onPress={() => updateTableStatus(selectedTable.id, 'reserved')}
                     >
                       <Text style={styles.actionBtnText}>Reserve</Text>
@@ -552,7 +544,7 @@ export default function TablesScreen() {
                 {selectedTable.status === 'occupied' && (
                   <>
                     <Pressable
-                      style={[styles.actionBtn, { backgroundColor: COLORS.accent }]}
+                      style={[styles.actionBtn, { backgroundColor: theme.accent }]}
                       onPress={() => {
                         setSelectedTable(null);
                         if (selectedTable.current_order_id) {
@@ -563,7 +555,7 @@ export default function TablesScreen() {
                       <Text style={styles.actionBtnText}>View Order</Text>
                     </Pressable>
                     <Pressable
-                      style={[styles.actionBtn, { backgroundColor: COLORS.warning }]}
+                      style={[styles.actionBtn, { backgroundColor: theme.warning }]}
                       onPress={() => {
                         Alert.alert('Transfer', 'Table transfer coming soon');
                       }}
@@ -571,7 +563,7 @@ export default function TablesScreen() {
                       <Text style={styles.actionBtnText}>Transfer</Text>
                     </Pressable>
                     <Pressable
-                      style={[styles.actionBtn, { backgroundColor: COLORS.textSecondary }]}
+                      style={[styles.actionBtn, { backgroundColor: theme.textSecondary }]}
                       onPress={() => updateTableStatus(selectedTable.id, 'available')}
                     >
                       <Text style={styles.actionBtnText}>Close Table</Text>
@@ -582,13 +574,13 @@ export default function TablesScreen() {
                 {selectedTable.status === 'reserved' && (
                   <>
                     <Pressable
-                      style={[styles.actionBtn, { backgroundColor: COLORS.success }]}
+                      style={[styles.actionBtn, { backgroundColor: theme.success }]}
                       onPress={() => handleNewOrder(selectedTable)}
                     >
                       <Text style={styles.actionBtnText}>Seat Guest</Text>
                     </Pressable>
                     <Pressable
-                      style={[styles.actionBtn, { backgroundColor: COLORS.textSecondary }]}
+                      style={[styles.actionBtn, { backgroundColor: theme.textSecondary }]}
                       onPress={() => updateTableStatus(selectedTable.id, 'available')}
                     >
                       <Text style={styles.actionBtnText}>Cancel Reservation</Text>
@@ -601,7 +593,7 @@ export default function TablesScreen() {
                   style={[
                     styles.actionBtn,
                     {
-                      backgroundColor: selectedTable.status === 'blocked' ? COLORS.success : '#555555',
+                      backgroundColor: selectedTable.status === 'blocked' ? theme.success : '#555555',
                     },
                   ]}
                   onPress={() => handleBlockToggle(selectedTable)}
@@ -622,10 +614,10 @@ export default function TablesScreen() {
 // ---------------------------------------------------------------------------
 // Styles
 // ---------------------------------------------------------------------------
-const styles = StyleSheet.create({
+const createStyles = (theme: any) => StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: COLORS.background,
+    backgroundColor: theme.background,
   },
   loadingContainer: {
     flex: 1,
@@ -634,7 +626,7 @@ const styles = StyleSheet.create({
     gap: 12,
   },
   loadingText: {
-    color: COLORS.textSecondary,
+    color: theme.textSecondary,
     fontSize: 14,
   },
   // Header
@@ -646,7 +638,7 @@ const styles = StyleSheet.create({
     paddingVertical: 10,
   },
   headerTitle: {
-    color: COLORS.text,
+    color: theme.text,
     fontSize: 24,
     fontWeight: 'bold',
   },
@@ -658,12 +650,12 @@ const styles = StyleSheet.create({
     paddingHorizontal: 10,
     paddingVertical: 6,
     borderRadius: 8,
-    backgroundColor: COLORS.card,
+    backgroundColor: theme.surface,
     borderWidth: 1,
-    borderColor: COLORS.border,
+    borderColor: theme.border,
   },
   headerActionText: {
-    color: COLORS.textSecondary,
+    color: theme.textSecondary,
     fontSize: 11,
     fontWeight: '600',
   },
@@ -686,11 +678,11 @@ const styles = StyleSheet.create({
     borderRadius: 5,
   },
   statusLabel: {
-    color: COLORS.textSecondary,
+    color: theme.textSecondary,
     fontSize: 11,
   },
   statusCount: {
-    color: COLORS.text,
+    color: theme.text,
     fontSize: 11,
     fontWeight: 'bold',
   },
@@ -707,28 +699,28 @@ const styles = StyleSheet.create({
     paddingHorizontal: 14,
     paddingVertical: 8,
     borderRadius: 20,
-    backgroundColor: COLORS.card,
+    backgroundColor: theme.surface,
     borderWidth: 1,
-    borderColor: COLORS.border,
+    borderColor: theme.border,
   },
   areaTabActive: {
-    backgroundColor: COLORS.accent,
-    borderColor: COLORS.accent,
+    backgroundColor: theme.accent,
+    borderColor: theme.accent,
   },
   areaText: {
-    color: COLORS.textSecondary,
+    color: theme.textSecondary,
     fontSize: 13,
     fontWeight: '600',
   },
   areaTextActive: {
-    color: COLORS.text,
+    color: theme.text,
   },
   // Error
   errorBanner: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
-    backgroundColor: COLORS.error + '22',
+    backgroundColor: theme.error + '22',
     marginHorizontal: 12,
     marginBottom: 6,
     paddingHorizontal: 14,
@@ -736,12 +728,12 @@ const styles = StyleSheet.create({
     borderRadius: 8,
   },
   errorText: {
-    color: COLORS.error,
+    color: theme.error,
     fontSize: 13,
     flex: 1,
   },
   errorRetry: {
-    color: COLORS.accent,
+    color: theme.accent,
     fontSize: 13,
     fontWeight: '700',
     marginLeft: 12,
@@ -750,20 +742,20 @@ const styles = StyleSheet.create({
   collapsibleSection: {
     marginHorizontal: 12,
     marginBottom: 8,
-    backgroundColor: COLORS.card,
+    backgroundColor: theme.surface,
     borderRadius: 12,
     padding: 14,
     borderWidth: 1,
-    borderColor: COLORS.border,
+    borderColor: theme.border,
   },
   sectionTitle: {
-    color: COLORS.text,
+    color: theme.text,
     fontSize: 15,
     fontWeight: '700',
     marginBottom: 10,
   },
   emptySection: {
-    color: COLORS.textSecondary,
+    color: theme.textSecondary,
     fontSize: 13,
     textAlign: 'center',
     paddingVertical: 8,
@@ -775,20 +767,20 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     paddingVertical: 8,
     borderBottomWidth: 1,
-    borderBottomColor: COLORS.border,
+    borderBottomColor: theme.border,
   },
   waitlistName: {
-    color: COLORS.text,
+    color: theme.text,
     fontSize: 14,
     fontWeight: '600',
   },
   waitlistInfo: {
-    color: COLORS.textSecondary,
+    color: theme.textSecondary,
     fontSize: 12,
     marginTop: 2,
   },
   waitlistPhone: {
-    color: COLORS.textSecondary,
+    color: theme.textSecondary,
     fontSize: 12,
   },
   // Reservations
@@ -798,20 +790,20 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     paddingVertical: 8,
     borderBottomWidth: 1,
-    borderBottomColor: COLORS.border,
+    borderBottomColor: theme.border,
   },
   resName: {
-    color: COLORS.text,
+    color: theme.text,
     fontSize: 14,
     fontWeight: '600',
   },
   resInfo: {
-    color: COLORS.textSecondary,
+    color: theme.textSecondary,
     fontSize: 12,
     marginTop: 2,
   },
   resNotes: {
-    color: COLORS.warning,
+    color: theme.warning,
     fontSize: 11,
     fontStyle: 'italic',
     marginTop: 2,
@@ -839,7 +831,7 @@ const styles = StyleSheet.create({
   tableCell: {
     width: '23%',
     aspectRatio: 1,
-    backgroundColor: COLORS.card,
+    backgroundColor: theme.surface,
     borderRadius: 12,
     borderWidth: 2,
     justifyContent: 'center',
@@ -850,7 +842,7 @@ const styles = StyleSheet.create({
     opacity: 0.7,
   },
   tableNumber: {
-    color: COLORS.text,
+    color: theme.text,
     fontSize: 16,
     fontWeight: 'bold',
     marginBottom: 2,
@@ -862,23 +854,23 @@ const styles = StyleSheet.create({
     marginBottom: 3,
   },
   tableCapacity: {
-    color: COLORS.textSecondary,
+    color: theme.textSecondary,
     fontSize: 9,
   },
   tableCovers: {
-    color: COLORS.text,
+    color: theme.text,
     fontSize: 9,
     fontWeight: '600',
     marginTop: 1,
   },
   tableTime: {
-    color: COLORS.warning,
+    color: theme.warning,
     fontSize: 9,
     fontWeight: '600',
     marginTop: 1,
   },
   tableArea: {
-    color: COLORS.textSecondary,
+    color: theme.textSecondary,
     fontSize: 8,
     marginTop: 1,
   },
@@ -887,13 +879,13 @@ const styles = StyleSheet.create({
     paddingVertical: 40,
   },
   emptyFloorText: {
-    color: COLORS.textSecondary,
+    color: theme.textSecondary,
     fontSize: 14,
   },
   // Modal
   modalContainer: {
     flex: 1,
-    backgroundColor: COLORS.background,
+    backgroundColor: theme.background,
     padding: 24,
   },
   modalHeader: {
@@ -903,12 +895,12 @@ const styles = StyleSheet.create({
     marginBottom: 24,
   },
   modalTitle: {
-    color: COLORS.text,
+    color: theme.text,
     fontSize: 24,
     fontWeight: 'bold',
   },
   modalClose: {
-    color: COLORS.accent,
+    color: theme.accent,
     fontSize: 16,
     fontWeight: '600',
   },
@@ -921,14 +913,14 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     paddingVertical: 12,
     borderBottomWidth: 1,
-    borderBottomColor: COLORS.border,
+    borderBottomColor: theme.border,
   },
   detailLabel: {
-    color: COLORS.textSecondary,
+    color: theme.textSecondary,
     fontSize: 15,
   },
   detailValue: {
-    color: COLORS.text,
+    color: theme.text,
     fontSize: 15,
     fontWeight: '600',
   },
@@ -951,7 +943,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   actionBtnText: {
-    color: COLORS.text,
+    color: theme.text,
     fontSize: 14,
     fontWeight: 'bold',
   },

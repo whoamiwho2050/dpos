@@ -4,6 +4,7 @@ import {
   StyleSheet, SafeAreaView, RefreshControl, ActivityIndicator, Alert,
 } from 'react-native';
 import { useApi } from '@/hooks/useApi';
+import { useTheme, typography, spacing, radius } from '@/lib/theme';
 
 // ---------------------------------------------------------------------------
 // Types
@@ -39,19 +40,7 @@ interface PrepList {
 // ---------------------------------------------------------------------------
 // Constants
 // ---------------------------------------------------------------------------
-const COLORS = {
-  background: '#1a1a2e', card: '#16213e', accent: '#6c63ff', text: '#ffffff',
-  textSecondary: '#8888aa', success: '#00c853', warning: '#ffa726',
-  error: '#ef5350', border: '#2d2d44',
-};
 
-const STATUS_COLORS: Record<string, { color: string; bg: string }> = {
-  pending: { color: COLORS.warning, bg: COLORS.warning + '22' },
-  in_progress: { color: COLORS.accent, bg: COLORS.accent + '22' },
-  completed: { color: COLORS.success, bg: COLORS.success + '22' },
-  draft: { color: COLORS.textSecondary, bg: COLORS.textSecondary + '22' },
-  active: { color: COLORS.accent, bg: COLORS.accent + '22' },
-};
 
 function formatDate(d: string) {
   const date = new Date(d);
@@ -66,6 +55,16 @@ function getToday() {
 // Component
 // ---------------------------------------------------------------------------
 export default function PrepScreen() {
+  const theme = useTheme();
+  const styles = createStyles(theme);
+
+  const STATUS_COLORS: Record<string, { color: string; bg: string }> = {
+    pending: { color: theme.warning, bg: theme.warning + '22' },
+    in_progress: { color: theme.accent, bg: theme.accent + '22' },
+    completed: { color: theme.success, bg: theme.success + '22' },
+    draft: { color: theme.textSecondary, bg: theme.textSecondary + '22' },
+    active: { color: theme.accent, bg: theme.accent + '22' },
+  };
   const api = useApi();
   const [prepLists, setPrepLists] = useState<PrepList[]>([]);
   const [activePrepList, setActivePrepList] = useState<PrepList | null>(null);
@@ -251,7 +250,7 @@ export default function PrepScreen() {
             <Text style={styles.incrementBtnText}>-</Text>
           </Pressable>
           <Text style={styles.incrementValue}>{item.prepared_quantity}</Text>
-          <Pressable style={[styles.incrementBtn, { backgroundColor: COLORS.accent }]} onPress={() => updatePrepared(item, 1)}>
+          <Pressable style={[styles.incrementBtn, { backgroundColor: theme.accent }]} onPress={() => updatePrepared(item, 1)}>
             <Text style={styles.incrementBtnText}>+</Text>
           </Pressable>
         </View>
@@ -300,15 +299,15 @@ export default function PrepScreen() {
             <Text style={styles.statLabel}>Done</Text>
           </View>
           <View style={styles.statCard}>
-            <Text style={[styles.statValue, { color: COLORS.success }]}>{stats.completed}</Text>
+            <Text style={[styles.statValue, { color: theme.success }]}>{stats.completed}</Text>
             <Text style={styles.statLabel}>Completed</Text>
           </View>
           <View style={styles.statCard}>
-            <Text style={[styles.statValue, { color: COLORS.accent }]}>{stats.inProgress}</Text>
+            <Text style={[styles.statValue, { color: theme.accent }]}>{stats.inProgress}</Text>
             <Text style={styles.statLabel}>In Progress</Text>
           </View>
           <View style={styles.statCard}>
-            <Text style={[styles.statValue, { color: COLORS.warning }]}>{stats.total - stats.completed - stats.inProgress}</Text>
+            <Text style={[styles.statValue, { color: theme.warning }]}>{stats.total - stats.completed - stats.inProgress}</Text>
             <Text style={styles.statLabel}>Pending</Text>
           </View>
         </View>
@@ -338,7 +337,7 @@ export default function PrepScreen() {
       {/* Content */}
       {loading ? (
         <View style={styles.centered}>
-          <ActivityIndicator size="large" color={COLORS.accent} />
+          <ActivityIndicator size="large" color={theme.accent} />
           <Text style={styles.loadingText}>Loading prep list...</Text>
         </View>
       ) : items.length === 0 ? (
@@ -354,7 +353,7 @@ export default function PrepScreen() {
         <ScrollView
           style={{ flex: 1 }}
           contentContainerStyle={styles.listContent}
-          refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={COLORS.accent} />}
+          refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={theme.accent} />}
         >
           {groupedItems.map(group => (
             <View key={group.key} style={{ marginBottom: 16 }}>
@@ -390,72 +389,72 @@ export default function PrepScreen() {
 // ---------------------------------------------------------------------------
 // Styles
 // ---------------------------------------------------------------------------
-const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: COLORS.background },
+const createStyles = (theme: any) => StyleSheet.create({
+  container: { flex: 1, backgroundColor: theme.background },
   header: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingHorizontal: 16, paddingVertical: 10 },
-  headerTitle: { color: COLORS.text, fontSize: 24, fontWeight: 'bold' },
+  headerTitle: { color: theme.text, fontSize: 24, fontWeight: 'bold' },
 
-  viewBtn: { paddingHorizontal: 14, paddingVertical: 8, borderRadius: 8, backgroundColor: COLORS.card, borderWidth: 1, borderColor: COLORS.border },
-  viewBtnActive: { backgroundColor: COLORS.accent, borderColor: COLORS.accent },
-  viewBtnText: { color: COLORS.textSecondary, fontSize: 13, fontWeight: '600' },
-  viewBtnTextActive: { color: COLORS.text },
+  viewBtn: { paddingHorizontal: 14, paddingVertical: 8, borderRadius: 8, backgroundColor: theme.surface, borderWidth: 1, borderColor: theme.border },
+  viewBtnActive: { backgroundColor: theme.accent, borderColor: theme.accent },
+  viewBtnText: { color: theme.textSecondary, fontSize: 13, fontWeight: '600' },
+  viewBtnTextActive: { color: theme.text },
 
   dateNav: { flexDirection: 'row', justifyContent: 'center', alignItems: 'center', gap: 20, paddingVertical: 8, marginBottom: 4 },
-  dateNavBtn: { width: 36, height: 36, borderRadius: 18, backgroundColor: COLORS.card, justifyContent: 'center', alignItems: 'center', borderWidth: 1, borderColor: COLORS.border },
-  dateNavBtnText: { color: COLORS.text, fontSize: 20, fontWeight: 'bold' },
-  dateNavLabel: { color: COLORS.text, fontSize: 16, fontWeight: '600' },
+  dateNavBtn: { width: 36, height: 36, borderRadius: 18, backgroundColor: theme.surface, justifyContent: 'center', alignItems: 'center', borderWidth: 1, borderColor: theme.border },
+  dateNavBtnText: { color: theme.text, fontSize: 20, fontWeight: 'bold' },
+  dateNavLabel: { color: theme.text, fontSize: 16, fontWeight: '600' },
 
   statsRow: { flexDirection: 'row', paddingHorizontal: 12, gap: 8, marginBottom: 8 },
-  statCard: { flex: 1, backgroundColor: COLORS.card, borderRadius: 8, padding: 10, alignItems: 'center', borderWidth: 1, borderColor: COLORS.border },
-  statValue: { color: COLORS.text, fontSize: 18, fontWeight: 'bold' },
-  statLabel: { color: COLORS.textSecondary, fontSize: 10, marginTop: 2 },
+  statCard: { flex: 1, backgroundColor: theme.surface, borderRadius: 8, padding: 10, alignItems: 'center', borderWidth: 1, borderColor: theme.border },
+  statValue: { color: theme.text, fontSize: 18, fontWeight: 'bold' },
+  statLabel: { color: theme.textSecondary, fontSize: 10, marginTop: 2 },
 
   groupByScroll: { maxHeight: 40, marginBottom: 8 },
   groupByContent: { paddingHorizontal: 12, gap: 6 },
-  groupByBtn: { paddingHorizontal: 14, paddingVertical: 8, borderRadius: 8, backgroundColor: COLORS.card, borderWidth: 1, borderColor: COLORS.border },
-  groupByBtnActive: { backgroundColor: COLORS.accent, borderColor: COLORS.accent },
-  groupByBtnText: { color: COLORS.textSecondary, fontSize: 12, fontWeight: '600' },
-  groupByBtnTextActive: { color: COLORS.text },
+  groupByBtn: { paddingHorizontal: 14, paddingVertical: 8, borderRadius: 8, backgroundColor: theme.surface, borderWidth: 1, borderColor: theme.border },
+  groupByBtnActive: { backgroundColor: theme.accent, borderColor: theme.accent },
+  groupByBtnText: { color: theme.textSecondary, fontSize: 12, fontWeight: '600' },
+  groupByBtnTextActive: { color: theme.text },
 
-  errorBanner: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', backgroundColor: COLORS.error + '22', marginHorizontal: 12, marginBottom: 8, paddingHorizontal: 14, paddingVertical: 8, borderRadius: 8 },
-  errorText: { color: COLORS.error, fontSize: 13, flex: 1 },
-  retryText: { color: COLORS.accent, fontSize: 13, fontWeight: '700' },
+  errorBanner: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', backgroundColor: theme.error + '22', marginHorizontal: 12, marginBottom: 8, paddingHorizontal: 14, paddingVertical: 8, borderRadius: 8 },
+  errorText: { color: theme.error, fontSize: 13, flex: 1 },
+  retryText: { color: theme.accent, fontSize: 13, fontWeight: '700' },
 
   centered: { flex: 1, justifyContent: 'center', alignItems: 'center', gap: 12 },
-  loadingText: { color: COLORS.textSecondary, fontSize: 14 },
+  loadingText: { color: theme.textSecondary, fontSize: 14 },
   listContent: { padding: 12, paddingBottom: 32 },
 
   emptyState: { flex: 1, justifyContent: 'center', alignItems: 'center', paddingVertical: 48 },
   emptyIcon: { fontSize: 40, marginBottom: 12 },
-  emptyTitle: { color: COLORS.textSecondary, fontSize: 16, fontWeight: '600' },
+  emptyTitle: { color: theme.textSecondary, fontSize: 16, fontWeight: '600' },
   emptySub: { color: '#555', fontSize: 13, marginTop: 4, marginBottom: 20 },
 
-  generateBtn: { backgroundColor: COLORS.accent, paddingHorizontal: 24, paddingVertical: 12, borderRadius: 8 },
-  generateBtnText: { color: COLORS.text, fontSize: 15, fontWeight: '700' },
-  generateBtnSmall: { backgroundColor: COLORS.card, paddingVertical: 10, borderRadius: 8, alignItems: 'center', marginTop: 12, borderWidth: 1, borderColor: COLORS.border },
-  generateBtnSmallText: { color: COLORS.textSecondary, fontSize: 13, fontWeight: '600' },
+  generateBtn: { backgroundColor: theme.accent, paddingHorizontal: 24, paddingVertical: 12, borderRadius: 8 },
+  generateBtnText: { color: theme.text, fontSize: 15, fontWeight: '700' },
+  generateBtnSmall: { backgroundColor: theme.surface, paddingVertical: 10, borderRadius: 8, alignItems: 'center', marginTop: 12, borderWidth: 1, borderColor: theme.border },
+  generateBtnSmallText: { color: theme.textSecondary, fontSize: 13, fontWeight: '600' },
 
-  groupHeader: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingVertical: 8, paddingHorizontal: 4, borderBottomWidth: 1, borderBottomColor: COLORS.border, marginBottom: 8 },
-  groupHeaderText: { color: COLORS.text, fontSize: 15, fontWeight: '700' },
-  groupHeaderCount: { color: COLORS.textSecondary, fontSize: 12 },
+  groupHeader: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingVertical: 8, paddingHorizontal: 4, borderBottomWidth: 1, borderBottomColor: theme.border, marginBottom: 8 },
+  groupHeaderText: { color: theme.text, fontSize: 15, fontWeight: '700' },
+  groupHeaderCount: { color: theme.textSecondary, fontSize: 12 },
 
-  prepItem: { flexDirection: 'row', alignItems: 'center', backgroundColor: COLORS.card, borderRadius: 10, padding: 12, marginBottom: 8, borderWidth: 1, borderColor: COLORS.border, gap: 10 },
-  checkbox: { width: 28, height: 28, borderRadius: 14, borderWidth: 2, borderColor: COLORS.border, justifyContent: 'center', alignItems: 'center' },
-  checkboxDone: { backgroundColor: COLORS.success, borderColor: COLORS.success },
-  checkmark: { color: COLORS.text, fontSize: 14, fontWeight: 'bold' },
-  prepItemName: { color: COLORS.text, fontSize: 14, fontWeight: '600' },
+  prepItem: { flexDirection: 'row', alignItems: 'center', backgroundColor: theme.surface, borderRadius: 10, padding: 12, marginBottom: 8, borderWidth: 1, borderColor: theme.border, gap: 10 },
+  checkbox: { width: 28, height: 28, borderRadius: 14, borderWidth: 2, borderColor: theme.border, justifyContent: 'center', alignItems: 'center' },
+  checkboxDone: { backgroundColor: theme.success, borderColor: theme.success },
+  checkmark: { color: theme.text, fontSize: 14, fontWeight: 'bold' },
+  prepItemName: { color: theme.text, fontSize: 14, fontWeight: '600' },
   completedText: { textDecorationLine: 'line-through', opacity: 0.5 },
   prepItemMeta: { flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 2 },
-  prepItemQty: { color: COLORS.textSecondary, fontSize: 12 },
+  prepItemQty: { color: theme.textSecondary, fontSize: 12 },
   statusDot: { width: 6, height: 6, borderRadius: 3 },
-  progressBarBg: { height: 3, backgroundColor: COLORS.border, borderRadius: 2, marginTop: 6 },
+  progressBarBg: { height: 3, backgroundColor: theme.border, borderRadius: 2, marginTop: 6 },
   progressBarFill: { height: 3, borderRadius: 2 },
 
   incrementRow: { flexDirection: 'row', alignItems: 'center', gap: 4 },
-  incrementBtn: { width: 32, height: 32, borderRadius: 6, backgroundColor: COLORS.border, justifyContent: 'center', alignItems: 'center' },
-  incrementBtnText: { color: COLORS.text, fontSize: 16, fontWeight: 'bold' },
-  incrementValue: { color: COLORS.text, fontSize: 14, fontWeight: 'bold', minWidth: 28, textAlign: 'center' },
+  incrementBtn: { width: 32, height: 32, borderRadius: 6, backgroundColor: theme.border, justifyContent: 'center', alignItems: 'center' },
+  incrementBtnText: { color: theme.text, fontSize: 16, fontWeight: 'bold' },
+  incrementValue: { color: theme.text, fontSize: 14, fontWeight: 'bold', minWidth: 28, textAlign: 'center' },
 
-  completeListBtn: { backgroundColor: COLORS.success, borderRadius: 8, paddingVertical: 14, alignItems: 'center', marginTop: 16 },
-  completeListBtnText: { color: COLORS.text, fontSize: 15, fontWeight: '700' },
+  completeListBtn: { backgroundColor: theme.success, borderRadius: 8, paddingVertical: 14, alignItems: 'center', marginTop: 16 },
+  completeListBtnText: { color: theme.text, fontSize: 15, fontWeight: '700' },
 });
