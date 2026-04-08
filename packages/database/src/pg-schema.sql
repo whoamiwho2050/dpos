@@ -768,6 +768,8 @@ CREATE TABLE IF NOT EXISTS kitchen_items (
   expiry_date DATE,
   expiry_alert_days INTEGER DEFAULT 7,
   is_active BOOLEAN DEFAULT TRUE,
+  version INTEGER NOT NULL DEFAULT 1,
+  allow_negative_stock BOOLEAN DEFAULT FALSE,
   created_at TIMESTAMPTZ DEFAULT NOW(),
   updated_at TIMESTAMPTZ DEFAULT NOW()
 );
@@ -809,8 +811,13 @@ CREATE TABLE IF NOT EXISTS inventory_transactions (
   user_id INTEGER REFERENCES users(id),
   cost_at_transaction DOUBLE PRECISION,
   notes TEXT,
+  idempotency_key TEXT,
+  group_id TEXT,
+  went_negative BOOLEAN DEFAULT FALSE,
   created_at TIMESTAMPTZ DEFAULT NOW()
 );
+CREATE UNIQUE INDEX IF NOT EXISTS idx_inv_tx_idempotency
+  ON inventory_transactions(idempotency_key) WHERE idempotency_key IS NOT NULL;
 
 CREATE TABLE IF NOT EXISTS kitchen_item_batches (
   id SERIAL PRIMARY KEY,
