@@ -16,6 +16,10 @@ import {
 import { useApi } from '@/hooks/useApi';
 import { useSocketEvent } from '@/hooks/useSocket';
 import { OfflineBanner } from '@/components/common/OfflineBanner';
+import { useTheme, typography, spacing, radius } from '@/lib/theme';
+import { Icon } from '@/components/ui/Icon';
+import { StatusChip } from '@/components/ui/StatusChip';
+import { GlassCard } from '@/components/ui/GlassCard';
 
 // ---------------------------------------------------------------------------
 // Types
@@ -51,34 +55,6 @@ interface Order {
 // ---------------------------------------------------------------------------
 // Constants
 // ---------------------------------------------------------------------------
-const COLORS = {
-  background: '#1a1a2e',
-  card: '#16213e',
-  cardLight: '#1e2a47',
-  accent: '#6c63ff',
-  accentLight: '#8b83ff',
-  text: '#ffffff',
-  textSecondary: '#8888aa',
-  success: '#00c853',
-  warning: '#ffa726',
-  error: '#ef5350',
-  border: '#2d2d44',
-  dinein: '#6c63ff',
-  takeaway: '#ffa726',
-  delivery: '#00c853',
-};
-
-const STATUS_CONFIG: Record<
-  OrderStatus,
-  { label: string; color: string; bgColor: string }
-> = {
-  pending: { label: 'Pending', color: COLORS.warning, bgColor: COLORS.warning + '22' },
-  preparing: { label: 'Preparing', color: COLORS.accent, bgColor: COLORS.accent + '22' },
-  ready: { label: 'Ready', color: COLORS.success, bgColor: COLORS.success + '22' },
-  completed: { label: 'Completed', color: COLORS.textSecondary, bgColor: COLORS.textSecondary + '22' },
-  cancelled: { label: 'Cancelled', color: COLORS.error, bgColor: COLORS.error + '22' },
-};
-
 const TAB_CONFIG: { key: string; label: string }[] = [
   { key: 'active', label: 'Active' },
   { key: 'preparing', label: 'Preparing' },
@@ -86,20 +62,6 @@ const TAB_CONFIG: { key: string; label: string }[] = [
   { key: 'completed', label: 'Completed' },
   { key: 'all', label: 'All' },
 ];
-
-const ORDER_TYPE_CONFIG: Record<string, { label: string; color: string }> = {
-  dine_in: { label: 'Dine-In', color: COLORS.dinein },
-  takeaway: { label: 'Takeaway', color: COLORS.takeaway },
-  delivery: { label: 'Delivery', color: COLORS.delivery },
-};
-
-const ACTION_MAP: Partial<
-  Record<OrderStatus, { label: string; nextStatus: OrderStatus; color: string }>
-> = {
-  pending: { label: 'Start Preparing', nextStatus: 'preparing', color: COLORS.accent },
-  preparing: { label: 'Mark Ready', nextStatus: 'ready', color: COLORS.success },
-  ready: { label: 'Complete', nextStatus: 'completed', color: COLORS.success },
-};
 
 // ---------------------------------------------------------------------------
 // Helpers
@@ -120,6 +82,7 @@ function getTimeAgo(dateStr: string): string {
 // ---------------------------------------------------------------------------
 export default function OrdersScreen() {
   const api = useApi();
+  const theme = useTheme();
   const [orders, setOrders] = useState<Order[]>([]);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
@@ -129,6 +92,20 @@ export default function OrdersScreen() {
   const [expandedOrderId, setExpandedOrderId] = useState<number | null>(null);
   const [orderDetail, setOrderDetail] = useState<Order | null>(null);
   const [updatingOrderId, setUpdatingOrderId] = useState<number | null>(null);
+
+  const ORDER_TYPE_CONFIG: Record<string, { label: string; color: string }> = {
+    dine_in: { label: 'Dine-In', color: theme.orderDineIn },
+    takeaway: { label: 'Takeaway', color: theme.orderTakeaway },
+    delivery: { label: 'Delivery', color: theme.orderDelivery },
+  };
+
+  const ACTION_MAP: Partial<
+    Record<OrderStatus, { label: string; nextStatus: OrderStatus; color: string }>
+  > = {
+    pending: { label: 'Start Preparing', nextStatus: 'preparing', color: theme.accent },
+    preparing: { label: 'Mark Ready', nextStatus: 'ready', color: theme.success },
+    ready: { label: 'Complete', nextStatus: 'completed', color: theme.success },
+  };
 
   // --------------------------------------------------
   // Data fetching
@@ -282,18 +259,20 @@ export default function OrdersScreen() {
   // --------------------------------------------------
   const renderOrder = useCallback(
     ({ item: order }: { item: Order }) => {
-      const statusCfg = STATUS_CONFIG[order.status] || STATUS_CONFIG.pending;
       const typeCfg = ORDER_TYPE_CONFIG[order.order_type || 'takeaway'] || ORDER_TYPE_CONFIG.takeaway;
       const action = ACTION_MAP[order.status];
       const isExpanded = expandedOrderId === order.id;
       const isUpdating = updatingOrderId === order.id;
 
       return (
-        <Pressable style={styles.orderCard} onPress={() => toggleExpand(order.id)}>
+        <Pressable
+          style={[styles.orderCard, { backgroundColor: theme.surface, borderColor: theme.border }]}
+          onPress={() => toggleExpand(order.id)}
+        >
           {/* Header row */}
           <View style={styles.orderHeader}>
             <View style={styles.orderIdRow}>
-              <Text style={styles.orderNumber}>#{order.order_number}</Text>
+              <Text style={[styles.orderNumber, { color: theme.text }]}>#{order.order_number}</Text>
               {/* Order type badge */}
               <View style={[styles.typeBadge, { backgroundColor: typeCfg.color + '22' }]}>
                 <Text style={[styles.typeBadgeText, { color: typeCfg.color }]}>
@@ -302,43 +281,38 @@ export default function OrdersScreen() {
               </View>
               {/* Table badge */}
               {order.table_number && (
-                <View style={styles.tableBadge}>
-                  <Text style={styles.tableBadgeText}>T{order.table_number}</Text>
+                <View style={[styles.tableBadge, { backgroundColor: theme.border }]}>
+                  <Text style={[styles.tableBadgeText, { color: theme.textSecondary }]}>T{order.table_number}</Text>
                 </View>
               )}
             </View>
             {/* Status badge */}
-            <View style={[styles.statusBadge, { backgroundColor: statusCfg.bgColor }]}>
-              <View style={[styles.statusDot, { backgroundColor: statusCfg.color }]} />
-              <Text style={[styles.statusText, { color: statusCfg.color }]}>
-                {statusCfg.label}
-              </Text>
-            </View>
+            <StatusChip status={order.status} />
           </View>
 
           {/* Customer */}
           {order.customer_name && (
-            <Text style={styles.customerName}>{order.customer_name}</Text>
+            <Text style={[styles.customerName, { color: theme.textSecondary }]}>{order.customer_name}</Text>
           )}
 
           {/* Items summary */}
           <View style={styles.itemsList}>
             {(order.items || []).slice(0, 3).map((item, idx) => (
-              <Text key={idx} style={styles.itemLine}>
+              <Text key={idx} style={[styles.itemLine, { color: theme.textSecondary }]}>
                 {item.quantity}x {item.menu_item_name || (item as any).name}
               </Text>
             ))}
             {(order.item_count || (order.items?.length || 0)) > 3 && (
-              <Text style={styles.moreItems}>
+              <Text style={[styles.moreItems, { color: theme.textSecondary }]}>
                 +{(order.item_count || order.items!.length) - 3} more items
               </Text>
             )}
           </View>
 
           {/* Footer: time + total */}
-          <View style={styles.orderFooter}>
-            <Text style={styles.orderTime}>{getTimeAgo(order.created_at)}</Text>
-            <Text style={styles.orderTotal}>
+          <View style={[styles.orderFooter, { borderTopColor: theme.border }]}>
+            <Text style={[styles.orderTime, { color: theme.textSecondary }]}>{getTimeAgo(order.created_at)}</Text>
+            <Text style={[styles.orderTotal, { color: theme.accent }]}>
               ${parseFloat(String(order.total_amount || 0)).toFixed(2)}
             </Text>
           </View>
@@ -346,7 +320,7 @@ export default function OrdersScreen() {
           {/* Expanded detail */}
           {isExpanded && orderDetail && orderDetail.id === order.id && (
             <View style={styles.expandedSection}>
-              <View style={styles.expandedDivider} />
+              <View style={[styles.expandedDivider, { backgroundColor: theme.border }]} />
               {/* Full item list */}
               {(orderDetail.items || []).map((item, idx) => (
                 <View key={idx} style={styles.detailItemRow}>
@@ -354,22 +328,23 @@ export default function OrdersScreen() {
                     <Text
                       style={[
                         styles.detailItemName,
-                        item.voided_at && styles.voidedText,
+                        { color: theme.text },
+                        item.voided_at && { textDecorationLine: 'line-through' as const, color: theme.error },
                       ]}
                     >
                       {item.quantity}x {item.menu_item_name}
                       {item.voided_at ? ' [VOID]' : ''}
                     </Text>
                     {item.modifiers && item.modifiers.length > 0 && (
-                      <Text style={styles.detailItemMods}>
+                      <Text style={[styles.detailItemMods, { color: theme.textSecondary }]}>
                         {item.modifiers.map((m) => m.name).join(', ')}
                       </Text>
                     )}
                     {item.special_instructions && (
-                      <Text style={styles.detailItemNotes}>{item.special_instructions}</Text>
+                      <Text style={[styles.detailItemNotes, { color: theme.warning }]}>{item.special_instructions}</Text>
                     )}
                   </View>
-                  <Text style={styles.detailItemPrice}>
+                  <Text style={[styles.detailItemPrice, { color: theme.text }]}>
                     ${(parseFloat(String(item.price)) * item.quantity).toFixed(2)}
                   </Text>
                 </View>
@@ -377,16 +352,16 @@ export default function OrdersScreen() {
 
               {/* Payment status */}
               {orderDetail.payment_status && (
-                <View style={styles.paymentRow}>
-                  <Text style={styles.paymentLabel}>Payment</Text>
+                <View style={[styles.paymentRow, { borderTopColor: theme.border }]}>
+                  <Text style={[styles.paymentLabel, { color: theme.textSecondary }]}>Payment</Text>
                   <Text
                     style={[
                       styles.paymentValue,
                       {
                         color:
                           orderDetail.payment_status === 'paid'
-                            ? COLORS.success
-                            : COLORS.warning,
+                            ? theme.success
+                            : theme.warning,
                       },
                     ]}
                   >
@@ -398,9 +373,9 @@ export default function OrdersScreen() {
 
               {/* Customer info */}
               {orderDetail.customer_phone && (
-                <View style={styles.paymentRow}>
-                  <Text style={styles.paymentLabel}>Phone</Text>
-                  <Text style={styles.paymentValue}>{orderDetail.customer_phone}</Text>
+                <View style={[styles.paymentRow, { borderTopColor: theme.border }]}>
+                  <Text style={[styles.paymentLabel, { color: theme.textSecondary }]}>Phone</Text>
+                  <Text style={[styles.paymentValue, { color: theme.text }]}>{orderDetail.customer_phone}</Text>
                 </View>
               )}
             </View>
@@ -415,28 +390,28 @@ export default function OrdersScreen() {
                 disabled={isUpdating}
               >
                 {isUpdating ? (
-                  <ActivityIndicator color={COLORS.text} size="small" />
+                  <ActivityIndicator color={theme.text} size="small" />
                 ) : (
-                  <Text style={styles.actionBtnText}>{action.label}</Text>
+                  <Text style={[styles.actionBtnText, { color: theme.text }]}>{action.label}</Text>
                 )}
               </Pressable>
             )}
 
             {order.status !== 'completed' && order.status !== 'cancelled' && (
               <Pressable
-                style={[styles.actionBtn, styles.cancelBtn]}
+                style={[styles.actionBtn, styles.cancelBtn, { borderColor: theme.error }]}
                 onPress={() => cancelOrder(order)}
               >
-                <Text style={styles.cancelBtnText}>Cancel</Text>
+                <Text style={[styles.cancelBtnText, { color: theme.error }]}>Cancel</Text>
               </Pressable>
             )}
 
             {order.status === 'ready' && order.order_type === 'dine_in' && (
               <Pressable
-                style={[styles.actionBtn, { backgroundColor: COLORS.dinein }]}
+                style={[styles.actionBtn, { backgroundColor: theme.orderDineIn }]}
                 onPress={() => updateOrderStatus(order.id, 'completed')}
               >
-                <Text style={styles.actionBtnText}>Serve</Text>
+                <Text style={[styles.actionBtnText, { color: theme.text }]}>Serve</Text>
               </Pressable>
             )}
           </View>
@@ -450,6 +425,7 @@ export default function OrdersScreen() {
       toggleExpand,
       updateOrderStatus,
       cancelOrder,
+      theme,
     ]
   );
 
@@ -457,21 +433,21 @@ export default function OrdersScreen() {
   // Main render
   // --------------------------------------------------
   return (
-    <SafeAreaView style={styles.container}>
+    <SafeAreaView style={[styles.container, { backgroundColor: theme.background }]}>
       <OfflineBanner />
 
       {/* Header */}
       <View style={styles.header}>
-        <Text style={styles.headerTitle}>Orders</Text>
-        <Text style={styles.orderCount}>{filteredOrders.length} orders</Text>
+        <Text style={[styles.headerTitle, { color: theme.text }]}>Orders</Text>
+        <Text style={[styles.orderCount, { color: theme.textSecondary }]}>{filteredOrders.length} orders</Text>
       </View>
 
       {/* Search */}
       <View style={styles.searchBar}>
         <TextInput
-          style={styles.searchInput}
+          style={[styles.searchInput, { backgroundColor: theme.surface, color: theme.text, borderColor: theme.border }]}
           placeholder="Search order # or customer..."
-          placeholderTextColor={COLORS.textSecondary}
+          placeholderTextColor={theme.textSecondary}
           value={searchQuery}
           onChangeText={setSearchQuery}
           returnKeyType="search"
@@ -491,15 +467,37 @@ export default function OrdersScreen() {
           return (
             <Pressable
               key={tab.key}
-              style={[styles.tab, isActive && styles.tabActive]}
+              style={[
+                styles.tab,
+                { backgroundColor: theme.surface, borderColor: theme.border },
+                isActive && { backgroundColor: theme.accent, borderColor: theme.accent },
+              ]}
               onPress={() => setActiveTab(tab.key)}
             >
-              <Text style={[styles.tabText, isActive && styles.tabTextActive]}>
+              <Text
+                style={[
+                  styles.tabText,
+                  { color: theme.textSecondary },
+                  isActive && { color: theme.text },
+                ]}
+              >
                 {tab.label}
               </Text>
               {count > 0 && (
-                <View style={[styles.tabBadge, isActive && styles.tabBadgeActive]}>
-                  <Text style={[styles.tabBadgeText, isActive && styles.tabBadgeTextActive]}>
+                <View
+                  style={[
+                    styles.tabBadge,
+                    { backgroundColor: theme.border },
+                    isActive && styles.tabBadgeActive,
+                  ]}
+                >
+                  <Text
+                    style={[
+                      styles.tabBadgeText,
+                      { color: theme.textSecondary },
+                      isActive && { color: theme.text },
+                    ]}
+                  >
                     {count}
                   </Text>
                 </View>
@@ -511,10 +509,10 @@ export default function OrdersScreen() {
 
       {/* Error */}
       {error && (
-        <View style={styles.errorBanner}>
-          <Text style={styles.errorText}>{error}</Text>
+        <View style={[styles.errorBanner, { backgroundColor: theme.error + '22' }]}>
+          <Text style={[styles.errorText, { color: theme.error }]}>{error}</Text>
           <Pressable onPress={fetchOrders}>
-            <Text style={styles.errorRetry}>Retry</Text>
+            <Text style={[styles.errorRetry, { color: theme.accent }]}>Retry</Text>
           </Pressable>
         </View>
       )}
@@ -522,8 +520,8 @@ export default function OrdersScreen() {
       {/* Loading */}
       {loading && orders.length === 0 ? (
         <View style={styles.loadingContainer}>
-          <ActivityIndicator size="large" color={COLORS.accent} />
-          <Text style={styles.loadingText}>Loading orders...</Text>
+          <ActivityIndicator size="large" color={theme.accent} />
+          <Text style={[styles.loadingText, { color: theme.textSecondary }]}>Loading orders...</Text>
         </View>
       ) : (
         <FlatList
@@ -535,13 +533,13 @@ export default function OrdersScreen() {
             <RefreshControl
               refreshing={refreshing}
               onRefresh={onRefresh}
-              tintColor={COLORS.accent}
+              tintColor={theme.accent}
             />
           }
           ListEmptyComponent={
             <View style={styles.emptyState}>
               <Text style={styles.emptyIcon}>📦</Text>
-              <Text style={styles.emptyTitle}>No orders found</Text>
+              <Text style={[styles.emptyTitle, { color: theme.textSecondary }]}>No orders found</Text>
               <Text style={styles.emptySub}>
                 {searchQuery ? 'Try a different search' : 'Orders will appear here once placed'}
               </Text>
@@ -559,130 +557,105 @@ export default function OrdersScreen() {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: COLORS.background,
   },
   header: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
-    paddingHorizontal: 16,
-    paddingVertical: 10,
+    paddingHorizontal: spacing.lg,
+    paddingVertical: spacing.md,
   },
   headerTitle: {
-    color: COLORS.text,
-    fontSize: 24,
-    fontWeight: 'bold',
+    fontSize: typography.displayMedium.fontSize,
+    fontWeight: typography.displayMedium.fontWeight,
   },
   orderCount: {
-    color: COLORS.textSecondary,
-    fontSize: 14,
+    fontSize: typography.bodyMedium.fontSize,
   },
   // Search
   searchBar: {
-    paddingHorizontal: 12,
-    marginBottom: 8,
+    paddingHorizontal: spacing.md,
+    marginBottom: spacing.sm,
   },
   searchInput: {
-    backgroundColor: COLORS.card,
-    borderRadius: 10,
+    borderRadius: radius.md,
     paddingHorizontal: 14,
     paddingVertical: 10,
-    color: COLORS.text,
-    fontSize: 14,
+    fontSize: typography.bodyMedium.fontSize,
     borderWidth: 1,
-    borderColor: COLORS.border,
   },
   // Tab bar
   tabBarScroll: {
     maxHeight: 44,
-    marginBottom: 8,
+    marginBottom: spacing.sm,
   },
   tabBarContent: {
-    paddingHorizontal: 12,
-    gap: 6,
+    paddingHorizontal: spacing.md,
+    gap: spacing.xs + 2,
   },
   tab: {
     flexDirection: 'row',
     alignItems: 'center',
     paddingHorizontal: 14,
     paddingVertical: 9,
-    borderRadius: 8,
-    backgroundColor: COLORS.card,
+    borderRadius: radius.sm + 2,
     borderWidth: 1,
-    borderColor: COLORS.border,
-    gap: 6,
-  },
-  tabActive: {
-    backgroundColor: COLORS.accent,
-    borderColor: COLORS.accent,
+    gap: spacing.xs + 2,
   },
   tabText: {
-    color: COLORS.textSecondary,
-    fontSize: 13,
-    fontWeight: '600',
-  },
-  tabTextActive: {
-    color: COLORS.text,
+    fontSize: typography.labelLarge.fontSize,
+    fontWeight: typography.labelLarge.fontWeight,
   },
   tabBadge: {
-    backgroundColor: COLORS.border,
-    borderRadius: 10,
+    borderRadius: radius.md,
     minWidth: 20,
     height: 20,
     justifyContent: 'center',
     alignItems: 'center',
-    paddingHorizontal: 6,
+    paddingHorizontal: spacing.xs + 2,
   },
   tabBadgeActive: {
     backgroundColor: 'rgba(255,255,255,0.25)',
   },
   tabBadgeText: {
-    color: COLORS.textSecondary,
-    fontSize: 11,
+    fontSize: typography.labelSmall.fontSize,
     fontWeight: 'bold',
-  },
-  tabBadgeTextActive: {
-    color: COLORS.text,
   },
   // Error
   errorBanner: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
-    backgroundColor: COLORS.error + '22',
-    marginHorizontal: 12,
-    marginBottom: 8,
+    marginHorizontal: spacing.md,
+    marginBottom: spacing.sm,
     paddingHorizontal: 14,
-    paddingVertical: 8,
-    borderRadius: 8,
+    paddingVertical: spacing.sm,
+    borderRadius: radius.sm + 2,
   },
   errorText: {
-    color: COLORS.error,
-    fontSize: 13,
+    fontSize: typography.labelLarge.fontSize,
     flex: 1,
   },
   errorRetry: {
-    color: COLORS.accent,
-    fontSize: 13,
+    fontSize: typography.labelLarge.fontSize,
     fontWeight: '700',
-    marginLeft: 12,
+    marginLeft: spacing.md,
   },
   // Loading
   loadingContainer: {
     flex: 1,
     justifyContent: 'center',
     alignItems: 'center',
-    gap: 12,
+    gap: spacing.md,
   },
   loadingText: {
-    color: COLORS.textSecondary,
-    fontSize: 14,
+    fontSize: typography.bodyMedium.fontSize,
   },
   // List
   listContent: {
-    padding: 12,
-    gap: 10,
-    paddingBottom: 32,
+    padding: spacing.md,
+    gap: spacing.md - 2,
+    paddingBottom: 80,
   },
   // Empty
   emptyState: {
@@ -691,96 +664,70 @@ const styles = StyleSheet.create({
   },
   emptyIcon: {
     fontSize: 40,
-    marginBottom: 12,
+    marginBottom: spacing.md,
   },
   emptyTitle: {
-    color: COLORS.textSecondary,
-    fontSize: 16,
+    fontSize: typography.bodyLarge.fontSize,
     fontWeight: '600',
   },
   emptySub: {
     color: '#555',
-    fontSize: 13,
-    marginTop: 4,
+    fontSize: typography.labelLarge.fontSize,
+    marginTop: spacing.xs,
   },
   // Order card
   orderCard: {
-    backgroundColor: COLORS.card,
-    borderRadius: 12,
-    padding: 16,
+    borderRadius: radius.lg - 2,
+    padding: spacing.lg,
     borderWidth: 1,
-    borderColor: COLORS.border,
   },
   orderHeader: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
-    marginBottom: 8,
+    marginBottom: spacing.sm,
   },
   orderIdRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 8,
+    gap: spacing.sm,
     flexShrink: 1,
   },
   orderNumber: {
-    color: COLORS.text,
     fontSize: 18,
     fontWeight: 'bold',
   },
   typeBadge: {
-    paddingHorizontal: 8,
+    paddingHorizontal: spacing.sm,
     paddingVertical: 2,
-    borderRadius: 6,
+    borderRadius: radius.sm,
   },
   typeBadgeText: {
-    fontSize: 11,
+    fontSize: typography.labelSmall.fontSize,
     fontWeight: '700',
   },
   tableBadge: {
-    backgroundColor: COLORS.border,
-    paddingHorizontal: 8,
+    paddingHorizontal: spacing.sm,
     paddingVertical: 2,
-    borderRadius: 6,
+    borderRadius: radius.sm,
   },
   tableBadgeText: {
-    color: COLORS.textSecondary,
-    fontSize: 11,
-    fontWeight: '600',
-  },
-  statusBadge: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    paddingHorizontal: 10,
-    paddingVertical: 4,
-    borderRadius: 12,
-    gap: 6,
-  },
-  statusDot: {
-    width: 8,
-    height: 8,
-    borderRadius: 4,
-  },
-  statusText: {
-    fontSize: 12,
+    fontSize: typography.labelSmall.fontSize,
     fontWeight: '600',
   },
   customerName: {
-    color: COLORS.textSecondary,
-    fontSize: 13,
-    marginBottom: 6,
+    fontSize: typography.labelLarge.fontSize,
+    marginBottom: spacing.xs + 2,
   },
   itemsList: {
-    marginBottom: 10,
+    marginBottom: spacing.md - 2,
     gap: 2,
   },
   itemLine: {
-    color: '#ccc',
-    fontSize: 13,
+    fontSize: typography.labelLarge.fontSize,
   },
   moreItems: {
-    color: COLORS.textSecondary,
-    fontSize: 12,
+    fontSize: typography.bodySmall.fontSize,
     fontStyle: 'italic',
   },
   orderFooter: {
@@ -788,108 +735,90 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     alignItems: 'center',
     borderTopWidth: 1,
-    borderTopColor: COLORS.border,
-    paddingTop: 10,
+    paddingTop: spacing.md - 2,
   },
   orderTime: {
-    color: COLORS.textSecondary,
-    fontSize: 12,
+    fontSize: typography.bodySmall.fontSize,
   },
   orderTotal: {
-    color: COLORS.accent,
     fontSize: 18,
     fontWeight: 'bold',
   },
   // Expanded detail
   expandedSection: {
-    marginTop: 10,
+    marginTop: spacing.md - 2,
   },
   expandedDivider: {
     height: 1,
-    backgroundColor: COLORS.border,
-    marginBottom: 10,
+    marginBottom: spacing.md - 2,
   },
   detailItemRow: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'flex-start',
-    paddingVertical: 4,
+    paddingVertical: spacing.xs,
   },
   detailItemInfo: {
     flex: 1,
-    marginRight: 8,
+    marginRight: spacing.sm,
   },
   detailItemName: {
-    color: COLORS.text,
-    fontSize: 13,
+    fontSize: typography.labelLarge.fontSize,
     fontWeight: '500',
   },
-  voidedText: {
-    textDecorationLine: 'line-through',
-    color: COLORS.error,
-  },
   detailItemMods: {
-    color: COLORS.textSecondary,
-    fontSize: 11,
+    fontSize: typography.labelSmall.fontSize,
     marginTop: 2,
   },
   detailItemNotes: {
-    color: COLORS.warning,
-    fontSize: 11,
+    fontSize: typography.labelSmall.fontSize,
     fontStyle: 'italic',
     marginTop: 2,
   },
   detailItemPrice: {
-    color: COLORS.text,
-    fontSize: 13,
+    fontSize: typography.labelLarge.fontSize,
     fontWeight: '600',
   },
   paymentRow: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
-    paddingVertical: 6,
+    paddingVertical: spacing.xs + 2,
     borderTopWidth: 1,
-    borderTopColor: COLORS.border,
-    marginTop: 6,
+    marginTop: spacing.xs + 2,
   },
   paymentLabel: {
-    color: COLORS.textSecondary,
-    fontSize: 12,
+    fontSize: typography.bodySmall.fontSize,
   },
   paymentValue: {
-    color: COLORS.text,
-    fontSize: 12,
+    fontSize: typography.bodySmall.fontSize,
     fontWeight: '600',
   },
   // Action buttons
   actionRow: {
     flexDirection: 'row',
-    gap: 8,
-    marginTop: 10,
+    gap: spacing.sm,
+    marginTop: spacing.md - 2,
   },
   actionBtn: {
     flex: 1,
-    borderRadius: 8,
-    paddingVertical: 10,
+    borderRadius: radius.sm + 2,
+    paddingVertical: spacing.md - 2,
     alignItems: 'center',
     justifyContent: 'center',
   },
   actionBtnText: {
-    color: COLORS.text,
-    fontSize: 13,
+    fontSize: typography.labelLarge.fontSize,
     fontWeight: '700',
   },
   cancelBtn: {
     backgroundColor: 'transparent',
     borderWidth: 1,
-    borderColor: COLORS.error,
     flex: 0,
-    paddingHorizontal: 16,
+    paddingHorizontal: spacing.lg,
   },
   cancelBtnText: {
-    color: COLORS.error,
-    fontSize: 13,
+    fontSize: typography.labelLarge.fontSize,
     fontWeight: '700',
   },
 });
