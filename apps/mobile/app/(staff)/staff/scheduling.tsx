@@ -18,7 +18,7 @@ import { useRouter } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import { useApi } from '@/hooks/useApi';
 
-import { useTheme, typography, spacing, radius } from '@/lib/theme';
+import { useTheme, typography, spacing, radius, type ThemeColors } from '@/lib/theme';
 // ---------------------------------------------------------------------------
 // Types
 // ---------------------------------------------------------------------------
@@ -49,12 +49,14 @@ interface StaffMember {
 
 const DAY_NAMES = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
 
-const ROLE_COLORS: Record<string, string> = {
-  admin: '#ef5350',
-  manager: '#ffa726',
-  cashier: '#6c63ff',
-  kitchen: '#00c853',
-};
+function getRoleColors(theme: ThemeColors): Record<string, string> {
+  return {
+    admin: theme.error,
+    manager: theme.warning,
+    cashier: theme.accent,
+    kitchen: theme.success,
+  };
+}
 
 function getWeekStart(date: Date): string {
   const d = new Date(date);
@@ -473,7 +475,7 @@ export default function SchedulingScreen() {
           </View>
         }
         renderItem={({ item }) => {
-          const roleColor = ROLE_COLORS[item.role || ''] || theme.accent;
+          const roleColor = getRoleColors(theme)[item.role || ''] || theme.accent;
           return (
             <View style={styles.shiftCard}>
               <View style={[styles.shiftColorBar, { backgroundColor: roleColor }]} />

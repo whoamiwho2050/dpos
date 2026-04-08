@@ -39,20 +39,14 @@ const ACTION_TYPES: { value: ActionFilter; label: string }[] = [
   { value: 'invoice', label: 'Invoice' },
 ];
 
-const ACTION_COLORS: Record<string, { bg: string; fg: string }> = {
-  order_created: { bg: '#6c63ff22', fg: '#6c63ff' },
-  order_updated: { bg: '#6c63ff22', fg: '#6c63ff' },
-  order_cancelled: { bg: '#ef535022', fg: '#ef5350' },
-  refund_processed: { bg: '#ffa72622', fg: '#ffa726' },
-  discount_applied: { bg: '#00c85322', fg: '#00c853' },
+// Note: these colors are resolved dynamically inside the component via getActionColor()
+const ACTION_COLORS_STATIC: Record<string, { bg: string; fg: string }> = {
   void_item: { bg: '#ff980022', fg: '#ff9800' },
   shift_opened: { bg: '#e040fb22', fg: '#e040fb' },
   shift_closed: { bg: '#e040fb22', fg: '#e040fb' },
   login: { bg: '#26c6da22', fg: '#26c6da' },
   logout: { bg: '#26c6da22', fg: '#26c6da' },
-  stock_updated: { bg: '#00c85322', fg: '#00c853' },
   settings_updated: { bg: '#78909c22', fg: '#78909c' },
-  payment_received: { bg: '#00c85322', fg: '#00c853' },
 };
 
 // ---------------------------------------------------------------------------
@@ -163,6 +157,16 @@ export default function AuditLogsScreen() {
   // Render
   // --------------------------------------------------
   const renderLog = ({ item }: { item: AuditLog }) => {
+    const ACTION_COLORS: Record<string, { bg: string; fg: string }> = {
+      ...ACTION_COLORS_STATIC,
+      order_created: { bg: theme.accent + '22', fg: theme.accent },
+      order_updated: { bg: theme.accent + '22', fg: theme.accent },
+      order_cancelled: { bg: theme.error + '22', fg: theme.error },
+      refund_processed: { bg: theme.warning + '22', fg: theme.warning },
+      discount_applied: { bg: theme.success + '22', fg: theme.success },
+      stock_updated: { bg: theme.success + '22', fg: theme.success },
+      payment_received: { bg: theme.success + '22', fg: theme.success },
+    };
     const ac = ACTION_COLORS[item.action] || { bg: theme.border, fg: theme.textSecondary };
     return (
       <Pressable style={styles.logCard} onPress={() => openDetail(item)}>

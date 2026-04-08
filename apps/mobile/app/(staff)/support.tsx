@@ -11,7 +11,7 @@ let ImagePicker: any = null;
 try { ImagePicker = require('expo-image-picker'); } catch { /* optional dep */ }
 import { useAuth } from '@/contexts/AuthContext';
 
-import { useTheme, typography, spacing, radius } from '@/lib/theme';
+import { useTheme, typography, spacing, radius, type ThemeColors } from '@/lib/theme';
 // ---------------------------------------------------------------------------
 // Types
 // ---------------------------------------------------------------------------
@@ -52,19 +52,23 @@ type StatusFilter = 'all' | 'open' | 'in_progress' | 'resolved';
 // Constants
 // ---------------------------------------------------------------------------
 
-const STATUS_COLORS: Record<string, { bg: string; fg: string }> = {
-  open: { bg: '#6c63ff' + '22', fg: '#6c63ff' },
-  in_progress: { bg: '#ffa726' + '22', fg: '#ffa726' },
-  resolved: { bg: '#00c853' + '22', fg: '#00c853' },
-  closed: { bg: '#2d2d44', fg: '#8888aa' },
-};
+function getStatusColors(theme: ThemeColors): Record<string, { bg: string; fg: string }> {
+  return {
+    open: { bg: theme.accent + '22', fg: theme.accent },
+    in_progress: { bg: theme.warning + '22', fg: theme.warning },
+    resolved: { bg: theme.success + '22', fg: theme.success },
+    closed: { bg: theme.border, fg: theme.textSecondary },
+  };
+}
 
-const PRIORITY_COLORS: Record<string, { bg: string; fg: string }> = {
-  low: { bg: '#8888aa' + '22', fg: '#8888aa' },
-  medium: { bg: '#6c63ff' + '22', fg: '#6c63ff' },
-  high: { bg: '#ffa726' + '22', fg: '#ffa726' },
-  critical: { bg: '#ef5350' + '22', fg: '#ef5350' },
-};
+function getPriorityColors(theme: ThemeColors): Record<string, { bg: string; fg: string }> {
+  return {
+    low: { bg: theme.textSecondary + '22', fg: theme.textSecondary },
+    medium: { bg: theme.accent + '22', fg: theme.accent },
+    high: { bg: theme.warning + '22', fg: theme.warning },
+    critical: { bg: theme.error + '22', fg: theme.error },
+  };
+}
 
 const PRIORITIES = ['low', 'medium', 'high', 'critical'];
 const CATEGORIES = ['Bug Report', 'Feature Request', 'Billing', 'Account', 'Hardware', 'Other'];
@@ -228,8 +232,8 @@ export default function SupportScreen() {
   // Render
   // --------------------------------------------------
   const renderTicket = ({ item }: { item: Ticket }) => {
-    const sc = STATUS_COLORS[item.status] || STATUS_COLORS.open;
-    const pc = PRIORITY_COLORS[item.priority] || PRIORITY_COLORS.medium;
+    const sc = getStatusColors(theme)[item.status] || getStatusColors(theme).open;
+    const pc = getPriorityColors(theme)[item.priority] || getPriorityColors(theme).medium;
     return (
       <Pressable style={styles.ticketCard} onPress={() => openDetail(item.id)}>
         <View style={styles.ticketHeader}>
@@ -393,7 +397,7 @@ export default function SupportScreen() {
               <Text style={styles.formLabel}>Priority</Text>
               <View style={styles.chipRow}>
                 {PRIORITIES.map((p) => {
-                  const pc = PRIORITY_COLORS[p];
+                  const pc = getPriorityColors(theme)[p];
                   return (
                     <Pressable
                       key={p}
@@ -462,13 +466,13 @@ export default function SupportScreen() {
               <ScrollView contentContainerStyle={styles.detailContent}>
                 <Text style={styles.detailSubject}>{selectedTicket.subject}</Text>
                 <View style={styles.detailMeta}>
-                  <View style={[styles.badge, { backgroundColor: (STATUS_COLORS[selectedTicket.status] || STATUS_COLORS.open).bg }]}>
-                    <Text style={[styles.badgeText, { color: (STATUS_COLORS[selectedTicket.status] || STATUS_COLORS.open).fg }]}>
+                  <View style={[styles.badge, { backgroundColor: (getStatusColors(theme)[selectedTicket.status] || getStatusColors(theme).open).bg }]}>
+                    <Text style={[styles.badgeText, { color: (getStatusColors(theme)[selectedTicket.status] || getStatusColors(theme).open).fg }]}>
                       {selectedTicket.status.replace('_', ' ')}
                     </Text>
                   </View>
-                  <View style={[styles.badge, { backgroundColor: (PRIORITY_COLORS[selectedTicket.priority] || PRIORITY_COLORS.medium).bg }]}>
-                    <Text style={[styles.badgeText, { color: (PRIORITY_COLORS[selectedTicket.priority] || PRIORITY_COLORS.medium).fg }]}>
+                  <View style={[styles.badge, { backgroundColor: (getPriorityColors(theme)[selectedTicket.priority] || getPriorityColors(theme).medium).bg }]}>
+                    <Text style={[styles.badgeText, { color: (getPriorityColors(theme)[selectedTicket.priority] || getPriorityColors(theme).medium).fg }]}>
                       {selectedTicket.priority}
                     </Text>
                   </View>

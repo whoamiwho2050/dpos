@@ -438,8 +438,8 @@ export default function SettingsScreen() {
           <View style={styles.settingRow}>
             <Text style={styles.settingLabel}>Secondary Color</Text>
             <View style={styles.colorPreview}>
-              <View style={[styles.colorSwatch, { backgroundColor: settings.branding_secondary_color || '#16213e' }]} />
-              <Text style={styles.colorText}>{settings.branding_secondary_color || '#16213e'}</Text>
+              <View style={[styles.colorSwatch, { backgroundColor: settings.branding_secondary_color || theme.surface }]} />
+              <Text style={styles.colorText}>{settings.branding_secondary_color || theme.surface}</Text>
             </View>
           </View>
           <Text style={[styles.settingDesc, { marginTop: 8, fontStyle: 'italic' }]}>

@@ -17,7 +17,7 @@ import {
 import { Ionicons } from '@expo/vector-icons';
 import { useApi } from '@/hooks/useApi';
 
-import { useTheme, typography, spacing, radius } from '@/lib/theme';
+import { useTheme, typography, spacing, radius, type ThemeColors } from '@/lib/theme';
 // ---------------------------------------------------------------------------
 // Types
 // ---------------------------------------------------------------------------
@@ -48,18 +48,22 @@ interface Segment {
 // Constants
 // ---------------------------------------------------------------------------
 
-const TYPE_CONFIG: Record<string, { icon: keyof typeof Ionicons.glyphMap; color: string }> = {
-  email: { icon: 'mail', color: '#6c63ff' },
-  sms: { icon: 'chatbubble', color: '#00c853' },
-  push: { icon: 'notifications', color: '#ffa726' },
-};
+function getTypeConfig(theme: ThemeColors): Record<string, { icon: keyof typeof Ionicons.glyphMap; color: string }> {
+  return {
+    email: { icon: 'mail', color: theme.accent },
+    sms: { icon: 'chatbubble', color: theme.success },
+    push: { icon: 'notifications', color: theme.warning },
+  };
+}
 
-const STATUS_CONFIG: Record<string, { color: string }> = {
-  draft: { color: '#8888aa' },
-  scheduled: { color: '#ffa726' },
-  sent: { color: '#00c853' },
-  active: { color: '#6c63ff' },
-};
+function getStatusConfig(theme: ThemeColors): Record<string, { color: string }> {
+  return {
+    draft: { color: theme.textSecondary },
+    scheduled: { color: theme.warning },
+    sent: { color: theme.success },
+    active: { color: theme.accent },
+  };
+}
 
 const CAMPAIGN_TYPES = ['email', 'sms', 'push'] as const;
 
@@ -318,8 +322,8 @@ export default function CampaignsScreen() {
         renderItem={({ item }) => {
           if (activeTab === 'campaigns') {
             const campaign = item as Campaign;
-            const typeConf = TYPE_CONFIG[campaign.type] || TYPE_CONFIG.email;
-            const statusConf = STATUS_CONFIG[campaign.status] || STATUS_CONFIG.draft;
+            const typeConf = getTypeConfig(theme)[campaign.type] || getTypeConfig(theme).email;
+            const statusConf = getStatusConfig(theme)[campaign.status] || getStatusConfig(theme).draft;
             return (
               <Pressable
                 style={styles.campaignCard}
@@ -443,7 +447,7 @@ export default function CampaignsScreen() {
                   </View>
                   <View style={styles.detailItem}>
                     <Text style={styles.detailLabel}>Status</Text>
-                    <Text style={[styles.detailValue, { color: STATUS_CONFIG[selectedCampaign.status]?.color }]}>
+                    <Text style={[styles.detailValue, { color: getStatusConfig(theme)[selectedCampaign.status]?.color }]}>
                       {selectedCampaign.status}
                     </Text>
                   </View>
@@ -515,7 +519,7 @@ export default function CampaignsScreen() {
               <Text style={styles.fieldLabel}>Type *</Text>
               <View style={styles.typePickerRow}>
                 {CAMPAIGN_TYPES.map((t) => {
-                  const conf = TYPE_CONFIG[t];
+                  const conf = getTypeConfig(theme)[t];
                   return (
                     <Pressable
                       key={t}

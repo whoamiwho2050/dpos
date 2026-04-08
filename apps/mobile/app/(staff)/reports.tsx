@@ -165,7 +165,7 @@ export default function ReportsScreen() {
 
   const PaymentPie = ({ data }: { data: PaymentBreakdown[] }) => {
     const total = data.reduce((s, d) => s + d.total, 0) || 1;
-    const pieColors = ['#6c63ff', '#00c853', '#ffa726', '#ef5350', '#e040fb', '#26c6da'];
+    const pieColors = [theme.accent, theme.success, theme.warning, theme.error, '#e040fb', '#26c6da'];
     return (
       <View>
         {data.map((d, i) => {

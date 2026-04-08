@@ -174,7 +174,6 @@ export default function MoreScreen() {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: '#09090b',
   },
   scrollContent: {
     padding: 16,
@@ -192,12 +191,10 @@ const styles = StyleSheet.create({
     width: 48,
     height: 48,
     borderRadius: 24,
-    backgroundColor: '#6c63ff',
     justifyContent: 'center',
     alignItems: 'center',
   },
   avatarText: {
-    color: '#fff',
     fontSize: 20,
     fontWeight: 'bold',
   },
@@ -206,12 +203,10 @@ const styles = StyleSheet.create({
     marginLeft: 12,
   },
   userName: {
-    color: '#fff',
     fontSize: 16,
     fontWeight: 'bold',
   },
   userRole: {
-    color: '#8888aa',
     fontSize: 13,
     textTransform: 'capitalize',
   },
@@ -220,24 +215,20 @@ const styles = StyleSheet.create({
     gap: 8,
   },
   lockButton: {
-    backgroundColor: '#2d2d44',
     paddingHorizontal: 12,
     paddingVertical: 6,
     borderRadius: 6,
   },
   lockButtonText: {
-    color: '#ffa726',
     fontSize: 12,
     fontWeight: '600',
   },
   logoutButton: {
-    backgroundColor: '#2d2d44',
     paddingHorizontal: 12,
     paddingVertical: 6,
     borderRadius: 6,
   },
   logoutButtonText: {
-    color: '#ef5350',
     fontSize: 12,
     fontWeight: '600',
   },
@@ -245,7 +236,6 @@ const styles = StyleSheet.create({
     marginBottom: 20,
   },
   sectionTitle: {
-    color: '#8888aa',
     fontSize: 13,
     fontWeight: '700',
     textTransform: 'uppercase',
@@ -266,7 +256,6 @@ const styles = StyleSheet.create({
   },
   tilePressed: {
     opacity: 0.7,
-    borderColor: '#6c63ff',
   },
   tileIcon: {
     width: 40,
@@ -281,7 +270,6 @@ const styles = StyleSheet.create({
     fontWeight: 'bold',
   },
   tileLabel: {
-    color: '#fff',
     fontSize: 12,
     fontWeight: '600',
     textAlign: 'center',

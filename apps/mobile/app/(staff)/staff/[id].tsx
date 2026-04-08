@@ -17,7 +17,7 @@ import { useLocalSearchParams, useRouter } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import { useApi } from '@/hooks/useApi';
 
-import { useTheme, typography, spacing, radius } from '@/lib/theme';
+import { useTheme, typography, spacing, radius, type ThemeColors } from '@/lib/theme';
 // ---------------------------------------------------------------------------
 // Types
 // ---------------------------------------------------------------------------
@@ -63,12 +63,14 @@ interface ShiftRecord {
 // Constants
 // ---------------------------------------------------------------------------
 
-const ROLE_COLORS: Record<string, string> = {
-  admin: '#ef5350',
-  manager: '#ffa726',
-  cashier: '#6c63ff',
-  kitchen: '#00c853',
-};
+function getRoleColors(theme: ThemeColors): Record<string, string> {
+  return {
+    admin: theme.error,
+    manager: theme.warning,
+    cashier: theme.accent,
+    kitchen: theme.success,
+  };
+}
 
 const ROLES = ['admin', 'manager', 'cashier', 'kitchen'];
 
@@ -264,7 +266,7 @@ export default function StaffDetailScreen() {
     );
   }
 
-  const roleColor = ROLE_COLORS[staff.role] || theme.accent;
+  const roleColor = getRoleColors(theme)[staff.role] || theme.accent;
 
   return (
     <View style={styles.container}>
@@ -559,8 +561,8 @@ export default function StaffDetailScreen() {
                     style={[
                       styles.roleOption,
                       editForm.role === r && {
-                        backgroundColor: (ROLE_COLORS[r] || theme.accent) + '33',
-                        borderColor: ROLE_COLORS[r] || theme.accent,
+                        backgroundColor: (getRoleColors(theme)[r] || theme.accent) + '33',
+                        borderColor: getRoleColors(theme)[r] || theme.accent,
                       },
                     ]}
                     onPress={() => setEditForm({ ...editForm, role: r })}
@@ -568,7 +570,7 @@ export default function StaffDetailScreen() {
                     <Text
                       style={[
                         styles.roleOptionText,
-                        editForm.role === r && { color: ROLE_COLORS[r] || theme.accent },
+                        editForm.role === r && { color: getRoleColors(theme)[r] || theme.accent },
                       ]}
                     >
                       {r.charAt(0).toUpperCase() + r.slice(1)}
@@ -617,18 +619,18 @@ export default function StaffDetailScreen() {
                   style={[
                     styles.roleSelectItem,
                     selectedRole === r && {
-                      backgroundColor: (ROLE_COLORS[r] || theme.accent) + '22',
-                      borderColor: ROLE_COLORS[r] || theme.accent,
+                      backgroundColor: (getRoleColors(theme)[r] || theme.accent) + '22',
+                      borderColor: getRoleColors(theme)[r] || theme.accent,
                     },
                   ]}
                   onPress={() => setSelectedRole(r)}
                 >
-                  <View style={[styles.roleSelectDot, { borderColor: ROLE_COLORS[r] || theme.accent }]}>
+                  <View style={[styles.roleSelectDot, { borderColor: getRoleColors(theme)[r] || theme.accent }]}>
                     {selectedRole === r && (
-                      <View style={[styles.roleSelectDotInner, { backgroundColor: ROLE_COLORS[r] || theme.accent }]} />
+                      <View style={[styles.roleSelectDotInner, { backgroundColor: getRoleColors(theme)[r] || theme.accent }]} />
                     )}
                   </View>
-                  <Text style={[styles.roleSelectText, selectedRole === r && { color: ROLE_COLORS[r] }]}>
+                  <Text style={[styles.roleSelectText, selectedRole === r && { color: getRoleColors(theme)[r] }]}>
                     {r.charAt(0).toUpperCase() + r.slice(1)}
                   </Text>
                 </Pressable>

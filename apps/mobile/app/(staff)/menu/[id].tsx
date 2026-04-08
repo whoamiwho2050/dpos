@@ -18,6 +18,7 @@ import {
 } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useApi } from '@/hooks/useApi';
+import { useTheme, typography, spacing, radius, type ThemeColors } from '@/lib/theme';
 
 // ---------------------------------------------------------------------------
 // Types
@@ -78,18 +79,6 @@ interface FormState {
 // ---------------------------------------------------------------------------
 // Constants
 // ---------------------------------------------------------------------------
-const C = {
-  bg: '#1a1a2e',
-  card: '#16213e',
-  accent: '#6c63ff',
-  text: '#ffffff',
-  textSec: '#8888aa',
-  success: '#00c853',
-  warning: '#ffa726',
-  error: '#ef5350',
-  border: '#2d2d44',
-};
-
 const DIETARY_PRESETS = [
   'Vegetarian',
   'Vegan',
@@ -147,6 +136,8 @@ export default function MenuItemDetailScreen() {
   const isNew = id === 'new';
   const router = useRouter();
   const api = useApi();
+  const theme = useTheme();
+  const s = createStyles(theme);
 
   const [form, setForm] = useState<FormState>(emptyForm());
   const [loading, setLoading] = useState(!isNew);
@@ -344,7 +335,7 @@ export default function MenuItemDetailScreen() {
     return (
       <SafeAreaView style={s.container}>
         <View style={s.center}>
-          <ActivityIndicator size="large" color={C.accent} />
+          <ActivityIndicator size="large" color={theme.accent} />
         </View>
       </SafeAreaView>
     );
@@ -362,7 +353,7 @@ export default function MenuItemDetailScreen() {
         {/* Header */}
         <View style={s.header}>
           <Pressable onPress={() => router.back()}>
-            <Text style={{ color: C.accent, fontSize: 16 }}>← Back</Text>
+            <Text style={{ color: theme.accent, fontSize: 16 }}>← Back</Text>
           </Pressable>
           <Text style={s.headerTitle}>{isNew ? 'New Item' : 'Edit Item'}</Text>
           <View style={{ width: 60 }} />
@@ -392,7 +383,7 @@ export default function MenuItemDetailScreen() {
             value={form.name}
             onChangeText={(v) => updateField('name', v)}
             placeholder="Menu item name"
-            placeholderTextColor={C.textSec}
+            placeholderTextColor={theme.textSecondary}
           />
           {errors.name ? <Text style={s.errorText}>{errors.name}</Text> : null}
 
@@ -403,7 +394,7 @@ export default function MenuItemDetailScreen() {
             value={form.description}
             onChangeText={(v) => updateField('description', v)}
             placeholder="Item description"
-            placeholderTextColor={C.textSec}
+            placeholderTextColor={theme.textSecondary}
             multiline
           />
 
@@ -417,7 +408,7 @@ export default function MenuItemDetailScreen() {
                 onChangeText={(v) => updateField('price', v)}
                 keyboardType="decimal-pad"
                 placeholder="0.00"
-                placeholderTextColor={C.textSec}
+                placeholderTextColor={theme.textSecondary}
               />
               {errors.price ? <Text style={s.errorText}>{errors.price}</Text> : null}
             </View>
@@ -429,10 +420,10 @@ export default function MenuItemDetailScreen() {
                 onChangeText={(v) => updateField('cost_price', v)}
                 keyboardType="decimal-pad"
                 placeholder="0.00"
-                placeholderTextColor={C.textSec}
+                placeholderTextColor={theme.textSecondary}
               />
               {margin ? (
-                <Text style={[s.marginText, parseFloat(margin) < 30 ? { color: C.warning } : null]}>
+                <Text style={[s.marginText, parseFloat(margin) < 30 ? { color: theme.warning } : null]}>
                   Margin: {margin}%
                 </Text>
               ) : null}
@@ -445,7 +436,7 @@ export default function MenuItemDetailScreen() {
             <Text style={selectedCategory ? s.pickerText : s.pickerPlaceholder}>
               {selectedCategory?.name || 'Select category'}
             </Text>
-            <Text style={{ color: C.textSec }}>▾</Text>
+            <Text style={{ color: theme.textSecondary }}>▾</Text>
           </Pressable>
 
           {/* Prep time & Calories */}
@@ -458,7 +449,7 @@ export default function MenuItemDetailScreen() {
                 onChangeText={(v) => updateField('preparation_time', v)}
                 keyboardType="number-pad"
                 placeholder="15"
-                placeholderTextColor={C.textSec}
+                placeholderTextColor={theme.textSecondary}
               />
             </View>
             <View style={s.halfField}>
@@ -469,7 +460,7 @@ export default function MenuItemDetailScreen() {
                 onChangeText={(v) => updateField('calories', v)}
                 keyboardType="number-pad"
                 placeholder="--"
-                placeholderTextColor={C.textSec}
+                placeholderTextColor={theme.textSecondary}
               />
             </View>
           </View>
@@ -481,7 +472,7 @@ export default function MenuItemDetailScreen() {
             value={form.barcode}
             onChangeText={(v) => updateField('barcode', v)}
             placeholder="Scan or enter barcode"
-            placeholderTextColor={C.textSec}
+            placeholderTextColor={theme.textSecondary}
           />
 
           {/* Course type */}
@@ -490,7 +481,7 @@ export default function MenuItemDetailScreen() {
             <Text style={form.course_type ? s.pickerText : s.pickerPlaceholder}>
               {form.course_type || 'Select course type'}
             </Text>
-            <Text style={{ color: C.textSec }}>▾</Text>
+            <Text style={{ color: theme.textSecondary }}>▾</Text>
           </Pressable>
 
           {/* Serving size */}
@@ -500,7 +491,7 @@ export default function MenuItemDetailScreen() {
             value={form.serving_size}
             onChangeText={(v) => updateField('serving_size', v)}
             placeholder='e.g., "1 plate", "250ml"'
-            placeholderTextColor={C.textSec}
+            placeholderTextColor={theme.textSecondary}
           />
 
           {/* Toggles */}
@@ -509,8 +500,8 @@ export default function MenuItemDetailScreen() {
             <Switch
               value={form.is_available}
               onValueChange={(v) => updateField('is_available', v)}
-              trackColor={{ false: C.border, true: C.success + '66' }}
-              thumbColor={form.is_available ? C.success : '#666'}
+              trackColor={{ false: theme.border, true: theme.success + '66' }}
+              thumbColor={form.is_available ? theme.success : theme.textMuted}
             />
           </View>
           <View style={s.toggleRow}>
@@ -518,8 +509,8 @@ export default function MenuItemDetailScreen() {
             <Switch
               value={form.is_featured}
               onValueChange={(v) => updateField('is_featured', v)}
-              trackColor={{ false: C.border, true: C.warning + '66' }}
-              thumbColor={form.is_featured ? C.warning : '#666'}
+              trackColor={{ false: theme.border, true: theme.warning + '66' }}
+              thumbColor={form.is_featured ? theme.warning : theme.textMuted}
             />
           </View>
 
@@ -591,10 +582,10 @@ export default function MenuItemDetailScreen() {
                 onChangeText={(v) => updateIngredient(idx, 'quantity_required', parseFloat(v) || 0)}
                 keyboardType="decimal-pad"
                 placeholder="Qty"
-                placeholderTextColor={C.textSec}
+                placeholderTextColor={theme.textSecondary}
               />
               <Pressable style={s.removeBtn} onPress={() => removeIngredient(idx)}>
-                <Text style={{ color: C.error, fontSize: 18, fontWeight: 'bold' }}>×</Text>
+                <Text style={{ color: theme.error, fontSize: 18, fontWeight: 'bold' }}>×</Text>
               </Pressable>
             </View>
           ))}
@@ -610,7 +601,7 @@ export default function MenuItemDetailScreen() {
             onChangeText={(v) => updateField('tax_rate', v)}
             keyboardType="decimal-pad"
             placeholder="0"
-            placeholderTextColor={C.textSec}
+            placeholderTextColor={theme.textSecondary}
           />
 
           {/* Actions */}
@@ -620,7 +611,7 @@ export default function MenuItemDetailScreen() {
             disabled={saving}
           >
             {saving ? (
-              <ActivityIndicator color="#fff" />
+              <ActivityIndicator color={theme.text} />
             ) : (
               <Text style={s.saveBtnText}>{isNew ? 'Create Item' : 'Save Changes'}</Text>
             )}
@@ -643,7 +634,7 @@ export default function MenuItemDetailScreen() {
             <View style={s.modalHeader}>
               <Text style={s.modalTitle}>Select Category</Text>
               <Pressable onPress={() => setShowCategoryPicker(false)}>
-                <Text style={{ color: C.accent, fontSize: 16 }}>Done</Text>
+                <Text style={{ color: theme.accent, fontSize: 16 }}>Done</Text>
               </Pressable>
             </View>
             <Pressable
@@ -673,7 +664,7 @@ export default function MenuItemDetailScreen() {
                   <Text
                     style={[
                       s.modalOptionText,
-                      String(item.id) === form.category_id && { color: C.accent },
+                      String(item.id) === form.category_id && { color: theme.accent },
                     ]}
                   >
                     {item.name}
@@ -692,7 +683,7 @@ export default function MenuItemDetailScreen() {
             <View style={s.modalHeader}>
               <Text style={s.modalTitle}>Select Course Type</Text>
               <Pressable onPress={() => setShowCoursePicker(false)}>
-                <Text style={{ color: C.accent, fontSize: 16 }}>Done</Text>
+                <Text style={{ color: theme.accent, fontSize: 16 }}>Done</Text>
               </Pressable>
             </View>
             <Pressable
@@ -716,7 +707,7 @@ export default function MenuItemDetailScreen() {
                 <Text
                   style={[
                     s.modalOptionText,
-                    form.course_type === ct && { color: C.accent },
+                    form.course_type === ct && { color: theme.accent },
                   ]}
                 >
                   {ct.replace(/_/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase())}
@@ -733,8 +724,8 @@ export default function MenuItemDetailScreen() {
 // ---------------------------------------------------------------------------
 // Styles
 // ---------------------------------------------------------------------------
-const s = StyleSheet.create({
-  container: { flex: 1, backgroundColor: C.bg },
+const createStyles = (theme: ThemeColors) => StyleSheet.create({
+  container: { flex: 1, backgroundColor: theme.background },
   center: { flex: 1, justifyContent: 'center', alignItems: 'center' },
   header: {
     flexDirection: 'row',
@@ -743,9 +734,9 @@ const s = StyleSheet.create({
     paddingHorizontal: 16,
     paddingVertical: 12,
     borderBottomWidth: 1,
-    borderBottomColor: C.border,
+    borderBottomColor: theme.border,
   },
-  headerTitle: { color: C.text, fontSize: 18, fontWeight: '700' },
+  headerTitle: { color: theme.text, fontSize: 18, fontWeight: '700' },
   scrollContent: { padding: 16 },
 
   // Image
@@ -754,65 +745,65 @@ const s = StyleSheet.create({
   imagePlaceholder: {
     width: '100%',
     height: 140,
-    backgroundColor: C.card,
+    backgroundColor: theme.surface,
     borderRadius: 12,
     borderWidth: 2,
-    borderColor: C.border,
+    borderColor: theme.border,
     borderStyle: 'dashed',
     justifyContent: 'center',
     alignItems: 'center',
   },
-  imagePlaceholderText: { color: C.textSec, fontSize: 13, marginTop: 6 },
+  imagePlaceholderText: { color: theme.textSecondary, fontSize: 13, marginTop: 6 },
 
   // Fields
-  label: { color: C.textSec, fontSize: 13, fontWeight: '600', marginBottom: 6, marginTop: 12 },
+  label: { color: theme.textSecondary, fontSize: 13, fontWeight: '600', marginBottom: 6, marginTop: 12 },
   input: {
-    backgroundColor: C.card,
+    backgroundColor: theme.surface,
     borderRadius: 10,
     padding: 12,
-    color: C.text,
+    color: theme.text,
     fontSize: 15,
     borderWidth: 1,
-    borderColor: C.border,
+    borderColor: theme.border,
   },
-  inputError: { borderColor: C.error },
-  errorText: { color: C.error, fontSize: 12, marginTop: 4 },
-  helperText: { color: C.textSec, fontSize: 13, marginTop: 4 },
-  marginText: { color: C.success, fontSize: 12, marginTop: 4, fontWeight: '600' },
+  inputError: { borderColor: theme.error },
+  errorText: { color: theme.error, fontSize: 12, marginTop: 4 },
+  helperText: { color: theme.textSecondary, fontSize: 13, marginTop: 4 },
+  marginText: { color: theme.success, fontSize: 12, marginTop: 4, fontWeight: '600' },
   row: { flexDirection: 'row', gap: 12 },
   halfField: { flex: 1 },
 
   // Picker
   pickerBtn: {
-    backgroundColor: C.card,
+    backgroundColor: theme.surface,
     borderRadius: 10,
     padding: 12,
     borderWidth: 1,
-    borderColor: C.border,
+    borderColor: theme.border,
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
   },
-  pickerText: { color: C.text, fontSize: 15 },
-  pickerPlaceholder: { color: C.textSec, fontSize: 15 },
+  pickerText: { color: theme.text, fontSize: 15 },
+  pickerPlaceholder: { color: theme.textSecondary, fontSize: 15 },
 
   // Toggles
   toggleRow: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
-    backgroundColor: C.card,
+    backgroundColor: theme.surface,
     borderRadius: 10,
     padding: 12,
     marginTop: 12,
     borderWidth: 1,
-    borderColor: C.border,
+    borderColor: theme.border,
   },
-  toggleLabel: { color: C.text, fontSize: 15, fontWeight: '500' },
+  toggleLabel: { color: theme.text, fontSize: 15, fontWeight: '500' },
 
   // Section
   sectionTitle: {
-    color: C.text,
+    color: theme.text,
     fontSize: 16,
     fontWeight: '700',
     marginTop: 20,
@@ -825,13 +816,13 @@ const s = StyleSheet.create({
     paddingHorizontal: 12,
     paddingVertical: 7,
     borderRadius: 20,
-    backgroundColor: C.card,
+    backgroundColor: theme.surface,
     borderWidth: 1,
-    borderColor: C.border,
+    borderColor: theme.border,
   },
-  chipActive: { backgroundColor: C.accent + '33', borderColor: C.accent },
-  chipText: { color: C.textSec, fontSize: 13, fontWeight: '500' },
-  chipTextActive: { color: C.accent },
+  chipActive: { backgroundColor: theme.accent + '33', borderColor: theme.accent },
+  chipText: { color: theme.textSecondary, fontSize: 13, fontWeight: '500' },
+  chipTextActive: { color: theme.accent },
 
   // Ingredients
   ingredientRow: {
@@ -851,31 +842,31 @@ const s = StyleSheet.create({
     paddingHorizontal: 16,
     borderRadius: 8,
     borderWidth: 1,
-    borderColor: C.accent,
+    borderColor: theme.accent,
     borderStyle: 'dashed',
     alignItems: 'center',
     marginTop: 4,
   },
-  addInlineBtnText: { color: C.accent, fontSize: 13, fontWeight: '600' },
+  addInlineBtnText: { color: theme.accent, fontSize: 13, fontWeight: '600' },
 
   // Buttons
   saveBtn: {
-    backgroundColor: C.accent,
+    backgroundColor: theme.accent,
     borderRadius: 12,
     padding: 16,
     alignItems: 'center',
     marginTop: 24,
   },
-  saveBtnText: { color: '#fff', fontSize: 16, fontWeight: '700' },
+  saveBtnText: { color: theme.text, fontSize: 16, fontWeight: '700' },
   deleteBtn: {
     borderRadius: 12,
     padding: 14,
     alignItems: 'center',
     marginTop: 12,
     borderWidth: 1,
-    borderColor: C.error,
+    borderColor: theme.error,
   },
-  deleteBtnText: { color: C.error, fontSize: 15, fontWeight: '600' },
+  deleteBtnText: { color: theme.error, fontSize: 15, fontWeight: '600' },
 
   // Modal
   modalOverlay: {
@@ -884,7 +875,7 @@ const s = StyleSheet.create({
     justifyContent: 'flex-end',
   },
   modalContent: {
-    backgroundColor: C.bg,
+    backgroundColor: theme.background,
     borderTopLeftRadius: 20,
     borderTopRightRadius: 20,
     maxHeight: '60%',
@@ -896,15 +887,15 @@ const s = StyleSheet.create({
     alignItems: 'center',
     padding: 16,
     borderBottomWidth: 1,
-    borderBottomColor: C.border,
+    borderBottomColor: theme.border,
   },
-  modalTitle: { color: C.text, fontSize: 17, fontWeight: '700' },
+  modalTitle: { color: theme.text, fontSize: 17, fontWeight: '700' },
   modalOption: {
     padding: 14,
     paddingHorizontal: 16,
     borderBottomWidth: 1,
-    borderBottomColor: C.border,
+    borderBottomColor: theme.border,
   },
-  modalOptionActive: { backgroundColor: C.accent + '15' },
-  modalOptionText: { color: C.text, fontSize: 15 },
+  modalOptionActive: { backgroundColor: theme.accent + '15' },
+  modalOptionText: { color: theme.text, fontSize: 15 },
 });

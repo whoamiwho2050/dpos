@@ -19,6 +19,7 @@ import { useRouter } from 'expo-router';
 import { Swipeable } from 'react-native-gesture-handler';
 import { useApi } from '@/hooks/useApi';
 import { useSocketEvent } from '@/hooks/useSocket';
+import { useTheme, typography, spacing, radius, type ThemeColors } from '@/lib/theme';
 
 // ---------------------------------------------------------------------------
 // Types
@@ -48,26 +49,13 @@ interface Category {
 type SectionData = { title: string; data: MenuItem[] };
 
 // ---------------------------------------------------------------------------
-// Constants
-// ---------------------------------------------------------------------------
-const C = {
-  bg: '#1a1a2e',
-  card: '#16213e',
-  accent: '#6c63ff',
-  text: '#ffffff',
-  textSec: '#8888aa',
-  success: '#00c853',
-  warning: '#ffa726',
-  error: '#ef5350',
-  border: '#2d2d44',
-};
-
-// ---------------------------------------------------------------------------
 // Component
 // ---------------------------------------------------------------------------
 export default function MenuManagementScreen() {
   const api = useApi();
   const router = useRouter();
+  const theme = useTheme();
+  const s = createStyles(theme);
 
   const [items, setItems] = useState<MenuItem[]>([]);
   const [categories, setCategories] = useState<Category[]>([]);
@@ -233,13 +221,13 @@ export default function MenuManagementScreen() {
   const renderRightActions = (item: MenuItem) => (
     <View style={s.swipeActions}>
       <Pressable
-        style={[s.swipeBtn, { backgroundColor: C.warning }]}
+        style={[s.swipeBtn, { backgroundColor: theme.warning }]}
         onPress={() => mark86d(item)}
       >
         <Text style={s.swipeBtnText}>{item.is_86d ? 'Un-86' : "86'd"}</Text>
       </Pressable>
       <Pressable
-        style={[s.swipeBtn, { backgroundColor: C.error }]}
+        style={[s.swipeBtn, { backgroundColor: theme.error }]}
         onPress={() => deleteItem(item.id)}
       >
         <Text style={s.swipeBtnText}>Delete</Text>
@@ -256,7 +244,7 @@ export default function MenuManagementScreen() {
       <Pressable
         style={[
           s.itemCard,
-          selected && { borderColor: C.accent, borderWidth: 2 },
+          selected && { borderColor: theme.accent, borderWidth: 2 },
         ]}
         onPress={() => {
           if (bulkMode) {
@@ -277,7 +265,7 @@ export default function MenuManagementScreen() {
           <Image source={{ uri: item.image_url }} style={s.thumb} />
         ) : (
           <View style={[s.thumb, s.thumbPlaceholder]}>
-            <Text style={{ color: C.textSec, fontSize: 20 }}>🍽</Text>
+            <Text style={{ color: theme.textSecondary, fontSize: 20 }}>🍽</Text>
           </View>
         )}
 
@@ -297,8 +285,8 @@ export default function MenuManagementScreen() {
           {item.tags && item.tags.length > 0 && (
             <View style={s.tagRow}>
               {item.tags.slice(0, 3).map((t) => (
-                <View key={t.id} style={[s.tag, { backgroundColor: (t.color || '#6c63ff') + '22' }]}>
-                  <Text style={[s.tagText, { color: t.color || C.accent }]}>
+                <View key={t.id} style={[s.tag, { backgroundColor: (t.color || theme.accent) + '22' }]}>
+                  <Text style={[s.tagText, { color: t.color || theme.accent }]}>
                     {t.icon} {t.name}
                   </Text>
                 </View>
@@ -311,15 +299,15 @@ export default function MenuManagementScreen() {
         <View style={s.rightCol}>
           <Text style={s.price}>${parseFloat(String(item.price)).toFixed(2)}</Text>
           {item.is_86d ? (
-            <View style={[s.badge, { backgroundColor: C.error + '22' }]}>
-              <Text style={[s.badgeText, { color: C.error }]}>86'd</Text>
+            <View style={[s.badge, { backgroundColor: theme.error + '22' }]}>
+              <Text style={[s.badgeText, { color: theme.error }]}>86'd</Text>
             </View>
           ) : (
             <Switch
               value={!!item.is_available}
               onValueChange={() => toggleAvailability(item)}
-              trackColor={{ false: C.border, true: C.success + '66' }}
-              thumbColor={item.is_available ? C.success : '#666'}
+              trackColor={{ false: theme.border, true: theme.success + '66' }}
+              thumbColor={item.is_available ? theme.success : theme.textMuted}
               style={{ transform: [{ scaleX: 0.75 }, { scaleY: 0.75 }] }}
             />
           )}
@@ -328,7 +316,7 @@ export default function MenuManagementScreen() {
         {/* Bulk checkbox */}
         {bulkMode && (
           <View style={[s.checkbox, selected && s.checkboxActive]}>
-            {selected && <Text style={{ color: '#fff', fontSize: 12 }}>✓</Text>}
+            {selected && <Text style={{ color: theme.text, fontSize: 12 }}>✓</Text>}
           </View>
         )}
       </Pressable>
@@ -348,7 +336,7 @@ export default function MenuManagementScreen() {
     return (
       <SafeAreaView style={s.container}>
         <View style={s.center}>
-          <ActivityIndicator size="large" color={C.accent} />
+          <ActivityIndicator size="large" color={theme.accent} />
           <Text style={[s.emptyText, { marginTop: 12 }]}>Loading menu...</Text>
         </View>
       </SafeAreaView>
@@ -359,11 +347,11 @@ export default function MenuManagementScreen() {
     return (
       <SafeAreaView style={s.container}>
         <View style={s.center}>
-          <Text style={{ color: C.error, fontSize: 16, marginBottom: 12 }}>
+          <Text style={{ color: theme.error, fontSize: 16, marginBottom: 12 }}>
             {error}
           </Text>
           <Pressable style={s.retryBtn} onPress={fetchData}>
-            <Text style={{ color: '#fff', fontWeight: '600' }}>Retry</Text>
+            <Text style={{ color: theme.text, fontWeight: '600' }}>Retry</Text>
           </Pressable>
         </View>
       </SafeAreaView>
@@ -378,19 +366,19 @@ export default function MenuManagementScreen() {
         {bulkMode ? (
           <View style={s.bulkHeader}>
             <Text style={s.bulkCount}>{selectedIds.size} selected</Text>
-            <Pressable style={[s.bulkBtn, { backgroundColor: C.error }]} onPress={bulkDelete}>
+            <Pressable style={[s.bulkBtn, { backgroundColor: theme.error }]} onPress={bulkDelete}>
               <Text style={s.bulkBtnText}>Delete</Text>
             </Pressable>
-            <Pressable style={[s.bulkBtn, { backgroundColor: C.border }]} onPress={exitBulk}>
+            <Pressable style={[s.bulkBtn, { backgroundColor: theme.border }]} onPress={exitBulk}>
               <Text style={s.bulkBtnText}>Cancel</Text>
             </Pressable>
           </View>
         ) : (
           <Pressable
-            style={[s.bulkBtn, { backgroundColor: C.border }]}
+            style={[s.bulkBtn, { backgroundColor: theme.border }]}
             onPress={() => setShow86d(!show86d)}
           >
-            <Text style={[s.bulkBtnText, show86d && { color: C.error }]}>
+            <Text style={[s.bulkBtnText, show86d && { color: theme.error }]}>
               {show86d ? "Show All" : "86'd"}
             </Text>
           </Pressable>
@@ -401,7 +389,7 @@ export default function MenuManagementScreen() {
       <TextInput
         style={s.searchInput}
         placeholder="Search menu items..."
-        placeholderTextColor={C.textSec}
+        placeholderTextColor={theme.textSecondary}
         value={search}
         onChangeText={setSearch}
       />
@@ -453,7 +441,7 @@ export default function MenuManagementScreen() {
         contentContainerStyle={s.listContent}
         stickySectionHeadersEnabled={false}
         refreshControl={
-          <RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={C.accent} />
+          <RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={theme.accent} />
         }
         ListEmptyComponent={
           <View style={s.center}>
@@ -482,8 +470,8 @@ export default function MenuManagementScreen() {
 // ---------------------------------------------------------------------------
 // Styles
 // ---------------------------------------------------------------------------
-const s = StyleSheet.create({
-  container: { flex: 1, backgroundColor: C.bg },
+const createStyles = (theme: ThemeColors) => StyleSheet.create({
+  container: { flex: 1, backgroundColor: theme.background },
   center: { flex: 1, justifyContent: 'center', alignItems: 'center', padding: 32 },
   header: {
     flexDirection: 'row',
@@ -493,24 +481,24 @@ const s = StyleSheet.create({
     paddingTop: 12,
     paddingBottom: 8,
   },
-  title: { color: C.text, fontSize: 24, fontWeight: 'bold' },
+  title: { color: theme.text, fontSize: 24, fontWeight: 'bold' },
 
   // Bulk mode
   bulkHeader: { flexDirection: 'row', alignItems: 'center', gap: 8 },
-  bulkCount: { color: C.text, fontSize: 14, fontWeight: '600', marginRight: 4 },
+  bulkCount: { color: theme.text, fontSize: 14, fontWeight: '600', marginRight: 4 },
   bulkBtn: { paddingHorizontal: 12, paddingVertical: 6, borderRadius: 8 },
-  bulkBtnText: { color: '#fff', fontSize: 13, fontWeight: '600' },
+  bulkBtnText: { color: theme.text, fontSize: 13, fontWeight: '600' },
 
   // Search
   searchInput: {
-    backgroundColor: C.card,
+    backgroundColor: theme.surface,
     marginHorizontal: 16,
     borderRadius: 10,
     padding: 12,
-    color: C.text,
+    color: theme.text,
     fontSize: 15,
     borderWidth: 1,
-    borderColor: C.border,
+    borderColor: theme.border,
     marginBottom: 8,
   },
 
@@ -521,13 +509,13 @@ const s = StyleSheet.create({
     paddingHorizontal: 14,
     paddingVertical: 7,
     borderRadius: 20,
-    backgroundColor: C.card,
+    backgroundColor: theme.surface,
     borderWidth: 1,
-    borderColor: C.border,
+    borderColor: theme.border,
   },
-  pillActive: { backgroundColor: C.accent, borderColor: C.accent },
-  pillText: { color: C.textSec, fontSize: 13, fontWeight: '600' },
-  pillTextActive: { color: '#fff' },
+  pillActive: { backgroundColor: theme.accent, borderColor: theme.accent },
+  pillText: { color: theme.textSecondary, fontSize: 13, fontWeight: '600' },
+  pillTextActive: { color: theme.text },
 
   // Section headers
   sectionHeader: {
@@ -538,39 +526,39 @@ const s = StyleSheet.create({
     paddingTop: 16,
     paddingBottom: 6,
   },
-  sectionTitle: { color: C.textSec, fontSize: 13, fontWeight: '700', textTransform: 'uppercase', letterSpacing: 1 },
-  sectionCount: { color: C.textSec, fontSize: 12, backgroundColor: C.card, paddingHorizontal: 8, paddingVertical: 2, borderRadius: 10 },
+  sectionTitle: { color: theme.textSecondary, fontSize: 13, fontWeight: '700', textTransform: 'uppercase', letterSpacing: 1 },
+  sectionCount: { color: theme.textSecondary, fontSize: 12, backgroundColor: theme.surface, paddingHorizontal: 8, paddingVertical: 2, borderRadius: 10 },
 
   // Item card
   listContent: { paddingBottom: 100 },
   itemCard: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: C.card,
+    backgroundColor: theme.surface,
     marginHorizontal: 16,
     marginBottom: 8,
     borderRadius: 12,
     padding: 12,
     borderWidth: 1,
-    borderColor: C.border,
+    borderColor: theme.border,
   },
   thumb: { width: 52, height: 52, borderRadius: 10, marginRight: 12 },
   thumbPlaceholder: {
-    backgroundColor: C.border,
+    backgroundColor: theme.border,
     justifyContent: 'center',
     alignItems: 'center',
   },
   itemInfo: { flex: 1 },
-  itemName: { color: C.text, fontSize: 15, fontWeight: '600' },
+  itemName: { color: theme.text, fontSize: 15, fontWeight: '600' },
   metaRow: { flexDirection: 'row', alignItems: 'center', marginTop: 3, gap: 8 },
-  itemCategory: { color: C.textSec, fontSize: 12 },
-  prepTime: { color: C.textSec, fontSize: 11 },
+  itemCategory: { color: theme.textSecondary, fontSize: 12 },
+  prepTime: { color: theme.textSecondary, fontSize: 11 },
   tagRow: { flexDirection: 'row', gap: 4, marginTop: 4 },
   tag: { paddingHorizontal: 6, paddingVertical: 2, borderRadius: 6 },
   tagText: { fontSize: 10, fontWeight: '600' },
 
   rightCol: { alignItems: 'flex-end', gap: 4 },
-  price: { color: C.accent, fontSize: 16, fontWeight: 'bold' },
+  price: { color: theme.accent, fontSize: 16, fontWeight: 'bold' },
   badge: { paddingHorizontal: 8, paddingVertical: 3, borderRadius: 6 },
   badgeText: { fontSize: 11, fontWeight: '700' },
 
@@ -584,7 +572,7 @@ const s = StyleSheet.create({
     borderRadius: 10,
     marginLeft: 4,
   },
-  swipeBtnText: { color: '#fff', fontSize: 12, fontWeight: '700' },
+  swipeBtnText: { color: theme.text, fontSize: 12, fontWeight: '700' },
 
   // Checkbox
   checkbox: {
@@ -592,12 +580,12 @@ const s = StyleSheet.create({
     height: 22,
     borderRadius: 6,
     borderWidth: 2,
-    borderColor: C.textSec,
+    borderColor: theme.textSecondary,
     justifyContent: 'center',
     alignItems: 'center',
     marginLeft: 8,
   },
-  checkboxActive: { backgroundColor: C.accent, borderColor: C.accent },
+  checkboxActive: { backgroundColor: theme.accent, borderColor: theme.accent },
 
   // FAB
   fab: {
@@ -607,22 +595,22 @@ const s = StyleSheet.create({
     width: 56,
     height: 56,
     borderRadius: 28,
-    backgroundColor: C.accent,
+    backgroundColor: theme.accent,
     justifyContent: 'center',
     alignItems: 'center',
     elevation: 6,
-    shadowColor: C.accent,
+    shadowColor: theme.accent,
     shadowOffset: { width: 0, height: 4 },
     shadowOpacity: 0.4,
     shadowRadius: 8,
   },
-  fabText: { color: '#fff', fontSize: 28, fontWeight: '400', marginTop: -2 },
+  fabText: { color: theme.text, fontSize: 28, fontWeight: '400', marginTop: -2 },
 
   retryBtn: {
-    backgroundColor: C.accent,
+    backgroundColor: theme.accent,
     paddingHorizontal: 20,
     paddingVertical: 10,
     borderRadius: 8,
   },
-  emptyText: { color: C.textSec, fontSize: 15, textAlign: 'center' },
+  emptyText: { color: theme.textSecondary, fontSize: 15, textAlign: 'center' },
 });

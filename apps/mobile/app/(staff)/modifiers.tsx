@@ -17,6 +17,7 @@ import {
 } from 'react-native';
 import { useApi } from '@/hooks/useApi';
 import { useSocketEvent } from '@/hooks/useSocket';
+import { useTheme, typography, spacing, radius, type ThemeColors } from '@/lib/theme';
 
 // ---------------------------------------------------------------------------
 // Types
@@ -49,21 +50,6 @@ interface ModifierFormState {
   price_adjustment: string;
 }
 
-// ---------------------------------------------------------------------------
-// Constants
-// ---------------------------------------------------------------------------
-const C = {
-  bg: '#1a1a2e',
-  card: '#16213e',
-  accent: '#6c63ff',
-  text: '#ffffff',
-  textSec: '#8888aa',
-  success: '#00c853',
-  warning: '#ffa726',
-  error: '#ef5350',
-  border: '#2d2d44',
-};
-
 const EMPTY_GROUP_FORM: GroupFormState = { name: '', type: 'single', min_selections: '0', max_selections: '1' };
 const EMPTY_MOD_FORM: ModifierFormState = { name: '', price_adjustment: '0' };
 
@@ -72,6 +58,8 @@ const EMPTY_MOD_FORM: ModifierFormState = { name: '', price_adjustment: '0' };
 // ---------------------------------------------------------------------------
 export default function ModifiersScreen() {
   const api = useApi();
+  const theme = useTheme();
+  const s = createStyles(theme);
 
   const [groups, setGroups] = useState<ModifierGroup[]>([]);
   const [loading, setLoading] = useState(true);
@@ -310,7 +298,7 @@ export default function ModifiersScreen() {
     return (
       <SafeAreaView style={s.container}>
         <View style={s.center}>
-          <ActivityIndicator size="large" color={C.accent} />
+          <ActivityIndicator size="large" color={theme.accent} />
           <Text style={[s.emptyText, { marginTop: 12 }]}>Loading modifiers...</Text>
         </View>
       </SafeAreaView>
@@ -321,9 +309,9 @@ export default function ModifiersScreen() {
     return (
       <SafeAreaView style={s.container}>
         <View style={s.center}>
-          <Text style={{ color: C.error, fontSize: 16, marginBottom: 12 }}>{error}</Text>
+          <Text style={{ color: theme.error, fontSize: 16, marginBottom: 12 }}>{error}</Text>
           <Pressable style={s.retryBtn} onPress={fetchData}>
-            <Text style={{ color: '#fff', fontWeight: '600' }}>Retry</Text>
+            <Text style={{ color: theme.text, fontWeight: '600' }}>Retry</Text>
           </Pressable>
         </View>
       </SafeAreaView>
@@ -344,8 +332,8 @@ export default function ModifiersScreen() {
           <View style={{ flex: 1 }}>
             <Text style={s.groupName}>{group.name}</Text>
             <View style={s.groupMeta}>
-              <View style={[s.typeBadge, { backgroundColor: group.type === 'single' ? C.accent + '22' : C.success + '22' }]}>
-                <Text style={[s.typeBadgeText, { color: group.type === 'single' ? C.accent : C.success }]}>
+              <View style={[s.typeBadge, { backgroundColor: group.type === 'single' ? theme.accent + '22' : theme.success + '22' }]}>
+                <Text style={[s.typeBadgeText, { color: group.type === 'single' ? theme.accent : theme.success }]}>
                   {group.type === 'single' ? 'Single' : 'Multi'}
                 </Text>
               </View>
@@ -361,14 +349,14 @@ export default function ModifiersScreen() {
             {group.id !== -1 && (
               <>
                 <Pressable style={s.iconBtn} onPress={() => openGroupModal(group)}>
-                  <Text style={{ color: C.accent, fontSize: 14 }}>✎</Text>
+                  <Text style={{ color: theme.accent, fontSize: 14 }}>✎</Text>
                 </Pressable>
                 <Pressable style={s.iconBtn} onPress={() => deleteGroup(group)}>
-                  <Text style={{ color: C.error, fontSize: 14 }}>✕</Text>
+                  <Text style={{ color: theme.error, fontSize: 14 }}>✕</Text>
                 </Pressable>
               </>
             )}
-            <Text style={{ color: C.textSec, fontSize: 16, marginLeft: 4 }}>
+            <Text style={{ color: theme.textSecondary, fontSize: 16, marginLeft: 4 }}>
               {isExpanded ? '▴' : '▾'}
             </Text>
           </View>
@@ -403,16 +391,16 @@ export default function ModifiersScreen() {
                 <Text
                   style={[
                     s.modPrice,
-                    { color: mod.price_adjustment >= 0 ? C.success : C.error },
+                    { color: mod.price_adjustment >= 0 ? theme.success : theme.error },
                   ]}
                 >
                   {mod.price_adjustment >= 0 ? '+' : ''}${mod.price_adjustment.toFixed(2)}
                 </Text>
                 <Pressable style={s.iconBtn} onPress={() => openModModal(group.id, mod)}>
-                  <Text style={{ color: C.accent, fontSize: 13 }}>✎</Text>
+                  <Text style={{ color: theme.accent, fontSize: 13 }}>✎</Text>
                 </Pressable>
                 <Pressable style={s.iconBtn} onPress={() => deleteMod(mod)}>
-                  <Text style={{ color: C.error, fontSize: 13 }}>✕</Text>
+                  <Text style={{ color: theme.error, fontSize: 13 }}>✕</Text>
                 </Pressable>
               </View>
             ))}
@@ -450,7 +438,7 @@ export default function ModifiersScreen() {
         renderItem={renderGroupItem}
         contentContainerStyle={s.listContent}
         refreshControl={
-          <RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={C.accent} />
+          <RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={theme.accent} />
         }
         ListEmptyComponent={
           <View style={s.center}>
@@ -476,7 +464,7 @@ export default function ModifiersScreen() {
                   {editingGroup ? 'Edit Group' : 'New Modifier Group'}
                 </Text>
                 <Pressable onPress={() => setShowGroupModal(false)}>
-                  <Text style={{ color: C.textSec, fontSize: 16 }}>✕</Text>
+                  <Text style={{ color: theme.textSecondary, fontSize: 16 }}>✕</Text>
                 </Pressable>
               </View>
 
@@ -487,7 +475,7 @@ export default function ModifiersScreen() {
                   value={groupForm.name}
                   onChangeText={(v) => setGroupForm((p) => ({ ...p, name: v }))}
                   placeholder='e.g., "Size", "Extras"'
-                  placeholderTextColor={C.textSec}
+                  placeholderTextColor={theme.textSecondary}
                   autoFocus
                 />
 
@@ -519,7 +507,7 @@ export default function ModifiersScreen() {
                       value={groupForm.min_selections}
                       onChangeText={(v) => setGroupForm((p) => ({ ...p, min_selections: v }))}
                       keyboardType="number-pad"
-                      placeholderTextColor={C.textSec}
+                      placeholderTextColor={theme.textSecondary}
                     />
                   </View>
                   <View style={{ flex: 1, marginLeft: 12 }}>
@@ -529,7 +517,7 @@ export default function ModifiersScreen() {
                       value={groupForm.max_selections}
                       onChangeText={(v) => setGroupForm((p) => ({ ...p, max_selections: v }))}
                       keyboardType="number-pad"
-                      placeholderTextColor={C.textSec}
+                      placeholderTextColor={theme.textSecondary}
                     />
                   </View>
                 </View>
@@ -540,7 +528,7 @@ export default function ModifiersScreen() {
                   disabled={groupSaving}
                 >
                   {groupSaving ? (
-                    <ActivityIndicator color="#fff" />
+                    <ActivityIndicator color={theme.text} />
                   ) : (
                     <Text style={s.saveBtnText}>
                       {editingGroup ? 'Update Group' : 'Create Group'}
@@ -566,7 +554,7 @@ export default function ModifiersScreen() {
                   {editingMod ? 'Edit Modifier' : 'New Modifier'}
                 </Text>
                 <Pressable onPress={() => setShowModModal(false)}>
-                  <Text style={{ color: C.textSec, fontSize: 16 }}>✕</Text>
+                  <Text style={{ color: theme.textSecondary, fontSize: 16 }}>✕</Text>
                 </Pressable>
               </View>
 
@@ -577,7 +565,7 @@ export default function ModifiersScreen() {
                   value={modForm.name}
                   onChangeText={(v) => setModForm((p) => ({ ...p, name: v }))}
                   placeholder='e.g., "Extra Cheese"'
-                  placeholderTextColor={C.textSec}
+                  placeholderTextColor={theme.textSecondary}
                   autoFocus
                 />
 
@@ -588,7 +576,7 @@ export default function ModifiersScreen() {
                   onChangeText={(v) => setModForm((p) => ({ ...p, price_adjustment: v }))}
                   keyboardType="decimal-pad"
                   placeholder="0.00"
-                  placeholderTextColor={C.textSec}
+                  placeholderTextColor={theme.textSecondary}
                 />
                 <Text style={s.helperText}>
                   Positive to add, negative to subtract (e.g., -0.50 for "No Onions")
@@ -600,7 +588,7 @@ export default function ModifiersScreen() {
                   disabled={modSaving}
                 >
                   {modSaving ? (
-                    <ActivityIndicator color="#fff" />
+                    <ActivityIndicator color={theme.text} />
                   ) : (
                     <Text style={s.saveBtnText}>
                       {editingMod ? 'Update Modifier' : 'Create Modifier'}
@@ -619,8 +607,8 @@ export default function ModifiersScreen() {
 // ---------------------------------------------------------------------------
 // Styles
 // ---------------------------------------------------------------------------
-const s = StyleSheet.create({
-  container: { flex: 1, backgroundColor: C.bg },
+const createStyles = (theme: ThemeColors) => StyleSheet.create({
+  container: { flex: 1, backgroundColor: theme.background },
   center: { flex: 1, justifyContent: 'center', alignItems: 'center', padding: 32 },
   header: {
     flexDirection: 'row',
@@ -630,23 +618,23 @@ const s = StyleSheet.create({
     paddingTop: 12,
     paddingBottom: 8,
   },
-  title: { color: C.text, fontSize: 24, fontWeight: 'bold' },
+  title: { color: theme.text, fontSize: 24, fontWeight: 'bold' },
   addGroupBtn: {
-    backgroundColor: C.accent,
+    backgroundColor: theme.accent,
     paddingHorizontal: 14,
     paddingVertical: 8,
     borderRadius: 8,
   },
-  addGroupBtnText: { color: '#fff', fontSize: 14, fontWeight: '600' },
+  addGroupBtnText: { color: theme.text, fontSize: 14, fontWeight: '600' },
   listContent: { padding: 16, paddingBottom: 40 },
 
   // Group card
   groupCard: {
-    backgroundColor: C.card,
+    backgroundColor: theme.surface,
     borderRadius: 12,
     marginBottom: 12,
     borderWidth: 1,
-    borderColor: C.border,
+    borderColor: theme.border,
     overflow: 'hidden',
   },
   groupHeader: {
@@ -654,9 +642,9 @@ const s = StyleSheet.create({
     alignItems: 'center',
     padding: 14,
   },
-  groupName: { color: C.text, fontSize: 16, fontWeight: '700' },
+  groupName: { color: theme.text, fontSize: 16, fontWeight: '700' },
   groupMeta: { flexDirection: 'row', alignItems: 'center', marginTop: 4, gap: 8 },
-  groupMetaText: { color: C.textSec, fontSize: 12 },
+  groupMetaText: { color: theme.textSecondary, fontSize: 12 },
   typeBadge: { paddingHorizontal: 8, paddingVertical: 2, borderRadius: 6 },
   typeBadgeText: { fontSize: 11, fontWeight: '600' },
   groupActions: { flexDirection: 'row', alignItems: 'center', gap: 4 },
@@ -664,7 +652,7 @@ const s = StyleSheet.create({
   // Modifier list
   modList: {
     borderTopWidth: 1,
-    borderTopColor: C.border,
+    borderTopColor: theme.border,
     paddingHorizontal: 14,
     paddingBottom: 10,
   },
@@ -673,15 +661,15 @@ const s = StyleSheet.create({
     alignItems: 'center',
     paddingVertical: 10,
     borderBottomWidth: 1,
-    borderBottomColor: C.border + '66',
+    borderBottomColor: theme.border + '66',
   },
-  modName: { color: C.text, fontSize: 14 },
+  modName: { color: theme.text, fontSize: 14 },
   modPrice: { fontSize: 14, fontWeight: '600', marginRight: 4 },
 
   // Reorder
   reorderCol: { marginRight: 8, gap: 2 },
   reorderBtn: { padding: 2 },
-  reorderText: { color: C.textSec, fontSize: 10 },
+  reorderText: { color: theme.textSecondary, fontSize: 10 },
 
   addModBtn: {
     paddingVertical: 10,
@@ -689,10 +677,10 @@ const s = StyleSheet.create({
     marginTop: 6,
     borderRadius: 8,
     borderWidth: 1,
-    borderColor: C.accent,
+    borderColor: theme.accent,
     borderStyle: 'dashed',
   },
-  addModBtnText: { color: C.accent, fontSize: 13, fontWeight: '600' },
+  addModBtnText: { color: theme.accent, fontSize: 13, fontWeight: '600' },
 
   iconBtn: {
     width: 30,
@@ -708,7 +696,7 @@ const s = StyleSheet.create({
     justifyContent: 'flex-end',
   },
   modalContent: {
-    backgroundColor: C.bg,
+    backgroundColor: theme.background,
     borderTopLeftRadius: 20,
     borderTopRightRadius: 20,
     maxHeight: '70%',
@@ -720,23 +708,23 @@ const s = StyleSheet.create({
     alignItems: 'center',
     padding: 16,
     borderBottomWidth: 1,
-    borderBottomColor: C.border,
+    borderBottomColor: theme.border,
   },
-  modalTitle: { color: C.text, fontSize: 17, fontWeight: '700' },
+  modalTitle: { color: theme.text, fontSize: 17, fontWeight: '700' },
   modalBody: { padding: 16 },
 
   // Form elements
-  label: { color: C.textSec, fontSize: 13, fontWeight: '600', marginBottom: 6, marginTop: 12 },
+  label: { color: theme.textSecondary, fontSize: 13, fontWeight: '600', marginBottom: 6, marginTop: 12 },
   input: {
-    backgroundColor: C.card,
+    backgroundColor: theme.surface,
     borderRadius: 10,
     padding: 12,
-    color: C.text,
+    color: theme.text,
     fontSize: 15,
     borderWidth: 1,
-    borderColor: C.border,
+    borderColor: theme.border,
   },
-  helperText: { color: C.textSec, fontSize: 12, marginTop: 4 },
+  helperText: { color: theme.textSecondary, fontSize: 12, marginTop: 4 },
   row: { flexDirection: 'row' },
 
   typeToggle: { flexDirection: 'row', gap: 8 },
@@ -745,27 +733,27 @@ const s = StyleSheet.create({
     paddingVertical: 10,
     borderRadius: 8,
     borderWidth: 1,
-    borderColor: C.border,
+    borderColor: theme.border,
     alignItems: 'center',
   },
-  typeBtnActive: { backgroundColor: C.accent + '22', borderColor: C.accent },
-  typeBtnText: { color: C.textSec, fontSize: 14, fontWeight: '500' },
-  typeBtnTextActive: { color: C.accent },
+  typeBtnActive: { backgroundColor: theme.accent + '22', borderColor: theme.accent },
+  typeBtnText: { color: theme.textSecondary, fontSize: 14, fontWeight: '500' },
+  typeBtnTextActive: { color: theme.accent },
 
   saveBtn: {
-    backgroundColor: C.accent,
+    backgroundColor: theme.accent,
     borderRadius: 12,
     padding: 14,
     alignItems: 'center',
     marginTop: 20,
   },
-  saveBtnText: { color: '#fff', fontSize: 16, fontWeight: '700' },
+  saveBtnText: { color: theme.text, fontSize: 16, fontWeight: '700' },
 
   retryBtn: {
-    backgroundColor: C.accent,
+    backgroundColor: theme.accent,
     paddingHorizontal: 20,
     paddingVertical: 10,
     borderRadius: 8,
   },
-  emptyText: { color: C.textSec, fontSize: 15, textAlign: 'center' },
+  emptyText: { color: theme.textSecondary, fontSize: 15, textAlign: 'center' },
 });

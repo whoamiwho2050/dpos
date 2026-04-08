@@ -19,7 +19,7 @@ import { useRouter } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import { useApi } from '@/hooks/useApi';
 
-import { useTheme, typography, spacing, radius } from '@/lib/theme';
+import { useTheme, typography, spacing, radius, type ThemeColors } from '@/lib/theme';
 // ---------------------------------------------------------------------------
 // Types
 // ---------------------------------------------------------------------------
@@ -50,12 +50,14 @@ interface Permission {
 
 const ROLES = ['admin', 'manager', 'cashier', 'kitchen'];
 
-const ROLE_COLORS: Record<string, string> = {
-  admin: '#ef5350',
-  manager: '#ffa726',
-  cashier: '#6c63ff',
-  kitchen: '#00c853',
-};
+function getRoleColors(theme: ThemeColors): Record<string, string> {
+  return {
+    admin: theme.error,
+    manager: theme.warning,
+    cashier: theme.accent,
+    kitchen: theme.success,
+  };
+}
 
 const DEFAULT_PERMISSIONS = [
   { id: 'menu_view', name: 'View Menu', description: 'View menu items' },
@@ -376,7 +378,7 @@ export default function StaffManagementScreen() {
   // Render helpers
   // --------------------------------------------------
   const getRoleBadge = (role: string) => {
-    const color = ROLE_COLORS[role] || theme.textSecondary;
+    const color = getRoleColors(theme)[role] || theme.textSecondary;
     return (
       <View style={[styles.badge, { backgroundColor: color + '22' }]}>
         <Text style={[styles.badgeText, { color }]}>
@@ -394,7 +396,7 @@ export default function StaffManagementScreen() {
         onPress={() => router.push(`/(staff)/staff/${item.id}`)}
       >
         <View style={styles.staffHeader}>
-          <View style={[styles.avatar, { backgroundColor: ROLE_COLORS[item.role] || theme.accent }]}>
+          <View style={[styles.avatar, { backgroundColor: getRoleColors(theme)[item.role] || theme.accent }]}>
             <Text style={styles.avatarText}>
               {item.username.charAt(0).toUpperCase()}
             </Text>
@@ -657,8 +659,8 @@ export default function StaffManagementScreen() {
                     style={[
                       styles.roleOption,
                       formData.role === r && {
-                        backgroundColor: (ROLE_COLORS[r] || theme.accent) + '33',
-                        borderColor: ROLE_COLORS[r] || theme.accent,
+                        backgroundColor: (getRoleColors(theme)[r] || theme.accent) + '33',
+                        borderColor: getRoleColors(theme)[r] || theme.accent,
                       },
                     ]}
                     onPress={() => setFormData({ ...formData, role: r })}
@@ -666,7 +668,7 @@ export default function StaffManagementScreen() {
                     <Text
                       style={[
                         styles.roleOptionText,
-                        formData.role === r && { color: ROLE_COLORS[r] || theme.accent },
+                        formData.role === r && { color: getRoleColors(theme)[r] || theme.accent },
                       ]}
                     >
                       {r.charAt(0).toUpperCase() + r.slice(1)}
