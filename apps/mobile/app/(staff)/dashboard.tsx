@@ -13,6 +13,10 @@ import { useRouter } from 'expo-router';
 import { useApi } from '@/hooks/useApi';
 import { OfflineBanner } from '@/components/common/OfflineBanner';
 import { SyncStatus } from '@/components/common/SyncStatus';
+import { useTheme, typography, spacing, radius } from '@/lib/theme';
+import { GlassCard } from '@/components/ui/GlassCard';
+import { Icon, type IconName } from '@/components/ui/Icon';
+import { Badge } from '@/components/ui/Badge';
 
 // ---------------------------------------------------------------------------
 // Types
@@ -61,27 +65,10 @@ interface LowStockItem {
 type DateRange = 'today' | 'week' | 'month';
 
 // ---------------------------------------------------------------------------
-// Constants
-// ---------------------------------------------------------------------------
-const COLORS = {
-  background: '#1a1a2e',
-  card: '#16213e',
-  cardLight: '#1e2a47',
-  accent: '#6c63ff',
-  accentLight: '#8b83ff',
-  text: '#ffffff',
-  textSecondary: '#8888aa',
-  success: '#00c853',
-  warning: '#ffa726',
-  error: '#ef5350',
-  border: '#2d2d44',
-};
-
-const DAY_LABELS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
-
-// ---------------------------------------------------------------------------
 // Helpers
 // ---------------------------------------------------------------------------
+const DAY_LABELS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
+
 function getPercentChange(current: number, previous: number): { value: number; isUp: boolean } {
   if (previous === 0) return { value: current > 0 ? 100 : 0, isUp: current > 0 };
   const change = ((current - previous) / previous) * 100;
@@ -89,7 +76,7 @@ function getPercentChange(current: number, previous: number): { value: number; i
 }
 
 function formatCurrency(amount: number): string {
-  return '$' + amount.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  return '$' + (amount ?? 0).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 }
 
 // ---------------------------------------------------------------------------
@@ -98,23 +85,17 @@ function formatCurrency(amount: number): string {
 export default function DashboardScreen() {
   const api = useApi();
   const router = useRouter();
+  const theme = useTheme();
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [dateRange, setDateRange] = useState<DateRange>('today');
 
   const [stats, setStats] = useState<DashboardStats>({
-    todayRevenue: 0,
-    yesterdayRevenue: 0,
-    orderCount: 0,
-    yesterdayOrderCount: 0,
-    avgOrderValue: 0,
-    yesterdayAvgOrderValue: 0,
-    covers: 0,
-    yesterdayCovers: 0,
-    activeOrders: 0,
-    tablesOccupied: 0,
-    totalTables: 0,
-    staffOnDuty: 0,
+    todayRevenue: 0, yesterdayRevenue: 0,
+    orderCount: 0, yesterdayOrderCount: 0,
+    avgOrderValue: 0, yesterdayAvgOrderValue: 0,
+    covers: 0, yesterdayCovers: 0,
+    activeOrders: 0, tablesOccupied: 0, totalTables: 0, staffOnDuty: 0,
   });
 
   const [topItems, setTopItems] = useState<TopItem[]>([]);
@@ -122,9 +103,6 @@ export default function DashboardScreen() {
   const [dailyRevenue, setDailyRevenue] = useState<DailyRevenue[]>([]);
   const [lowStockItems, setLowStockItems] = useState<LowStockItem[]>([]);
 
-  // --------------------------------------------------
-  // Fetching
-  // --------------------------------------------------
   const fetchAll = useCallback(async () => {
     try {
       const [statsRes, topRes, hourlyRes, weeklyRes, stockRes] = await Promise.all([
@@ -152,13 +130,8 @@ export default function DashboardScreen() {
         });
       }
 
-      if (Array.isArray(topRes.data)) {
-        setTopItems(topRes.data.slice(0, 5));
-      }
-
-      if (Array.isArray(hourlyRes.data)) {
-        setHourlySales(hourlyRes.data);
-      }
+      if (Array.isArray(topRes.data)) setTopItems(topRes.data.slice(0, 5));
+      if (Array.isArray(hourlyRes.data)) setHourlySales(hourlyRes.data);
 
       if (Array.isArray(weeklyRes.data)) {
         setDailyRevenue(
@@ -169,7 +142,6 @@ export default function DashboardScreen() {
           }))
         );
       } else {
-        // Fallback: generate placeholder weekly data
         const days: DailyRevenue[] = [];
         for (let i = 6; i >= 0; i--) {
           const d = new Date();
@@ -183,9 +155,7 @@ export default function DashboardScreen() {
         setDailyRevenue(days);
       }
 
-      if (Array.isArray(stockRes.data)) {
-        setLowStockItems(stockRes.data.slice(0, 10));
-      }
+      if (Array.isArray(stockRes.data)) setLowStockItems(stockRes.data.slice(0, 10));
     } catch {
       // Individual calls have their own catches
     } finally {
@@ -193,9 +163,7 @@ export default function DashboardScreen() {
     }
   }, [api]);
 
-  useEffect(() => {
-    fetchAll();
-  }, []);
+  useEffect(() => { fetchAll(); }, []);
 
   const onRefresh = useCallback(async () => {
     setRefreshing(true);
@@ -203,120 +171,118 @@ export default function DashboardScreen() {
     setRefreshing(false);
   }, [fetchAll]);
 
-  // --------------------------------------------------
-  // Computed
-  // --------------------------------------------------
   const revenueChange = getPercentChange(stats.todayRevenue, stats.yesterdayRevenue);
   const ordersChange = getPercentChange(stats.orderCount, stats.yesterdayOrderCount);
   const avgChange = getPercentChange(stats.avgOrderValue, stats.yesterdayAvgOrderValue);
   const coversChange = getPercentChange(stats.covers, stats.yesterdayCovers);
 
-  // Chart: max values for scaling
   const maxDailyRevenue = Math.max(...dailyRevenue.map((d) => d.revenue), 1);
   const maxHourlyRevenue = Math.max(...hourlySales.map((h) => h.revenue), 1);
 
-  // --------------------------------------------------
-  // Render
-  // --------------------------------------------------
   if (loading) {
     return (
-      <SafeAreaView style={styles.container}>
+      <SafeAreaView style={[styles.container, { backgroundColor: theme.background }]}>
         <View style={styles.loadingContainer}>
-          <ActivityIndicator size="large" color={COLORS.accent} />
-          <Text style={styles.loadingText}>Loading dashboard...</Text>
+          <ActivityIndicator size="large" color={theme.accent} />
+          <Text style={[typography.bodyMedium, { color: theme.textMuted }]}>Loading dashboard...</Text>
         </View>
       </SafeAreaView>
     );
   }
 
   return (
-    <SafeAreaView style={styles.container}>
+    <SafeAreaView style={[styles.container, { backgroundColor: theme.background }]}>
       <OfflineBanner />
-
       <ScrollView
         contentContainerStyle={styles.scrollContent}
         refreshControl={
-          <RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={COLORS.accent} />
+          <RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={theme.accent} />
         }
       >
         {/* Header */}
         <View style={styles.header}>
           <View>
-            <Text style={styles.headerTitle}>Dashboard</Text>
-            <Text style={styles.headerDate}>
-              {new Date().toLocaleDateString('en-US', {
-                weekday: 'long',
-                month: 'long',
-                day: 'numeric',
-              })}
+            <Text style={[typography.displayMedium, { color: theme.text }]}>Dashboard</Text>
+            <Text style={[typography.bodySmall, { color: theme.textSecondary, marginTop: 2 }]}>
+              {new Date().toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' })}
             </Text>
           </View>
           <SyncStatus />
         </View>
 
-        {/* Date Range Selector */}
+        {/* Date Range */}
         <View style={styles.dateRangeBar}>
           {(['today', 'week', 'month'] as DateRange[]).map((range) => (
             <Pressable
               key={range}
-              style={[styles.dateRangeTab, dateRange === range && styles.dateRangeTabActive]}
+              style={[
+                styles.dateRangeTab,
+                { backgroundColor: theme.surface, borderColor: theme.border },
+                dateRange === range && { backgroundColor: theme.accent, borderColor: theme.accent },
+              ]}
               onPress={() => setDateRange(range)}
             >
-              <Text
-                style={[styles.dateRangeText, dateRange === range && styles.dateRangeTextActive]}
-              >
+              <Text style={[
+                typography.labelLarge,
+                { color: theme.textMuted },
+                dateRange === range && { color: '#09090b' },
+              ]}>
                 {range === 'today' ? 'Today' : range === 'week' ? 'This Week' : 'This Month'}
               </Text>
             </Pressable>
           ))}
         </View>
 
-        {/* Revenue Hero Card */}
-        <View style={styles.revenueCard}>
-          <Text style={styles.revenueLabel}>Today's Revenue</Text>
-          <Text style={styles.revenueAmount}>{formatCurrency(stats.todayRevenue)}</Text>
+        {/* Revenue Hero */}
+        <GlassCard intensity="high" style={{ backgroundColor: theme.accent, borderColor: 'transparent' }}>
+          <Text style={[typography.headingSmall, { color: 'rgba(255,255,255,0.7)' }]}>Today's Revenue</Text>
+          <Text style={[typography.displayLarge, { color: '#fff', marginTop: 4 }]}>{formatCurrency(stats.todayRevenue)}</Text>
           <View style={styles.changeRow}>
-            <Text style={[styles.changeText, { color: revenueChange.isUp ? '#a5d6a7' : '#ef9a9a' }]}>
-              {revenueChange.isUp ? '▲' : '▼'} {revenueChange.value}%
+            <Text style={{ fontSize: 14, fontWeight: '700', color: revenueChange.isUp ? '#a5d6a7' : '#ef9a9a' }}>
+              {revenueChange.isUp ? '\u25B2' : '\u25BC'} {revenueChange.value}%
             </Text>
-            <Text style={styles.changeVsText}>vs yesterday</Text>
+            <Text style={{ color: 'rgba(255,255,255,0.5)', fontSize: 12 }}>vs yesterday</Text>
           </View>
-        </View>
+        </GlassCard>
 
         {/* Stats Grid */}
         <View style={styles.statsGrid}>
-          <StatCard
-            label="Orders"
-            value={String(stats.orderCount)}
-            change={ordersChange}
-          />
-          <StatCard
-            label="Avg. Order"
-            value={formatCurrency(stats.avgOrderValue)}
-            change={avgChange}
-          />
-          <StatCard
-            label="Covers"
-            value={String(stats.covers)}
-            change={coversChange}
-          />
-          <StatCard
-            label="Active"
-            value={String(stats.activeOrders)}
-            highlight
-          />
+          {[
+            { label: 'Orders', value: String(stats.orderCount), change: ordersChange },
+            { label: 'Avg. Order', value: formatCurrency(stats.avgOrderValue), change: avgChange },
+            { label: 'Covers', value: String(stats.covers), change: coversChange },
+            { label: 'Active', value: String(stats.activeOrders), highlight: true },
+          ].map((stat) => (
+            <GlassCard
+              key={stat.label}
+              style={[
+                styles.statCard,
+                stat.highlight && { borderColor: theme.accent },
+              ]}
+            >
+              <Text style={[typography.headingMedium, { color: theme.text }]}>{stat.value}</Text>
+              <Text style={[typography.caption, { color: theme.textSecondary, marginTop: 3 }]}>{stat.label}</Text>
+              {stat.change && (
+                <Text style={[typography.caption, { color: stat.change.isUp ? theme.success : theme.error, marginTop: 3 }]}>
+                  {stat.change.isUp ? '\u25B2' : '\u25BC'} {stat.change.value}%
+                </Text>
+              )}
+            </GlassCard>
+          ))}
         </View>
 
-        {/* Revenue Chart (7 days) */}
-        <View style={styles.chartCard}>
-          <Text style={styles.chartTitle}>Revenue - Last 7 Days</Text>
+        {/* Revenue Chart */}
+        <GlassCard>
+          <Text style={[typography.headingSmall, { color: theme.text, marginBottom: spacing.lg }]}>
+            Revenue - Last 7 Days
+          </Text>
           <View style={styles.chartContainer}>
             {dailyRevenue.map((day, idx) => {
               const barHeight = maxDailyRevenue > 0 ? (day.revenue / maxDailyRevenue) * 90 : 0;
               const isToday = idx === dailyRevenue.length - 1;
               return (
                 <View key={day.date} style={styles.chartBarWrapper}>
-                  <Text style={styles.chartBarValue}>
+                  <Text style={[typography.caption, { color: theme.textMuted }]}>
                     {day.revenue > 0 ? `$${Math.round(day.revenue)}` : ''}
                   </Text>
                   <View
@@ -324,135 +290,138 @@ export default function DashboardScreen() {
                       styles.chartBar,
                       {
                         height: Math.max(barHeight, 4),
-                        backgroundColor: isToday ? COLORS.accent : COLORS.border,
+                        backgroundColor: isToday ? theme.accent : theme.surfaceLight,
+                        borderRadius: radius.sm,
                       },
                     ]}
                   />
-                  <Text style={[styles.chartLabel, isToday && { color: COLORS.accent }]}>
+                  <Text style={[typography.caption, { color: isToday ? theme.accent : theme.textMuted }]}>
                     {day.label}
                   </Text>
                 </View>
               );
             })}
           </View>
-        </View>
+        </GlassCard>
 
-        {/* Hourly Sales Chart */}
+        {/* Hourly Sales */}
         {hourlySales.length > 0 && (
-          <View style={styles.chartCard}>
-            <Text style={styles.chartTitle}>Hourly Sales - Today</Text>
+          <GlassCard>
+            <Text style={[typography.headingSmall, { color: theme.text, marginBottom: spacing.lg }]}>
+              Hourly Sales - Today
+            </Text>
             <ScrollView horizontal showsHorizontalScrollIndicator={false}>
               <View style={styles.hourlyContainer}>
                 {hourlySales.map((h) => {
-                  const barHeight =
-                    maxHourlyRevenue > 0 ? (h.revenue / maxHourlyRevenue) * 70 : 0;
+                  const barHeight = maxHourlyRevenue > 0 ? (h.revenue / maxHourlyRevenue) * 70 : 0;
                   return (
                     <View key={h.hour} style={styles.hourlyBarWrapper}>
                       <View
-                        style={[
-                          styles.hourlyBar,
-                          {
-                            height: Math.max(barHeight, 2),
-                            backgroundColor: COLORS.success,
-                          },
-                        ]}
+                        style={{
+                          width: 20,
+                          height: Math.max(barHeight, 2),
+                          borderRadius: radius.sm,
+                          backgroundColor: theme.success,
+                        }}
                       />
-                      <Text style={styles.hourlyLabel}>{h.hour}:00</Text>
+                      <Text style={[typography.caption, { color: theme.textMuted }]}>{h.hour}:00</Text>
                     </View>
                   );
                 })}
               </View>
             </ScrollView>
-          </View>
+          </GlassCard>
         )}
 
         {/* Top Selling Items */}
-        <View style={styles.sectionCard}>
-          <Text style={styles.sectionCardTitle}>Top Selling Items</Text>
+        <GlassCard>
+          <Text style={[typography.headingSmall, { color: theme.text, marginBottom: spacing.md }]}>
+            Top Selling Items
+          </Text>
           {topItems.length === 0 ? (
-            <Text style={styles.emptySection}>No sales data yet</Text>
+            <Text style={[typography.bodyMedium, { color: theme.textMuted, textAlign: 'center', paddingVertical: spacing.lg }]}>
+              No sales data yet
+            </Text>
           ) : (
             topItems.map((item, idx) => (
-              <View key={idx} style={styles.topItemRow}>
-                <View style={styles.topItemRank}>
-                  <Text style={styles.topItemRankText}>{idx + 1}</Text>
+              <View
+                key={idx}
+                style={[styles.topItemRow, { borderBottomColor: theme.border }]}
+              >
+                <View style={[styles.topItemRank, { backgroundColor: theme.accentBg }]}>
+                  <Text style={[typography.labelLarge, { color: theme.accent }]}>{idx + 1}</Text>
                 </View>
-                <View style={styles.topItemInfo}>
-                  <Text style={styles.topItemName}>{item.name}</Text>
-                  <Text style={styles.topItemQty}>{item.quantity} sold</Text>
+                <View style={{ flex: 1 }}>
+                  <Text style={[typography.headingSmall, { color: theme.text }]}>{item.name}</Text>
+                  <Text style={[typography.bodySmall, { color: theme.textSecondary, marginTop: 2 }]}>{item.quantity} sold</Text>
                 </View>
-                <Text style={styles.topItemRevenue}>{formatCurrency(item.revenue)}</Text>
+                <Text style={[typography.headingSmall, { color: theme.success }]}>{formatCurrency(item.revenue)}</Text>
               </View>
             ))
           )}
-        </View>
+        </GlassCard>
 
-        {/* Quick Stats Row */}
+        {/* Quick Stats */}
         <View style={styles.quickStatsRow}>
-          <View style={styles.quickStatCard}>
-            <Text style={styles.quickStatValue}>{stats.staffOnDuty}</Text>
-            <Text style={styles.quickStatLabel}>Staff on Duty</Text>
-          </View>
-          <View style={styles.quickStatCard}>
-            <Text style={styles.quickStatValue}>
+          <GlassCard style={styles.quickStatCard}>
+            <Text style={[typography.displayMedium, { color: theme.text }]}>{stats.staffOnDuty}</Text>
+            <Text style={[typography.bodySmall, { color: theme.textSecondary, marginTop: spacing.xs }]}>Staff on Duty</Text>
+          </GlassCard>
+          <GlassCard style={styles.quickStatCard}>
+            <Text style={[typography.displayMedium, { color: theme.text }]}>
               {stats.tablesOccupied}/{stats.totalTables}
             </Text>
-            <Text style={styles.quickStatLabel}>Tables</Text>
-          </View>
+            <Text style={[typography.bodySmall, { color: theme.textSecondary, marginTop: spacing.xs }]}>Tables</Text>
+          </GlassCard>
         </View>
 
         {/* Low Stock Alerts */}
         {lowStockItems.length > 0 && (
-          <View style={[styles.sectionCard, { borderColor: COLORS.warning, borderWidth: 1 }]}>
+          <GlassCard style={{ borderColor: theme.warning }}>
             <View style={styles.alertHeader}>
-              <Text style={[styles.sectionCardTitle, { color: COLORS.warning }]}>
-                Low Stock Alerts
-              </Text>
-              <View style={styles.alertBadge}>
-                <Text style={styles.alertBadgeText}>{lowStockItems.length}</Text>
-              </View>
+              <Text style={[typography.headingSmall, { color: theme.warning }]}>Low Stock Alerts</Text>
+              <Badge label={String(lowStockItems.length)} color="warning" size="sm" />
             </View>
             {lowStockItems.map((item) => (
-              <View key={item.id} style={styles.stockRow}>
+              <View key={item.id} style={[styles.stockRow, { borderBottomColor: theme.border }]}>
                 <View>
-                  <Text style={styles.stockName}>{item.name}</Text>
-                  <Text style={styles.stockThreshold}>
+                  <Text style={[typography.headingSmall, { color: theme.text }]}>{item.name}</Text>
+                  <Text style={[typography.bodySmall, { color: theme.textSecondary, marginTop: 2 }]}>
                     Threshold: {item.threshold} {item.unit}
                   </Text>
                 </View>
-                <View style={styles.stockQtyBadge}>
-                  <Text style={styles.stockQtyText}>
-                    {item.current_quantity} {item.unit}
-                  </Text>
-                </View>
+                <Badge label={`${item.current_quantity} ${item.unit}`} color="error" />
               </View>
             ))}
-          </View>
+          </GlassCard>
         )}
 
         {/* Quick Actions */}
-        <Text style={styles.sectionTitle}>Quick Actions</Text>
+        <Text style={[typography.headingLarge, { color: theme.text, marginBottom: spacing.md }]}>
+          Quick Actions
+        </Text>
         <View style={styles.actionsGrid}>
-          {[
-            { label: 'New Order', icon: '+', color: COLORS.accent, route: '/(staff)/pos' },
-            { label: 'Kitchen', icon: 'K', color: COLORS.warning, route: '/(staff)/kitchen' },
-            { label: 'Tables', icon: 'T', color: COLORS.success, route: '/(staff)/tables' },
-            { label: 'Orders', icon: 'O', color: '#42a5f5', route: '/(staff)/orders' },
-          ].map((action) => (
+          {([
+            { label: 'New Order', icon: 'Plus' as IconName, color: theme.accent, route: '/(staff)/pos' },
+            { label: 'Kitchen', icon: 'ChefHat' as IconName, color: theme.warning, route: '/(staff)/kitchen' },
+            { label: 'Tables', icon: 'LayoutGrid' as IconName, color: theme.success, route: '/(staff)/tables' },
+            { label: 'Orders', icon: 'ClipboardList' as IconName, color: theme.info, route: '/(staff)/orders' },
+          ]).map((action) => (
             <Pressable
               key={action.label}
-              style={({ pressed }) => [
-                styles.actionCard,
-                pressed && styles.actionCardPressed,
-              ]}
+              style={({ pressed }) => [{ opacity: pressed ? 0.8 : 1, width: '48%' }]}
               onPress={() => router.push(action.route as any)}
             >
-              <View style={[styles.actionIcon, { backgroundColor: action.color + '22' }]}>
-                <Text style={[styles.actionIconText, { color: action.color }]}>
-                  {action.icon}
-                </Text>
-              </View>
-              <Text style={styles.actionLabel}>{action.label}</Text>
+              <GlassCard style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.md }}>
+                <View style={{
+                  width: 40, height: 40, borderRadius: radius.md,
+                  backgroundColor: action.color + '22',
+                  justifyContent: 'center', alignItems: 'center',
+                }}>
+                  <Icon name={action.icon} size={20} color={action.color} />
+                </View>
+                <Text style={[typography.headingSmall, { color: theme.text }]}>{action.label}</Text>
+              </GlassCard>
             </Pressable>
           ))}
         </View>
@@ -462,405 +431,28 @@ export default function DashboardScreen() {
 }
 
 // ---------------------------------------------------------------------------
-// StatCard sub-component
-// ---------------------------------------------------------------------------
-function StatCard({
-  label,
-  value,
-  change,
-  highlight,
-}: {
-  label: string;
-  value: string;
-  change?: { value: number; isUp: boolean };
-  highlight?: boolean;
-}) {
-  return (
-    <View style={[statStyles.card, highlight && { borderColor: COLORS.accent }]}>
-      <Text style={statStyles.value}>{value}</Text>
-      <Text style={statStyles.label}>{label}</Text>
-      {change && (
-        <Text
-          style={[
-            statStyles.change,
-            { color: change.isUp ? COLORS.success : COLORS.error },
-          ]}
-        >
-          {change.isUp ? '▲' : '▼'} {change.value}%
-        </Text>
-      )}
-    </View>
-  );
-}
-
-const statStyles = StyleSheet.create({
-  card: {
-    flex: 1,
-    backgroundColor: COLORS.card,
-    borderRadius: 12,
-    padding: 12,
-    alignItems: 'center',
-    borderWidth: 1,
-    borderColor: COLORS.border,
-  },
-  value: {
-    color: COLORS.text,
-    fontSize: 18,
-    fontWeight: 'bold',
-  },
-  label: {
-    color: COLORS.textSecondary,
-    fontSize: 10,
-    marginTop: 3,
-  },
-  change: {
-    fontSize: 10,
-    fontWeight: '600',
-    marginTop: 3,
-  },
-});
-
-// ---------------------------------------------------------------------------
 // Styles
 // ---------------------------------------------------------------------------
 const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    backgroundColor: COLORS.background,
-  },
-  loadingContainer: {
-    flex: 1,
-    justifyContent: 'center',
-    alignItems: 'center',
-    gap: 12,
-  },
-  loadingText: {
-    color: COLORS.textSecondary,
-    fontSize: 14,
-  },
-  scrollContent: {
-    padding: 16,
-    paddingBottom: 40,
-  },
-  // Header
-  header: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'flex-start',
-    marginBottom: 14,
-  },
-  headerTitle: {
-    color: COLORS.text,
-    fontSize: 24,
-    fontWeight: 'bold',
-  },
-  headerDate: {
-    color: COLORS.textSecondary,
-    fontSize: 13,
-    marginTop: 2,
-  },
-  // Date range
-  dateRangeBar: {
-    flexDirection: 'row',
-    gap: 8,
-    marginBottom: 14,
-  },
-  dateRangeTab: {
-    flex: 1,
-    paddingVertical: 8,
-    borderRadius: 8,
-    backgroundColor: COLORS.card,
-    alignItems: 'center',
-    borderWidth: 1,
-    borderColor: COLORS.border,
-  },
-  dateRangeTabActive: {
-    backgroundColor: COLORS.accent,
-    borderColor: COLORS.accent,
-  },
-  dateRangeText: {
-    color: COLORS.textSecondary,
-    fontSize: 12,
-    fontWeight: '600',
-  },
-  dateRangeTextActive: {
-    color: COLORS.text,
-  },
-  // Revenue card
-  revenueCard: {
-    backgroundColor: COLORS.accent,
-    borderRadius: 16,
-    padding: 24,
-    marginBottom: 14,
-  },
-  revenueLabel: {
-    color: 'rgba(255,255,255,0.7)',
-    fontSize: 14,
-    fontWeight: '600',
-  },
-  revenueAmount: {
-    color: COLORS.text,
-    fontSize: 36,
-    fontWeight: 'bold',
-    marginTop: 4,
-  },
-  changeRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 8,
-    marginTop: 8,
-  },
-  changeText: {
-    fontSize: 14,
-    fontWeight: '700',
-  },
-  changeVsText: {
-    color: 'rgba(255,255,255,0.5)',
-    fontSize: 12,
-  },
-  // Stats grid
-  statsGrid: {
-    flexDirection: 'row',
-    gap: 8,
-    marginBottom: 14,
-  },
-  // Chart card
-  chartCard: {
-    backgroundColor: COLORS.card,
-    borderRadius: 12,
-    padding: 16,
-    marginBottom: 14,
-    borderWidth: 1,
-    borderColor: COLORS.border,
-  },
-  chartTitle: {
-    color: COLORS.text,
-    fontSize: 15,
-    fontWeight: '700',
-    marginBottom: 14,
-  },
-  chartContainer: {
-    flexDirection: 'row',
-    justifyContent: 'space-around',
-    alignItems: 'flex-end',
-    height: 120,
-  },
-  chartBarWrapper: {
-    alignItems: 'center',
-    gap: 4,
-    flex: 1,
-  },
-  chartBarValue: {
-    color: COLORS.textSecondary,
-    fontSize: 8,
-  },
-  chartBar: {
-    width: 24,
-    borderRadius: 4,
-    minHeight: 4,
-  },
-  chartLabel: {
-    color: COLORS.textSecondary,
-    fontSize: 11,
-  },
-  // Hourly chart
-  hourlyContainer: {
-    flexDirection: 'row',
-    alignItems: 'flex-end',
-    height: 90,
-    gap: 6,
-    paddingRight: 16,
-  },
-  hourlyBarWrapper: {
-    alignItems: 'center',
-    gap: 4,
-    width: 32,
-  },
-  hourlyBar: {
-    width: 20,
-    borderRadius: 4,
-    minHeight: 2,
-  },
-  hourlyLabel: {
-    color: COLORS.textSecondary,
-    fontSize: 8,
-  },
-  // Section card
-  sectionCard: {
-    backgroundColor: COLORS.card,
-    borderRadius: 12,
-    padding: 16,
-    marginBottom: 14,
-    borderWidth: 1,
-    borderColor: COLORS.border,
-  },
-  sectionCardTitle: {
-    color: COLORS.text,
-    fontSize: 15,
-    fontWeight: '700',
-    marginBottom: 12,
-  },
-  emptySection: {
-    color: COLORS.textSecondary,
-    fontSize: 13,
-    textAlign: 'center',
-    paddingVertical: 16,
-  },
-  // Top items
-  topItemRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    paddingVertical: 8,
-    borderBottomWidth: 1,
-    borderBottomColor: COLORS.border,
-    gap: 12,
-  },
-  topItemRank: {
-    width: 26,
-    height: 26,
-    borderRadius: 13,
-    backgroundColor: COLORS.accent + '22',
-    justifyContent: 'center',
-    alignItems: 'center',
-  },
-  topItemRankText: {
-    color: COLORS.accent,
-    fontSize: 13,
-    fontWeight: 'bold',
-  },
-  topItemInfo: {
-    flex: 1,
-  },
-  topItemName: {
-    color: COLORS.text,
-    fontSize: 14,
-    fontWeight: '600',
-  },
-  topItemQty: {
-    color: COLORS.textSecondary,
-    fontSize: 11,
-    marginTop: 2,
-  },
-  topItemRevenue: {
-    color: COLORS.success,
-    fontSize: 14,
-    fontWeight: '700',
-  },
-  // Quick stats
-  quickStatsRow: {
-    flexDirection: 'row',
-    gap: 10,
-    marginBottom: 14,
-  },
-  quickStatCard: {
-    flex: 1,
-    backgroundColor: COLORS.card,
-    borderRadius: 12,
-    padding: 16,
-    alignItems: 'center',
-    borderWidth: 1,
-    borderColor: COLORS.border,
-  },
-  quickStatValue: {
-    color: COLORS.text,
-    fontSize: 22,
-    fontWeight: 'bold',
-  },
-  quickStatLabel: {
-    color: COLORS.textSecondary,
-    fontSize: 12,
-    marginTop: 4,
-  },
-  // Low stock alerts
-  alertHeader: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    marginBottom: 12,
-  },
-  alertBadge: {
-    backgroundColor: COLORS.warning,
-    borderRadius: 10,
-    minWidth: 22,
-    height: 22,
-    justifyContent: 'center',
-    alignItems: 'center',
-    paddingHorizontal: 6,
-  },
-  alertBadgeText: {
-    color: COLORS.text,
-    fontSize: 12,
-    fontWeight: 'bold',
-  },
-  stockRow: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    paddingVertical: 8,
-    borderBottomWidth: 1,
-    borderBottomColor: COLORS.border,
-  },
-  stockName: {
-    color: COLORS.text,
-    fontSize: 13,
-    fontWeight: '600',
-  },
-  stockThreshold: {
-    color: COLORS.textSecondary,
-    fontSize: 11,
-    marginTop: 2,
-  },
-  stockQtyBadge: {
-    backgroundColor: COLORS.error + '22',
-    paddingHorizontal: 10,
-    paddingVertical: 4,
-    borderRadius: 8,
-  },
-  stockQtyText: {
-    color: COLORS.error,
-    fontSize: 12,
-    fontWeight: '700',
-  },
-  // Quick actions
-  sectionTitle: {
-    color: COLORS.text,
-    fontSize: 18,
-    fontWeight: 'bold',
-    marginBottom: 12,
-  },
-  actionsGrid: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    gap: 10,
-  },
-  actionCard: {
-    width: '48%',
-    backgroundColor: COLORS.card,
-    borderRadius: 12,
-    padding: 16,
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 12,
-    borderWidth: 1,
-    borderColor: COLORS.border,
-  },
-  actionCardPressed: {
-    opacity: 0.8,
-  },
-  actionIcon: {
-    width: 40,
-    height: 40,
-    borderRadius: 10,
-    justifyContent: 'center',
-    alignItems: 'center',
-  },
-  actionIconText: {
-    fontSize: 18,
-    fontWeight: 'bold',
-  },
-  actionLabel: {
-    color: COLORS.text,
-    fontSize: 14,
-    fontWeight: '600',
-  },
+  container: { flex: 1 },
+  loadingContainer: { flex: 1, justifyContent: 'center', alignItems: 'center', gap: 12 },
+  scrollContent: { padding: 16, paddingBottom: 80, gap: 14 },
+  header: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-start' },
+  dateRangeBar: { flexDirection: 'row', gap: 8 },
+  dateRangeTab: { flex: 1, paddingVertical: 8, borderRadius: 8, alignItems: 'center', borderWidth: 1 },
+  changeRow: { flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 8 },
+  statsGrid: { flexDirection: 'row', gap: 8 },
+  statCard: { flex: 1, alignItems: 'center' },
+  chartContainer: { flexDirection: 'row', justifyContent: 'space-around', alignItems: 'flex-end', height: 120 },
+  chartBarWrapper: { alignItems: 'center', gap: 4, flex: 1 },
+  chartBar: { width: 24, minHeight: 4 },
+  hourlyContainer: { flexDirection: 'row', alignItems: 'flex-end', height: 90, gap: 6, paddingRight: 16 },
+  hourlyBarWrapper: { alignItems: 'center', gap: 4, width: 32 },
+  topItemRow: { flexDirection: 'row', alignItems: 'center', paddingVertical: 8, borderBottomWidth: 1, gap: 12 },
+  topItemRank: { width: 26, height: 26, borderRadius: 13, justifyContent: 'center', alignItems: 'center' },
+  quickStatsRow: { flexDirection: 'row', gap: 10 },
+  quickStatCard: { flex: 1, alignItems: 'center' },
+  alertHeader: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 12 },
+  stockRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingVertical: 8, borderBottomWidth: 1 },
+  actionsGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: 10 },
 });
