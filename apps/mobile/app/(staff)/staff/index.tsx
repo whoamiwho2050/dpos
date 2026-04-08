@@ -19,6 +19,7 @@ import { useRouter } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import { useApi } from '@/hooks/useApi';
 
+import { useTheme, typography, spacing, radius } from '@/lib/theme';
 // ---------------------------------------------------------------------------
 // Types
 // ---------------------------------------------------------------------------
@@ -46,19 +47,6 @@ interface Permission {
 // ---------------------------------------------------------------------------
 // Constants
 // ---------------------------------------------------------------------------
-const COLORS = {
-  background: '#1a1a2e',
-  card: '#16213e',
-  cardLight: '#1e2a47',
-  accent: '#6c63ff',
-  accentLight: '#8b83ff',
-  text: '#ffffff',
-  textSecondary: '#8888aa',
-  success: '#00c853',
-  warning: '#ffa726',
-  error: '#ef5350',
-  border: '#2d2d44',
-};
 
 const ROLES = ['admin', 'manager', 'cashier', 'kitchen'];
 
@@ -90,6 +78,8 @@ const DEFAULT_PERMISSIONS = [
 // Component
 // ---------------------------------------------------------------------------
 export default function StaffManagementScreen() {
+  const theme = useTheme();
+  const styles = createStyles(theme);
   const api = useApi();
   const router = useRouter();
 
@@ -386,7 +376,7 @@ export default function StaffManagementScreen() {
   // Render helpers
   // --------------------------------------------------
   const getRoleBadge = (role: string) => {
-    const color = ROLE_COLORS[role] || COLORS.textSecondary;
+    const color = ROLE_COLORS[role] || theme.textSecondary;
     return (
       <View style={[styles.badge, { backgroundColor: color + '22' }]}>
         <Text style={[styles.badgeText, { color }]}>
@@ -404,7 +394,7 @@ export default function StaffManagementScreen() {
         onPress={() => router.push(`/(staff)/staff/${item.id}`)}
       >
         <View style={styles.staffHeader}>
-          <View style={[styles.avatar, { backgroundColor: ROLE_COLORS[item.role] || COLORS.accent }]}>
+          <View style={[styles.avatar, { backgroundColor: ROLE_COLORS[item.role] || theme.accent }]}>
             <Text style={styles.avatarText}>
               {item.username.charAt(0).toUpperCase()}
             </Text>
@@ -422,7 +412,7 @@ export default function StaffManagementScreen() {
 
         <View style={styles.staffMeta}>
           <View style={styles.metaItem}>
-            <View style={[styles.statusDot, { backgroundColor: isActive ? COLORS.success : COLORS.error }]} />
+            <View style={[styles.statusDot, { backgroundColor: isActive ? theme.success : theme.error }]} />
             <Text style={styles.metaText}>{isActive ? 'Active' : 'Inactive'}</Text>
           </View>
           <Text style={styles.metaText}>
@@ -431,40 +421,40 @@ export default function StaffManagementScreen() {
               : 'Never logged in'}
           </Text>
           {item.pin_enabled && (
-            <View style={[styles.pinBadge, { backgroundColor: COLORS.success + '22' }]}>
-              <Ionicons name="keypad" size={10} color={COLORS.success} />
-              <Text style={[styles.pinBadgeText, { color: COLORS.success }]}>PIN</Text>
+            <View style={[styles.pinBadge, { backgroundColor: theme.success + '22' }]}>
+              <Ionicons name="keypad" size={10} color={theme.success} />
+              <Text style={[styles.pinBadgeText, { color: theme.success }]}>PIN</Text>
             </View>
           )}
         </View>
 
         <View style={styles.staffActions}>
           <Pressable style={styles.actionBtn} onPress={() => openEditForm(item)}>
-            <Ionicons name="pencil" size={16} color={COLORS.accent} />
-            <Text style={[styles.actionText, { color: COLORS.accent }]}>Edit</Text>
+            <Ionicons name="pencil" size={16} color={theme.accent} />
+            <Text style={[styles.actionText, { color: theme.accent }]}>Edit</Text>
           </Pressable>
           <Pressable
             style={styles.actionBtn}
             onPress={() => (item.pin_enabled ? handleResetPin(item) : openPinModal(item))}
           >
-            <Ionicons name="keypad" size={16} color={COLORS.warning} />
-            <Text style={[styles.actionText, { color: COLORS.warning }]}>
+            <Ionicons name="keypad" size={16} color={theme.warning} />
+            <Text style={[styles.actionText, { color: theme.warning }]}>
               {item.pin_enabled ? 'Reset PIN' : 'Set PIN'}
             </Text>
           </Pressable>
           <Pressable style={styles.actionBtn} onPress={() => openPermissions(item)}>
-            <Ionicons name="shield-checkmark" size={16} color={COLORS.textSecondary} />
-            <Text style={[styles.actionText, { color: COLORS.textSecondary }]}>Perms</Text>
+            <Ionicons name="shield-checkmark" size={16} color={theme.textSecondary} />
+            <Text style={[styles.actionText, { color: theme.textSecondary }]}>Perms</Text>
           </Pressable>
           <Pressable style={styles.actionBtn} onPress={() => toggleActive(item)}>
             <Ionicons
               name={isActive ? 'close-circle' : 'checkmark-circle'}
               size={16}
-              color={isActive ? COLORS.error : COLORS.success}
+              color={isActive ? theme.error : theme.success}
             />
           </Pressable>
           <Pressable style={styles.actionBtn} onPress={() => handleDelete(item)}>
-            <Ionicons name="trash" size={16} color={COLORS.error} />
+            <Ionicons name="trash" size={16} color={theme.error} />
           </Pressable>
         </View>
       </Pressable>
@@ -477,7 +467,7 @@ export default function StaffManagementScreen() {
   if (loading) {
     return (
       <View style={styles.centered}>
-        <ActivityIndicator size="large" color={COLORS.accent} />
+        <ActivityIndicator size="large" color={theme.accent} />
         <Text style={styles.loadingText}>Loading staff...</Text>
       </View>
     );
@@ -486,7 +476,7 @@ export default function StaffManagementScreen() {
   if (error) {
     return (
       <View style={styles.centered}>
-        <Ionicons name="alert-circle" size={48} color={COLORS.error} />
+        <Ionicons name="alert-circle" size={48} color={theme.error} />
         <Text style={styles.errorText}>{error}</Text>
         <Pressable style={styles.retryBtn} onPress={fetchStaff}>
           <Text style={styles.retryText}>Retry</Text>
@@ -505,16 +495,16 @@ export default function StaffManagementScreen() {
             style={styles.headerBtn}
             onPress={() => router.push('/(staff)/staff/roles')}
           >
-            <Ionicons name="shield" size={20} color={COLORS.accent} />
+            <Ionicons name="shield" size={20} color={theme.accent} />
           </Pressable>
           <Pressable
             style={styles.headerBtn}
             onPress={() => router.push('/(staff)/staff/scheduling')}
           >
-            <Ionicons name="calendar" size={20} color={COLORS.accent} />
+            <Ionicons name="calendar" size={20} color={theme.accent} />
           </Pressable>
           <Pressable style={[styles.addBtn]} onPress={openAddForm}>
-            <Ionicons name="add" size={20} color="#fff" />
+            <Ionicons name="add" size={20} color={theme.text} />
             <Text style={styles.addBtnText}>Add Staff</Text>
           </Pressable>
         </View>
@@ -523,17 +513,17 @@ export default function StaffManagementScreen() {
       {/* Search */}
       <View style={styles.searchRow}>
         <View style={styles.searchBox}>
-          <Ionicons name="search" size={18} color={COLORS.textSecondary} />
+          <Ionicons name="search" size={18} color={theme.textSecondary} />
           <TextInput
             style={styles.searchInput}
             placeholder="Search staff..."
-            placeholderTextColor={COLORS.textSecondary}
+            placeholderTextColor={theme.textSecondary}
             value={searchQuery}
             onChangeText={setSearchQuery}
           />
           {searchQuery ? (
             <Pressable onPress={() => setSearchQuery('')}>
-              <Ionicons name="close-circle" size={18} color={COLORS.textSecondary} />
+              <Ionicons name="close-circle" size={18} color={theme.textSecondary} />
             </Pressable>
           ) : null}
         </View>
@@ -572,11 +562,11 @@ export default function StaffManagementScreen() {
         renderItem={renderStaffItem}
         contentContainerStyle={styles.listContent}
         refreshControl={
-          <RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={COLORS.accent} />
+          <RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={theme.accent} />
         }
         ListEmptyComponent={
           <View style={styles.emptyState}>
-            <Ionicons name="people" size={48} color={COLORS.textSecondary} />
+            <Ionicons name="people" size={48} color={theme.textSecondary} />
             <Text style={styles.emptyText}>
               {searchQuery || roleFilter
                 ? 'No staff matching your filters'
@@ -598,7 +588,7 @@ export default function StaffManagementScreen() {
                 {editingStaff ? 'Edit Staff' : 'Add Staff Member'}
               </Text>
               <Pressable onPress={() => setShowFormModal(false)}>
-                <Ionicons name="close" size={24} color={COLORS.text} />
+                <Ionicons name="close" size={24} color={theme.text} />
               </Pressable>
             </View>
 
@@ -608,7 +598,7 @@ export default function StaffManagementScreen() {
                 style={styles.input}
                 value={formData.username}
                 onChangeText={(v) => setFormData({ ...formData, username: v })}
-                placeholderTextColor={COLORS.textSecondary}
+                placeholderTextColor={theme.textSecondary}
                 placeholder="Enter username"
                 editable={!editingStaff}
                 autoCapitalize="none"
@@ -619,7 +609,7 @@ export default function StaffManagementScreen() {
                 style={styles.input}
                 value={formData.position}
                 onChangeText={(v) => setFormData({ ...formData, position: v })}
-                placeholderTextColor={COLORS.textSecondary}
+                placeholderTextColor={theme.textSecondary}
                 placeholder="e.g. Head Chef"
               />
 
@@ -628,7 +618,7 @@ export default function StaffManagementScreen() {
                 style={styles.input}
                 value={formData.email}
                 onChangeText={(v) => setFormData({ ...formData, email: v })}
-                placeholderTextColor={COLORS.textSecondary}
+                placeholderTextColor={theme.textSecondary}
                 placeholder="email@example.com"
                 keyboardType="email-address"
                 autoCapitalize="none"
@@ -641,7 +631,7 @@ export default function StaffManagementScreen() {
                     style={styles.input}
                     value={formData.password}
                     onChangeText={(v) => setFormData({ ...formData, password: v })}
-                    placeholderTextColor={COLORS.textSecondary}
+                    placeholderTextColor={theme.textSecondary}
                     placeholder="Enter password"
                     secureTextEntry
                   />
@@ -651,7 +641,7 @@ export default function StaffManagementScreen() {
                     style={styles.input}
                     value={formData.pin}
                     onChangeText={(v) => setFormData({ ...formData, pin: v.replace(/\D/g, '').slice(0, 4) })}
-                    placeholderTextColor={COLORS.textSecondary}
+                    placeholderTextColor={theme.textSecondary}
                     placeholder="0000"
                     keyboardType="numeric"
                     maxLength={4}
@@ -667,8 +657,8 @@ export default function StaffManagementScreen() {
                     style={[
                       styles.roleOption,
                       formData.role === r && {
-                        backgroundColor: (ROLE_COLORS[r] || COLORS.accent) + '33',
-                        borderColor: ROLE_COLORS[r] || COLORS.accent,
+                        backgroundColor: (ROLE_COLORS[r] || theme.accent) + '33',
+                        borderColor: ROLE_COLORS[r] || theme.accent,
                       },
                     ]}
                     onPress={() => setFormData({ ...formData, role: r })}
@@ -676,7 +666,7 @@ export default function StaffManagementScreen() {
                     <Text
                       style={[
                         styles.roleOptionText,
-                        formData.role === r && { color: ROLE_COLORS[r] || COLORS.accent },
+                        formData.role === r && { color: ROLE_COLORS[r] || theme.accent },
                       ]}
                     >
                       {r.charAt(0).toUpperCase() + r.slice(1)}
@@ -691,8 +681,8 @@ export default function StaffManagementScreen() {
                   <Switch
                     value={formData.is_active}
                     onValueChange={(v) => setFormData({ ...formData, is_active: v })}
-                    trackColor={{ false: COLORS.border, true: COLORS.success + '66' }}
-                    thumbColor={formData.is_active ? COLORS.success : COLORS.textSecondary}
+                    trackColor={{ false: theme.border, true: theme.success + '66' }}
+                    thumbColor={formData.is_active ? theme.success : theme.textSecondary}
                   />
                 </View>
               )}
@@ -711,7 +701,7 @@ export default function StaffManagementScreen() {
                 disabled={saving}
               >
                 {saving ? (
-                  <ActivityIndicator size="small" color="#fff" />
+                  <ActivityIndicator size="small" color={theme.text} />
                 ) : (
                   <Text style={styles.saveBtnText}>
                     {editingStaff ? 'Update' : 'Create'}
@@ -735,7 +725,7 @@ export default function StaffManagementScreen() {
                 Set PIN - {pinStaff?.username}
               </Text>
               <Pressable onPress={() => setShowPinModal(false)}>
-                <Ionicons name="close" size={24} color={COLORS.text} />
+                <Ionicons name="close" size={24} color={theme.text} />
               </Pressable>
             </View>
             <View style={styles.modalBody}>
@@ -764,7 +754,7 @@ export default function StaffManagementScreen() {
                 secureTextEntry
                 autoFocus
                 placeholder="----"
-                placeholderTextColor={COLORS.textSecondary}
+                placeholderTextColor={theme.textSecondary}
               />
             </View>
             <View style={styles.modalFooter}>
@@ -780,7 +770,7 @@ export default function StaffManagementScreen() {
                 disabled={pinSaving || pinValue.length !== 4}
               >
                 {pinSaving ? (
-                  <ActivityIndicator size="small" color="#fff" />
+                  <ActivityIndicator size="small" color={theme.text} />
                 ) : (
                   <Text style={styles.saveBtnText}>Set PIN</Text>
                 )}
@@ -799,7 +789,7 @@ export default function StaffManagementScreen() {
                 Permissions - {permissionsStaff?.username}
               </Text>
               <Pressable onPress={() => setShowPermissionsModal(false)}>
-                <Ionicons name="close" size={24} color={COLORS.text} />
+                <Ionicons name="close" size={24} color={theme.text} />
               </Pressable>
             </View>
             <ScrollView style={styles.modalBody}>
@@ -812,8 +802,8 @@ export default function StaffManagementScreen() {
                   <Switch
                     value={perm.enabled}
                     onValueChange={() => togglePermission(perm.id)}
-                    trackColor={{ false: COLORS.border, true: COLORS.success + '66' }}
-                    thumbColor={perm.enabled ? COLORS.success : COLORS.textSecondary}
+                    trackColor={{ false: theme.border, true: theme.success + '66' }}
+                    thumbColor={perm.enabled ? theme.success : theme.textSecondary}
                   />
                 </View>
               ))}
@@ -831,7 +821,7 @@ export default function StaffManagementScreen() {
                 disabled={permissionsSaving}
               >
                 {permissionsSaving ? (
-                  <ActivityIndicator size="small" color="#fff" />
+                  <ActivityIndicator size="small" color={theme.text} />
                 ) : (
                   <Text style={styles.saveBtnText}>Save Permissions</Text>
                 )}
@@ -847,83 +837,83 @@ export default function StaffManagementScreen() {
 // ---------------------------------------------------------------------------
 // Styles
 // ---------------------------------------------------------------------------
-const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: COLORS.background },
-  centered: { flex: 1, backgroundColor: COLORS.background, justifyContent: 'center', alignItems: 'center', padding: 20 },
-  loadingText: { color: COLORS.textSecondary, marginTop: 12, fontSize: 14 },
-  errorText: { color: COLORS.error, marginTop: 12, fontSize: 14, textAlign: 'center' },
-  retryBtn: { marginTop: 16, paddingHorizontal: 24, paddingVertical: 10, backgroundColor: COLORS.accent, borderRadius: 8 },
-  retryText: { color: '#fff', fontWeight: '600' },
+const createStyles = (theme: any) => StyleSheet.create({
+  container: { flex: 1, backgroundColor: theme.background },
+  centered: { flex: 1, backgroundColor: theme.background, justifyContent: 'center', alignItems: 'center', padding: 20 },
+  loadingText: { color: theme.textSecondary, marginTop: 12, fontSize: 14 },
+  errorText: { color: theme.error, marginTop: 12, fontSize: 14, textAlign: 'center' },
+  retryBtn: { marginTop: 16, paddingHorizontal: 24, paddingVertical: 10, backgroundColor: theme.accent, borderRadius: 8 },
+  retryText: { color: theme.text, fontWeight: '600' },
 
   header: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingHorizontal: 16, paddingTop: 16, paddingBottom: 8 },
-  headerTitle: { fontSize: 22, fontWeight: '700', color: COLORS.text },
+  headerTitle: { fontSize: 22, fontWeight: '700', color: theme.text },
   headerButtons: { flexDirection: 'row', alignItems: 'center', gap: 8 },
-  headerBtn: { padding: 8, backgroundColor: COLORS.card, borderRadius: 8, borderWidth: 1, borderColor: COLORS.border },
-  addBtn: { flexDirection: 'row', alignItems: 'center', gap: 4, paddingHorizontal: 14, paddingVertical: 8, backgroundColor: COLORS.accent, borderRadius: 8 },
-  addBtnText: { color: '#fff', fontWeight: '600', fontSize: 14 },
+  headerBtn: { padding: 8, backgroundColor: theme.surface, borderRadius: 8, borderWidth: 1, borderColor: theme.border },
+  addBtn: { flexDirection: 'row', alignItems: 'center', gap: 4, paddingHorizontal: 14, paddingVertical: 8, backgroundColor: theme.accent, borderRadius: 8 },
+  addBtnText: { color: theme.text, fontWeight: '600', fontSize: 14 },
 
   searchRow: { paddingHorizontal: 16, paddingBottom: 8 },
-  searchBox: { flexDirection: 'row', alignItems: 'center', backgroundColor: COLORS.card, borderRadius: 10, paddingHorizontal: 12, height: 42, borderWidth: 1, borderColor: COLORS.border },
-  searchInput: { flex: 1, color: COLORS.text, fontSize: 14, marginLeft: 8 },
+  searchBox: { flexDirection: 'row', alignItems: 'center', backgroundColor: theme.surface, borderRadius: 10, paddingHorizontal: 12, height: 42, borderWidth: 1, borderColor: theme.border },
+  searchInput: { flex: 1, color: theme.text, fontSize: 14, marginLeft: 8 },
 
   filterRow: { paddingHorizontal: 16, paddingBottom: 8, maxHeight: 44 },
-  filterChip: { paddingHorizontal: 14, paddingVertical: 6, borderRadius: 16, backgroundColor: COLORS.card, borderWidth: 1, borderColor: COLORS.border, marginRight: 8 },
-  filterChipActive: { backgroundColor: COLORS.accent + '33', borderColor: COLORS.accent },
-  filterChipText: { color: COLORS.textSecondary, fontSize: 13, fontWeight: '500' },
-  filterChipTextActive: { color: COLORS.accent },
+  filterChip: { paddingHorizontal: 14, paddingVertical: 6, borderRadius: 16, backgroundColor: theme.surface, borderWidth: 1, borderColor: theme.border, marginRight: 8 },
+  filterChipActive: { backgroundColor: theme.accent + '33', borderColor: theme.accent },
+  filterChipText: { color: theme.textSecondary, fontSize: 13, fontWeight: '500' },
+  filterChipTextActive: { color: theme.accent },
 
   listContent: { paddingHorizontal: 16, paddingBottom: 100 },
 
-  staffCard: { backgroundColor: COLORS.card, borderRadius: 12, padding: 14, marginBottom: 10, borderWidth: 1, borderColor: COLORS.border },
+  staffCard: { backgroundColor: theme.surface, borderRadius: 12, padding: 14, marginBottom: 10, borderWidth: 1, borderColor: theme.border },
   staffHeader: { flexDirection: 'row', alignItems: 'center', marginBottom: 10 },
   avatar: { width: 42, height: 42, borderRadius: 21, justifyContent: 'center', alignItems: 'center' },
-  avatarText: { color: '#fff', fontSize: 18, fontWeight: '700' },
+  avatarText: { color: theme.text, fontSize: 18, fontWeight: '700' },
   staffInfo: { flex: 1, marginLeft: 12 },
-  staffName: { color: COLORS.text, fontSize: 16, fontWeight: '600' },
-  staffPosition: { color: COLORS.textSecondary, fontSize: 13, marginTop: 2 },
+  staffName: { color: theme.text, fontSize: 16, fontWeight: '600' },
+  staffPosition: { color: theme.textSecondary, fontSize: 13, marginTop: 2 },
   badge: { paddingHorizontal: 10, paddingVertical: 4, borderRadius: 12 },
   badgeText: { fontSize: 12, fontWeight: '600' },
 
   staffMeta: { flexDirection: 'row', alignItems: 'center', gap: 12, marginBottom: 10, flexWrap: 'wrap' },
   metaItem: { flexDirection: 'row', alignItems: 'center', gap: 4 },
   statusDot: { width: 8, height: 8, borderRadius: 4 },
-  metaText: { color: COLORS.textSecondary, fontSize: 12 },
+  metaText: { color: theme.textSecondary, fontSize: 12 },
   pinBadge: { flexDirection: 'row', alignItems: 'center', gap: 3, paddingHorizontal: 8, paddingVertical: 2, borderRadius: 8 },
   pinBadgeText: { fontSize: 10, fontWeight: '600' },
 
-  staffActions: { flexDirection: 'row', alignItems: 'center', gap: 4, borderTopWidth: 1, borderTopColor: COLORS.border, paddingTop: 10 },
-  actionBtn: { flexDirection: 'row', alignItems: 'center', gap: 4, paddingHorizontal: 10, paddingVertical: 6, borderRadius: 6, backgroundColor: COLORS.background },
+  staffActions: { flexDirection: 'row', alignItems: 'center', gap: 4, borderTopWidth: 1, borderTopColor: theme.border, paddingTop: 10 },
+  actionBtn: { flexDirection: 'row', alignItems: 'center', gap: 4, paddingHorizontal: 10, paddingVertical: 6, borderRadius: 6, backgroundColor: theme.background },
   actionText: { fontSize: 12, fontWeight: '500' },
 
   emptyState: { alignItems: 'center', paddingVertical: 60 },
-  emptyText: { color: COLORS.textSecondary, fontSize: 14, marginTop: 12, textAlign: 'center' },
+  emptyText: { color: theme.textSecondary, fontSize: 14, marginTop: 12, textAlign: 'center' },
 
   // Modal
   modalOverlay: { flex: 1, backgroundColor: 'rgba(0,0,0,0.7)', justifyContent: 'flex-end' },
-  modalContent: { backgroundColor: COLORS.card, borderTopLeftRadius: 20, borderTopRightRadius: 20, maxHeight: '90%' },
-  modalHeader: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', padding: 16, borderBottomWidth: 1, borderBottomColor: COLORS.border },
-  modalTitle: { fontSize: 18, fontWeight: '700', color: COLORS.text },
+  modalContent: { backgroundColor: theme.surface, borderTopLeftRadius: 20, borderTopRightRadius: 20, maxHeight: '90%' },
+  modalHeader: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', padding: 16, borderBottomWidth: 1, borderBottomColor: theme.border },
+  modalTitle: { fontSize: 18, fontWeight: '700', color: theme.text },
   modalBody: { padding: 16 },
-  modalFooter: { flexDirection: 'row', gap: 10, padding: 16, borderTopWidth: 1, borderTopColor: COLORS.border },
+  modalFooter: { flexDirection: 'row', gap: 10, padding: 16, borderTopWidth: 1, borderTopColor: theme.border },
   footerBtn: { flex: 1, paddingVertical: 12, borderRadius: 10, alignItems: 'center' },
-  cancelBtn: { backgroundColor: COLORS.background, borderWidth: 1, borderColor: COLORS.border },
-  cancelBtnText: { color: COLORS.textSecondary, fontWeight: '600' },
-  saveBtn: { backgroundColor: COLORS.accent },
-  saveBtnText: { color: '#fff', fontWeight: '600' },
+  cancelBtn: { backgroundColor: theme.background, borderWidth: 1, borderColor: theme.border },
+  cancelBtnText: { color: theme.textSecondary, fontWeight: '600' },
+  saveBtn: { backgroundColor: theme.accent },
+  saveBtnText: { color: theme.text, fontWeight: '600' },
 
-  fieldLabel: { color: COLORS.textSecondary, fontSize: 13, fontWeight: '500', marginBottom: 6, marginTop: 12 },
-  fieldSubtext: { color: COLORS.textSecondary, fontSize: 13, marginBottom: 12 },
-  input: { backgroundColor: COLORS.background, borderWidth: 1, borderColor: COLORS.border, borderRadius: 10, paddingHorizontal: 14, paddingVertical: 12, color: COLORS.text, fontSize: 15 },
+  fieldLabel: { color: theme.textSecondary, fontSize: 13, fontWeight: '500', marginBottom: 6, marginTop: 12 },
+  fieldSubtext: { color: theme.textSecondary, fontSize: 13, marginBottom: 12 },
+  input: { backgroundColor: theme.background, borderWidth: 1, borderColor: theme.border, borderRadius: 10, paddingHorizontal: 14, paddingVertical: 12, color: theme.text, fontSize: 15 },
   rolePickerRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 4 },
-  roleOption: { paddingHorizontal: 16, paddingVertical: 10, borderRadius: 10, borderWidth: 1, borderColor: COLORS.border, backgroundColor: COLORS.background },
-  roleOptionText: { color: COLORS.textSecondary, fontWeight: '500', fontSize: 14 },
+  roleOption: { paddingHorizontal: 16, paddingVertical: 10, borderRadius: 10, borderWidth: 1, borderColor: theme.border, backgroundColor: theme.background },
+  roleOptionText: { color: theme.textSecondary, fontWeight: '500', fontSize: 14 },
   switchRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginTop: 12, paddingVertical: 4 },
 
   pinDotsRow: { flexDirection: 'row', justifyContent: 'center', gap: 12, marginBottom: 16 },
-  pinDot: { width: 14, height: 14, borderRadius: 7, borderWidth: 2, borderColor: COLORS.border, backgroundColor: 'transparent' },
-  pinDotFilled: { backgroundColor: COLORS.text, borderColor: COLORS.text },
+  pinDot: { width: 14, height: 14, borderRadius: 7, borderWidth: 2, borderColor: theme.border, backgroundColor: 'transparent' },
+  pinDotFilled: { backgroundColor: theme.text, borderColor: theme.text },
 
-  permissionRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingVertical: 10, borderBottomWidth: 1, borderBottomColor: COLORS.border },
-  permissionName: { color: COLORS.text, fontSize: 14, fontWeight: '500' },
-  permissionDesc: { color: COLORS.textSecondary, fontSize: 12, marginTop: 2 },
+  permissionRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingVertical: 10, borderBottomWidth: 1, borderBottomColor: theme.border },
+  permissionName: { color: theme.text, fontSize: 14, fontWeight: '500' },
+  permissionDesc: { color: theme.textSecondary, fontSize: 12, marginTop: 2 },
 });

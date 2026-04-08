@@ -18,6 +18,7 @@ import { useRouter } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import { useApi } from '@/hooks/useApi';
 
+import { useTheme, typography, spacing, radius } from '@/lib/theme';
 // ---------------------------------------------------------------------------
 // Types
 // ---------------------------------------------------------------------------
@@ -45,18 +46,6 @@ interface StaffMember {
 // ---------------------------------------------------------------------------
 // Constants
 // ---------------------------------------------------------------------------
-const COLORS = {
-  background: '#1a1a2e',
-  card: '#16213e',
-  cardLight: '#1e2a47',
-  accent: '#6c63ff',
-  text: '#ffffff',
-  textSecondary: '#8888aa',
-  success: '#00c853',
-  warning: '#ffa726',
-  error: '#ef5350',
-  border: '#2d2d44',
-};
 
 const DAY_NAMES = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
 
@@ -89,6 +78,8 @@ function formatDateStr(d: Date): string {
 // Component
 // ---------------------------------------------------------------------------
 export default function SchedulingScreen() {
+  const theme = useTheme();
+  const styles = createStyles(theme);
   const api = useApi();
   const router = useRouter();
 
@@ -338,7 +329,7 @@ export default function SchedulingScreen() {
   if (loading) {
     return (
       <View style={styles.centered}>
-        <ActivityIndicator size="large" color={COLORS.accent} />
+        <ActivityIndicator size="large" color={theme.accent} />
         <Text style={styles.loadingText}>Loading schedule...</Text>
       </View>
     );
@@ -347,7 +338,7 @@ export default function SchedulingScreen() {
   if (error) {
     return (
       <View style={styles.centered}>
-        <Ionicons name="alert-circle" size={48} color={COLORS.error} />
+        <Ionicons name="alert-circle" size={48} color={theme.error} />
         <Text style={styles.errorText}>{error}</Text>
         <Pressable style={styles.retryBtn} onPress={fetchData}>
           <Text style={styles.retryText}>Retry</Text>
@@ -363,22 +354,22 @@ export default function SchedulingScreen() {
       {/* Header */}
       <View style={styles.header}>
         <Pressable style={styles.backBtn} onPress={() => router.back()}>
-          <Ionicons name="arrow-back" size={22} color={COLORS.text} />
+          <Ionicons name="arrow-back" size={22} color={theme.text} />
         </Pressable>
         <Text style={styles.headerTitle}>Schedule</Text>
         <Pressable style={styles.copyBtn} onPress={copyPreviousWeek}>
-          <Ionicons name="copy" size={16} color={COLORS.accent} />
+          <Ionicons name="copy" size={16} color={theme.accent} />
           <Text style={styles.copyBtnText}>Copy Week</Text>
         </Pressable>
         <Pressable style={styles.addBtn} onPress={() => openAddShift()}>
-          <Ionicons name="add" size={20} color="#fff" />
+          <Ionicons name="add" size={20} color={theme.text} />
         </Pressable>
       </View>
 
       {/* Week Navigation */}
       <View style={styles.weekNav}>
         <Pressable style={styles.navArrow} onPress={() => navigateWeek(-1)}>
-          <Ionicons name="chevron-back" size={22} color={COLORS.text} />
+          <Ionicons name="chevron-back" size={22} color={theme.text} />
         </Pressable>
         <Text style={styles.weekLabel}>
           {new Date(weekStart).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}
@@ -386,7 +377,7 @@ export default function SchedulingScreen() {
           {new Date(weekEnd).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })}
         </Text>
         <Pressable style={styles.navArrow} onPress={() => navigateWeek(1)}>
-          <Ionicons name="chevron-forward" size={22} color={COLORS.text} />
+          <Ionicons name="chevron-forward" size={22} color={theme.text} />
         </Pressable>
       </View>
 
@@ -398,7 +389,7 @@ export default function SchedulingScreen() {
             <Text style={styles.laborLabel}>Hours</Text>
           </View>
           <View style={styles.laborCard}>
-            <Text style={[styles.laborValue, { color: COLORS.success }]}>
+            <Text style={[styles.laborValue, { color: theme.success }]}>
               ${laborCost.total_cost?.toFixed(0) || 0}
             </Text>
             <Text style={styles.laborLabel}>Cost</Text>
@@ -452,7 +443,7 @@ export default function SchedulingScreen() {
         keyExtractor={(item) => String(item.id)}
         contentContainerStyle={styles.listContent}
         refreshControl={
-          <RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={COLORS.accent} />
+          <RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={theme.accent} />
         }
         ListHeaderComponent={
           <View style={styles.dayHeader}>
@@ -470,19 +461,19 @@ export default function SchedulingScreen() {
         }
         ListEmptyComponent={
           <View style={styles.emptyDay}>
-            <Ionicons name="calendar-outline" size={40} color={COLORS.textSecondary} />
+            <Ionicons name="calendar-outline" size={40} color={theme.textSecondary} />
             <Text style={styles.emptyDayText}>No shifts scheduled</Text>
             <Pressable
               style={styles.emptyAddBtn}
               onPress={() => openAddShift(formatDateStr(weekDays[selectedDay]))}
             >
-              <Ionicons name="add" size={18} color={COLORS.accent} />
+              <Ionicons name="add" size={18} color={theme.accent} />
               <Text style={styles.emptyAddText}>Add Shift</Text>
             </Pressable>
           </View>
         }
         renderItem={({ item }) => {
-          const roleColor = ROLE_COLORS[item.role || ''] || COLORS.accent;
+          const roleColor = ROLE_COLORS[item.role || ''] || theme.accent;
           return (
             <View style={styles.shiftCard}>
               <View style={[styles.shiftColorBar, { backgroundColor: roleColor }]} />
@@ -497,7 +488,7 @@ export default function SchedulingScreen() {
                     )}
                   </View>
                   <View style={styles.shiftTimeBox}>
-                    <Ionicons name="time" size={14} color={COLORS.textSecondary} />
+                    <Ionicons name="time" size={14} color={theme.textSecondary} />
                     <Text style={styles.shiftTime}>
                       {item.start_time} - {item.end_time}
                     </Text>
@@ -511,10 +502,10 @@ export default function SchedulingScreen() {
                       {
                         backgroundColor:
                           item.status === 'completed'
-                            ? COLORS.success + '22'
+                            ? theme.success + '22'
                             : item.status === 'in_progress'
-                            ? COLORS.accent + '22'
-                            : COLORS.textSecondary + '22',
+                            ? theme.accent + '22'
+                            : theme.textSecondary + '22',
                       },
                     ]}
                   >
@@ -522,10 +513,10 @@ export default function SchedulingScreen() {
                       style={{
                         color:
                           item.status === 'completed'
-                            ? COLORS.success
+                            ? theme.success
                             : item.status === 'in_progress'
-                            ? COLORS.accent
-                            : COLORS.textSecondary,
+                            ? theme.accent
+                            : theme.textSecondary,
                         fontSize: 11,
                         fontWeight: '600',
                       }}
@@ -542,37 +533,37 @@ export default function SchedulingScreen() {
                 <View style={styles.shiftActions}>
                   {!item.clock_in ? (
                     <Pressable
-                      style={[styles.clockBtn, { backgroundColor: COLORS.success + '22' }]}
+                      style={[styles.clockBtn, { backgroundColor: theme.success + '22' }]}
                       onPress={() => handleClockIn(item)}
                     >
-                      <Ionicons name="log-in" size={14} color={COLORS.success} />
-                      <Text style={[styles.clockBtnText, { color: COLORS.success }]}>Clock In</Text>
+                      <Ionicons name="log-in" size={14} color={theme.success} />
+                      <Text style={[styles.clockBtnText, { color: theme.success }]}>Clock In</Text>
                     </Pressable>
                   ) : !item.clock_out ? (
                     <Pressable
-                      style={[styles.clockBtn, { backgroundColor: COLORS.warning + '22' }]}
+                      style={[styles.clockBtn, { backgroundColor: theme.warning + '22' }]}
                       onPress={() => handleClockOut(item)}
                     >
-                      <Ionicons name="log-out" size={14} color={COLORS.warning} />
-                      <Text style={[styles.clockBtnText, { color: COLORS.warning }]}>Clock Out</Text>
+                      <Ionicons name="log-out" size={14} color={theme.warning} />
+                      <Text style={[styles.clockBtnText, { color: theme.warning }]}>Clock Out</Text>
                     </Pressable>
                   ) : (
-                    <View style={[styles.clockBtn, { backgroundColor: COLORS.textSecondary + '11' }]}>
-                      <Ionicons name="checkmark" size={14} color={COLORS.textSecondary} />
-                      <Text style={[styles.clockBtnText, { color: COLORS.textSecondary }]}>Done</Text>
+                    <View style={[styles.clockBtn, { backgroundColor: theme.textSecondary + '11' }]}>
+                      <Ionicons name="checkmark" size={14} color={theme.textSecondary} />
+                      <Text style={[styles.clockBtnText, { color: theme.textSecondary }]}>Done</Text>
                     </View>
                   )}
                   <Pressable
                     style={styles.shiftActionBtn}
                     onPress={() => openEditShift(item)}
                   >
-                    <Ionicons name="pencil" size={14} color={COLORS.accent} />
+                    <Ionicons name="pencil" size={14} color={theme.accent} />
                   </Pressable>
                   <Pressable
                     style={styles.shiftActionBtn}
                     onPress={() => handleDeleteShift(item)}
                   >
-                    <Ionicons name="trash" size={14} color={COLORS.error} />
+                    <Ionicons name="trash" size={14} color={theme.error} />
                   </Pressable>
                 </View>
               </View>
@@ -585,7 +576,7 @@ export default function SchedulingScreen() {
               style={styles.addShiftFooter}
               onPress={() => openAddShift(formatDateStr(weekDays[selectedDay]))}
             >
-              <Ionicons name="add-circle" size={18} color={COLORS.accent} />
+              <Ionicons name="add-circle" size={18} color={theme.accent} />
               <Text style={styles.addShiftFooterText}>Add Another Shift</Text>
             </Pressable>
           ) : null
@@ -604,12 +595,12 @@ export default function SchedulingScreen() {
                 <View
                   style={[
                     styles.availBadge,
-                    { backgroundColor: hasShift ? COLORS.warning + '22' : COLORS.success + '22' },
+                    { backgroundColor: hasShift ? theme.warning + '22' : theme.success + '22' },
                   ]}
                 >
                   <Text
                     style={{
-                      color: hasShift ? COLORS.warning : COLORS.success,
+                      color: hasShift ? theme.warning : theme.success,
                       fontSize: 11,
                       fontWeight: '600',
                     }}
@@ -635,7 +626,7 @@ export default function SchedulingScreen() {
                 {editingShift ? 'Edit Shift' : 'Add Shift'}
               </Text>
               <Pressable onPress={() => setShowShiftModal(false)}>
-                <Ionicons name="close" size={24} color={COLORS.text} />
+                <Ionicons name="close" size={24} color={theme.text} />
               </Pressable>
             </View>
             <ScrollView style={styles.modalBody}>
@@ -668,7 +659,7 @@ export default function SchedulingScreen() {
                 value={shiftForm.shift_date}
                 onChangeText={(v) => setShiftForm({ ...shiftForm, shift_date: v })}
                 placeholder="YYYY-MM-DD"
-                placeholderTextColor={COLORS.textSecondary}
+                placeholderTextColor={theme.textSecondary}
               />
 
               <View style={styles.timeRow}>
@@ -679,7 +670,7 @@ export default function SchedulingScreen() {
                     value={shiftForm.start_time}
                     onChangeText={(v) => setShiftForm({ ...shiftForm, start_time: v })}
                     placeholder="HH:MM"
-                    placeholderTextColor={COLORS.textSecondary}
+                    placeholderTextColor={theme.textSecondary}
                   />
                 </View>
                 <View style={{ flex: 1 }}>
@@ -689,7 +680,7 @@ export default function SchedulingScreen() {
                     value={shiftForm.end_time}
                     onChangeText={(v) => setShiftForm({ ...shiftForm, end_time: v })}
                     placeholder="HH:MM"
-                    placeholderTextColor={COLORS.textSecondary}
+                    placeholderTextColor={theme.textSecondary}
                   />
                 </View>
               </View>
@@ -700,7 +691,7 @@ export default function SchedulingScreen() {
                 value={shiftForm.break_minutes}
                 onChangeText={(v) => setShiftForm({ ...shiftForm, break_minutes: v })}
                 keyboardType="numeric"
-                placeholderTextColor={COLORS.textSecondary}
+                placeholderTextColor={theme.textSecondary}
               />
 
               <Text style={styles.fieldLabel}>Notes</Text>
@@ -709,7 +700,7 @@ export default function SchedulingScreen() {
                 value={shiftForm.notes}
                 onChangeText={(v) => setShiftForm({ ...shiftForm, notes: v })}
                 placeholder="Optional notes"
-                placeholderTextColor={COLORS.textSecondary}
+                placeholderTextColor={theme.textSecondary}
                 multiline
               />
             </ScrollView>
@@ -726,7 +717,7 @@ export default function SchedulingScreen() {
                 disabled={saving}
               >
                 {saving ? (
-                  <ActivityIndicator size="small" color="#fff" />
+                  <ActivityIndicator size="small" color={theme.text} />
                 ) : (
                   <Text style={styles.saveBtnText}>
                     {editingShift ? 'Update' : 'Add Shift'}
@@ -744,94 +735,94 @@ export default function SchedulingScreen() {
 // ---------------------------------------------------------------------------
 // Styles
 // ---------------------------------------------------------------------------
-const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: COLORS.background },
-  centered: { flex: 1, backgroundColor: COLORS.background, justifyContent: 'center', alignItems: 'center', padding: 20 },
-  loadingText: { color: COLORS.textSecondary, marginTop: 12, fontSize: 14 },
-  errorText: { color: COLORS.error, marginTop: 12, fontSize: 14, textAlign: 'center' },
-  retryBtn: { marginTop: 16, paddingHorizontal: 24, paddingVertical: 10, backgroundColor: COLORS.accent, borderRadius: 8 },
-  retryText: { color: '#fff', fontWeight: '600' },
+const createStyles = (theme: any) => StyleSheet.create({
+  container: { flex: 1, backgroundColor: theme.background },
+  centered: { flex: 1, backgroundColor: theme.background, justifyContent: 'center', alignItems: 'center', padding: 20 },
+  loadingText: { color: theme.textSecondary, marginTop: 12, fontSize: 14 },
+  errorText: { color: theme.error, marginTop: 12, fontSize: 14, textAlign: 'center' },
+  retryBtn: { marginTop: 16, paddingHorizontal: 24, paddingVertical: 10, backgroundColor: theme.accent, borderRadius: 8 },
+  retryText: { color: theme.text, fontWeight: '600' },
 
   header: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: 16, paddingTop: 16, paddingBottom: 8, gap: 8 },
   backBtn: { padding: 4 },
-  headerTitle: { flex: 1, fontSize: 20, fontWeight: '700', color: COLORS.text },
-  copyBtn: { flexDirection: 'row', alignItems: 'center', gap: 4, paddingHorizontal: 10, paddingVertical: 7, backgroundColor: COLORS.card, borderRadius: 8, borderWidth: 1, borderColor: COLORS.border },
-  copyBtnText: { color: COLORS.accent, fontSize: 12, fontWeight: '600' },
-  addBtn: { padding: 8, backgroundColor: COLORS.accent, borderRadius: 8 },
+  headerTitle: { flex: 1, fontSize: 20, fontWeight: '700', color: theme.text },
+  copyBtn: { flexDirection: 'row', alignItems: 'center', gap: 4, paddingHorizontal: 10, paddingVertical: 7, backgroundColor: theme.surface, borderRadius: 8, borderWidth: 1, borderColor: theme.border },
+  copyBtnText: { color: theme.accent, fontSize: 12, fontWeight: '600' },
+  addBtn: { padding: 8, backgroundColor: theme.accent, borderRadius: 8 },
 
   weekNav: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 16, paddingVertical: 8 },
-  navArrow: { padding: 8, backgroundColor: COLORS.card, borderRadius: 8 },
-  weekLabel: { color: COLORS.text, fontSize: 15, fontWeight: '600' },
+  navArrow: { padding: 8, backgroundColor: theme.surface, borderRadius: 8 },
+  weekLabel: { color: theme.text, fontSize: 15, fontWeight: '600' },
 
   laborRow: { flexDirection: 'row', gap: 8, paddingHorizontal: 16, paddingBottom: 8 },
-  laborCard: { flex: 1, backgroundColor: COLORS.card, borderRadius: 10, padding: 10, alignItems: 'center', borderWidth: 1, borderColor: COLORS.border },
-  laborValue: { color: COLORS.accent, fontSize: 16, fontWeight: '700' },
-  laborLabel: { color: COLORS.textSecondary, fontSize: 10, marginTop: 2 },
+  laborCard: { flex: 1, backgroundColor: theme.surface, borderRadius: 10, padding: 10, alignItems: 'center', borderWidth: 1, borderColor: theme.border },
+  laborValue: { color: theme.accent, fontSize: 16, fontWeight: '700' },
+  laborLabel: { color: theme.textSecondary, fontSize: 10, marginTop: 2 },
 
   dayTabsRow: { paddingHorizontal: 12, paddingBottom: 8, maxHeight: 80 },
-  dayTab: { alignItems: 'center', paddingHorizontal: 14, paddingVertical: 8, marginHorizontal: 4, borderRadius: 12, backgroundColor: COLORS.card, borderWidth: 1, borderColor: COLORS.border, minWidth: 52 },
-  dayTabSelected: { backgroundColor: COLORS.accent + '33', borderColor: COLORS.accent },
-  dayTabToday: { borderColor: COLORS.warning },
-  dayTabName: { color: COLORS.textSecondary, fontSize: 11, fontWeight: '600' },
-  dayTabNameSelected: { color: COLORS.accent },
-  dayTabDate: { color: COLORS.text, fontSize: 18, fontWeight: '700', marginTop: 2 },
-  dayTabDateSelected: { color: COLORS.accent },
-  dayTabDot: { width: 5, height: 5, borderRadius: 3, backgroundColor: COLORS.textSecondary, marginTop: 4 },
-  dayTabDotSelected: { backgroundColor: COLORS.accent },
+  dayTab: { alignItems: 'center', paddingHorizontal: 14, paddingVertical: 8, marginHorizontal: 4, borderRadius: 12, backgroundColor: theme.surface, borderWidth: 1, borderColor: theme.border, minWidth: 52 },
+  dayTabSelected: { backgroundColor: theme.accent + '33', borderColor: theme.accent },
+  dayTabToday: { borderColor: theme.warning },
+  dayTabName: { color: theme.textSecondary, fontSize: 11, fontWeight: '600' },
+  dayTabNameSelected: { color: theme.accent },
+  dayTabDate: { color: theme.text, fontSize: 18, fontWeight: '700', marginTop: 2 },
+  dayTabDateSelected: { color: theme.accent },
+  dayTabDot: { width: 5, height: 5, borderRadius: 3, backgroundColor: theme.textSecondary, marginTop: 4 },
+  dayTabDotSelected: { backgroundColor: theme.accent },
 
   listContent: { paddingHorizontal: 16, paddingBottom: 40 },
 
   dayHeader: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 10, marginTop: 4 },
-  dayHeaderText: { color: COLORS.text, fontSize: 15, fontWeight: '600' },
-  dayHeaderCount: { color: COLORS.textSecondary, fontSize: 13 },
+  dayHeaderText: { color: theme.text, fontSize: 15, fontWeight: '600' },
+  dayHeaderCount: { color: theme.textSecondary, fontSize: 13 },
 
   emptyDay: { alignItems: 'center', paddingVertical: 40 },
-  emptyDayText: { color: COLORS.textSecondary, fontSize: 14, marginTop: 8 },
-  emptyAddBtn: { flexDirection: 'row', alignItems: 'center', gap: 4, marginTop: 12, paddingHorizontal: 16, paddingVertical: 8, backgroundColor: COLORS.accent + '22', borderRadius: 8 },
-  emptyAddText: { color: COLORS.accent, fontSize: 14, fontWeight: '500' },
+  emptyDayText: { color: theme.textSecondary, fontSize: 14, marginTop: 8 },
+  emptyAddBtn: { flexDirection: 'row', alignItems: 'center', gap: 4, marginTop: 12, paddingHorizontal: 16, paddingVertical: 8, backgroundColor: theme.accent + '22', borderRadius: 8 },
+  emptyAddText: { color: theme.accent, fontSize: 14, fontWeight: '500' },
 
-  shiftCard: { flexDirection: 'row', backgroundColor: COLORS.card, borderRadius: 12, marginBottom: 8, overflow: 'hidden', borderWidth: 1, borderColor: COLORS.border },
+  shiftCard: { flexDirection: 'row', backgroundColor: theme.surface, borderRadius: 12, marginBottom: 8, overflow: 'hidden', borderWidth: 1, borderColor: theme.border },
   shiftColorBar: { width: 4 },
   shiftBody: { flex: 1, padding: 12 },
   shiftTop: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-start' },
-  shiftName: { color: COLORS.text, fontSize: 15, fontWeight: '600' },
+  shiftName: { color: theme.text, fontSize: 15, fontWeight: '600' },
   shiftRole: { fontSize: 12, marginTop: 2 },
   shiftTimeBox: { flexDirection: 'row', alignItems: 'center', gap: 4 },
-  shiftTime: { color: COLORS.textSecondary, fontSize: 13 },
+  shiftTime: { color: theme.textSecondary, fontSize: 13 },
   shiftStatusBadge: { alignSelf: 'flex-start', paddingHorizontal: 8, paddingVertical: 3, borderRadius: 8, marginTop: 6 },
-  shiftNotes: { color: COLORS.textSecondary, fontSize: 12, marginTop: 6 },
-  shiftActions: { flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 10, borderTopWidth: 1, borderTopColor: COLORS.border, paddingTop: 8 },
+  shiftNotes: { color: theme.textSecondary, fontSize: 12, marginTop: 6 },
+  shiftActions: { flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 10, borderTopWidth: 1, borderTopColor: theme.border, paddingTop: 8 },
   clockBtn: { flexDirection: 'row', alignItems: 'center', gap: 4, paddingHorizontal: 10, paddingVertical: 6, borderRadius: 6 },
   clockBtnText: { fontSize: 12, fontWeight: '600' },
-  shiftActionBtn: { padding: 6, backgroundColor: COLORS.background, borderRadius: 6 },
+  shiftActionBtn: { padding: 6, backgroundColor: theme.background, borderRadius: 6 },
 
   addShiftFooter: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, paddingVertical: 12 },
-  addShiftFooterText: { color: COLORS.accent, fontSize: 14, fontWeight: '500' },
+  addShiftFooterText: { color: theme.accent, fontSize: 14, fontWeight: '500' },
 
-  availabilityPanel: { backgroundColor: COLORS.card, padding: 16, borderTopWidth: 1, borderTopColor: COLORS.border },
-  availabilityTitle: { color: COLORS.text, fontSize: 16, fontWeight: '600', marginBottom: 10 },
-  availRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingVertical: 8, borderBottomWidth: 1, borderBottomColor: COLORS.border },
-  availName: { color: COLORS.text, fontSize: 14 },
+  availabilityPanel: { backgroundColor: theme.surface, padding: 16, borderTopWidth: 1, borderTopColor: theme.border },
+  availabilityTitle: { color: theme.text, fontSize: 16, fontWeight: '600', marginBottom: 10 },
+  availRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingVertical: 8, borderBottomWidth: 1, borderBottomColor: theme.border },
+  availName: { color: theme.text, fontSize: 14 },
   availBadge: { paddingHorizontal: 10, paddingVertical: 3, borderRadius: 8 },
 
   // Modal
   modalOverlay: { flex: 1, backgroundColor: 'rgba(0,0,0,0.7)', justifyContent: 'flex-end' },
-  modalContent: { backgroundColor: COLORS.card, borderTopLeftRadius: 20, borderTopRightRadius: 20, maxHeight: '85%' },
-  modalHeader: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', padding: 16, borderBottomWidth: 1, borderBottomColor: COLORS.border },
-  modalTitle: { fontSize: 18, fontWeight: '700', color: COLORS.text },
+  modalContent: { backgroundColor: theme.surface, borderTopLeftRadius: 20, borderTopRightRadius: 20, maxHeight: '85%' },
+  modalHeader: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', padding: 16, borderBottomWidth: 1, borderBottomColor: theme.border },
+  modalTitle: { fontSize: 18, fontWeight: '700', color: theme.text },
   modalBody: { padding: 16 },
-  modalFooter: { flexDirection: 'row', gap: 10, padding: 16, borderTopWidth: 1, borderTopColor: COLORS.border },
+  modalFooter: { flexDirection: 'row', gap: 10, padding: 16, borderTopWidth: 1, borderTopColor: theme.border },
   footerBtn: { flex: 1, paddingVertical: 12, borderRadius: 10, alignItems: 'center' },
-  cancelBtn: { backgroundColor: COLORS.background, borderWidth: 1, borderColor: COLORS.border },
-  cancelBtnText: { color: COLORS.textSecondary, fontWeight: '600' },
-  saveBtn: { backgroundColor: COLORS.accent },
-  saveBtnText: { color: '#fff', fontWeight: '600' },
-  fieldLabel: { color: COLORS.textSecondary, fontSize: 13, fontWeight: '500', marginBottom: 6, marginTop: 10 },
-  input: { backgroundColor: COLORS.background, borderWidth: 1, borderColor: COLORS.border, borderRadius: 10, paddingHorizontal: 14, paddingVertical: 12, color: COLORS.text, fontSize: 15 },
+  cancelBtn: { backgroundColor: theme.background, borderWidth: 1, borderColor: theme.border },
+  cancelBtnText: { color: theme.textSecondary, fontWeight: '600' },
+  saveBtn: { backgroundColor: theme.accent },
+  saveBtnText: { color: theme.text, fontWeight: '600' },
+  fieldLabel: { color: theme.textSecondary, fontSize: 13, fontWeight: '500', marginBottom: 6, marginTop: 10 },
+  input: { backgroundColor: theme.background, borderWidth: 1, borderColor: theme.border, borderRadius: 10, paddingHorizontal: 14, paddingVertical: 12, color: theme.text, fontSize: 15 },
   timeRow: { flexDirection: 'row', gap: 10 },
 
-  staffPickerChip: { paddingHorizontal: 14, paddingVertical: 8, borderRadius: 10, backgroundColor: COLORS.background, borderWidth: 1, borderColor: COLORS.border, marginRight: 6 },
-  staffPickerChipActive: { backgroundColor: COLORS.accent + '33', borderColor: COLORS.accent },
-  staffPickerText: { color: COLORS.textSecondary, fontSize: 13, fontWeight: '500' },
-  staffPickerTextActive: { color: COLORS.accent },
+  staffPickerChip: { paddingHorizontal: 14, paddingVertical: 8, borderRadius: 10, backgroundColor: theme.background, borderWidth: 1, borderColor: theme.border, marginRight: 6 },
+  staffPickerChipActive: { backgroundColor: theme.accent + '33', borderColor: theme.accent },
+  staffPickerText: { color: theme.textSecondary, fontSize: 13, fontWeight: '500' },
+  staffPickerTextActive: { color: theme.accent },
 });

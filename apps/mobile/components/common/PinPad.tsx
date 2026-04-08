@@ -1,6 +1,7 @@
 import React from 'react';
 import { View, Text, Pressable, StyleSheet } from 'react-native';
 
+import { useTheme, typography, spacing, radius } from '@/lib/theme';
 interface PinPadProps {
   onPress: (digit: string) => void;
   onDelete: () => void;
@@ -16,6 +17,8 @@ const KEYS = [
 ];
 
 export function PinPad({ onPress, onDelete, onBiometric, showBiometric = false }: PinPadProps) {
+  const theme = useTheme();
+  const styles = createStyles(theme);
   return (
     <View style={styles.container}>
       {KEYS.map((row, rowIndex) => (
@@ -64,7 +67,7 @@ export function PinPad({ onPress, onDelete, onBiometric, showBiometric = false }
   );
 }
 
-const styles = StyleSheet.create({
+const createStyles = (theme: any) => StyleSheet.create({
   container: {
     gap: 12,
     paddingHorizontal: 40,
@@ -78,23 +81,23 @@ const styles = StyleSheet.create({
     width: 80,
     height: 80,
     borderRadius: 40,
-    backgroundColor: '#16213e',
+    backgroundColor: theme.surface,
     justifyContent: 'center',
     alignItems: 'center',
     borderWidth: 1,
-    borderColor: '#2d2d44',
+    borderColor: theme.border,
   },
   keyPressed: {
-    backgroundColor: '#6c63ff',
-    borderColor: '#6c63ff',
+    backgroundColor: theme.accent,
+    borderColor: theme.accent,
   },
   keyText: {
-    color: '#fff',
+    color: theme.text,
     fontSize: 28,
     fontWeight: '500',
   },
   keyIcon: {
-    color: '#8888aa',
+    color: theme.textSecondary,
     fontSize: 12,
     fontWeight: '600',
   },

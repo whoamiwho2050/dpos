@@ -19,6 +19,7 @@ import { useRouter } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import { useApi } from '@/hooks/useApi';
 
+import { useTheme, typography, spacing, radius } from '@/lib/theme';
 // ---------------------------------------------------------------------------
 // Types
 // ---------------------------------------------------------------------------
@@ -40,17 +41,6 @@ interface PermissionDef {
 // ---------------------------------------------------------------------------
 // Constants
 // ---------------------------------------------------------------------------
-const COLORS = {
-  background: '#1a1a2e',
-  card: '#16213e',
-  accent: '#6c63ff',
-  text: '#ffffff',
-  textSecondary: '#8888aa',
-  success: '#00c853',
-  warning: '#ffa726',
-  error: '#ef5350',
-  border: '#2d2d44',
-};
 
 const PERMISSION_CATEGORIES: { category: string; permissions: PermissionDef[] }[] = [
   {
@@ -126,6 +116,8 @@ const SYSTEM_ROLES = ['admin', 'manager', 'cashier', 'kitchen'];
 // Component
 // ---------------------------------------------------------------------------
 export default function RolesPermissionsScreen() {
+  const theme = useTheme();
+  const styles = createStyles(theme);
   const api = useApi();
   const router = useRouter();
 
@@ -261,7 +253,7 @@ export default function RolesPermissionsScreen() {
   if (loading) {
     return (
       <View style={styles.centered}>
-        <ActivityIndicator size="large" color={COLORS.accent} />
+        <ActivityIndicator size="large" color={theme.accent} />
         <Text style={styles.loadingText}>Loading roles...</Text>
       </View>
     );
@@ -270,7 +262,7 @@ export default function RolesPermissionsScreen() {
   if (error) {
     return (
       <View style={styles.centered}>
-        <Ionicons name="alert-circle" size={48} color={COLORS.error} />
+        <Ionicons name="alert-circle" size={48} color={theme.error} />
         <Text style={styles.errorText}>{error}</Text>
         <Pressable style={styles.retryBtn} onPress={fetchRoles}>
           <Text style={styles.retryText}>Retry</Text>
@@ -284,11 +276,11 @@ export default function RolesPermissionsScreen() {
       {/* Header */}
       <View style={styles.header}>
         <Pressable style={styles.backBtn} onPress={() => router.back()}>
-          <Ionicons name="arrow-back" size={22} color={COLORS.text} />
+          <Ionicons name="arrow-back" size={22} color={theme.text} />
         </Pressable>
         <Text style={styles.headerTitle}>Roles & Permissions</Text>
         <Pressable style={styles.addBtn} onPress={openAddRole}>
-          <Ionicons name="add" size={20} color="#fff" />
+          <Ionicons name="add" size={20} color={theme.text} />
           <Text style={styles.addBtnText}>Add Role</Text>
         </Pressable>
       </View>
@@ -298,11 +290,11 @@ export default function RolesPermissionsScreen() {
         keyExtractor={(item) => String(item.id)}
         contentContainerStyle={styles.listContent}
         refreshControl={
-          <RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={COLORS.accent} />
+          <RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={theme.accent} />
         }
         ListEmptyComponent={
           <View style={styles.emptyState}>
-            <Ionicons name="shield" size={48} color={COLORS.textSecondary} />
+            <Ionicons name="shield" size={48} color={theme.textSecondary} />
             <Text style={styles.emptyText}>No roles found</Text>
           </View>
         }
@@ -321,7 +313,7 @@ export default function RolesPermissionsScreen() {
                     </Text>
                     {role.is_system && (
                       <View style={styles.systemBadge}>
-                        <Ionicons name="lock-closed" size={10} color={COLORS.warning} />
+                        <Ionicons name="lock-closed" size={10} color={theme.warning} />
                         <Text style={styles.systemBadgeText}>System</Text>
                       </View>
                     )}
@@ -339,13 +331,13 @@ export default function RolesPermissionsScreen() {
                       style={styles.deleteRoleBtn}
                       onPress={() => handleDeleteRole(role)}
                     >
-                      <Ionicons name="trash" size={16} color={COLORS.error} />
+                      <Ionicons name="trash" size={16} color={theme.error} />
                     </Pressable>
                   )}
                   <Ionicons
                     name={isExpanded ? 'chevron-up' : 'chevron-down'}
                     size={18}
-                    color={COLORS.textSecondary}
+                    color={theme.textSecondary}
                   />
                 </View>
               </Pressable>
@@ -363,8 +355,8 @@ export default function RolesPermissionsScreen() {
                             <Switch
                               value={enabled}
                               onValueChange={() => toggleRolePermission(role, perm.id)}
-                              trackColor={{ false: COLORS.border, true: COLORS.success + '66' }}
-                              thumbColor={enabled ? COLORS.success : COLORS.textSecondary}
+                              trackColor={{ false: theme.border, true: theme.success + '66' }}
+                              thumbColor={enabled ? theme.success : theme.textSecondary}
                             />
                           </View>
                         );
@@ -388,7 +380,7 @@ export default function RolesPermissionsScreen() {
             <View style={styles.modalHeader}>
               <Text style={styles.modalTitle}>Add Custom Role</Text>
               <Pressable onPress={() => setShowAddModal(false)}>
-                <Ionicons name="close" size={24} color={COLORS.text} />
+                <Ionicons name="close" size={24} color={theme.text} />
               </Pressable>
             </View>
             <ScrollView style={styles.modalBody}>
@@ -398,7 +390,7 @@ export default function RolesPermissionsScreen() {
                 value={newRoleName}
                 onChangeText={setNewRoleName}
                 placeholder="e.g. server, barista"
-                placeholderTextColor={COLORS.textSecondary}
+                placeholderTextColor={theme.textSecondary}
                 autoCapitalize="none"
               />
 
@@ -408,7 +400,7 @@ export default function RolesPermissionsScreen() {
                 value={newRoleDesc}
                 onChangeText={setNewRoleDesc}
                 placeholder="Optional description"
-                placeholderTextColor={COLORS.textSecondary}
+                placeholderTextColor={theme.textSecondary}
               />
 
               <Text style={[styles.fieldLabel, { marginTop: 20 }]}>Permissions</Text>
@@ -423,8 +415,8 @@ export default function RolesPermissionsScreen() {
                         onValueChange={(v) =>
                           setNewRolePerms((prev) => ({ ...prev, [perm.id]: v }))
                         }
-                        trackColor={{ false: COLORS.border, true: COLORS.success + '66' }}
-                        thumbColor={newRolePerms[perm.id] ? COLORS.success : COLORS.textSecondary}
+                        trackColor={{ false: theme.border, true: theme.success + '66' }}
+                        thumbColor={newRolePerms[perm.id] ? theme.success : theme.textSecondary}
                       />
                     </View>
                   ))}
@@ -444,7 +436,7 @@ export default function RolesPermissionsScreen() {
                 disabled={saving}
               >
                 {saving ? (
-                  <ActivityIndicator size="small" color="#fff" />
+                  <ActivityIndicator size="small" color={theme.text} />
                 ) : (
                   <Text style={styles.saveBtnText}>Create Role</Text>
                 )}
@@ -460,54 +452,54 @@ export default function RolesPermissionsScreen() {
 // ---------------------------------------------------------------------------
 // Styles
 // ---------------------------------------------------------------------------
-const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: COLORS.background },
-  centered: { flex: 1, backgroundColor: COLORS.background, justifyContent: 'center', alignItems: 'center', padding: 20 },
-  loadingText: { color: COLORS.textSecondary, marginTop: 12, fontSize: 14 },
-  errorText: { color: COLORS.error, marginTop: 12, fontSize: 14, textAlign: 'center' },
-  retryBtn: { marginTop: 16, paddingHorizontal: 24, paddingVertical: 10, backgroundColor: COLORS.accent, borderRadius: 8 },
-  retryText: { color: '#fff', fontWeight: '600' },
+const createStyles = (theme: any) => StyleSheet.create({
+  container: { flex: 1, backgroundColor: theme.background },
+  centered: { flex: 1, backgroundColor: theme.background, justifyContent: 'center', alignItems: 'center', padding: 20 },
+  loadingText: { color: theme.textSecondary, marginTop: 12, fontSize: 14 },
+  errorText: { color: theme.error, marginTop: 12, fontSize: 14, textAlign: 'center' },
+  retryBtn: { marginTop: 16, paddingHorizontal: 24, paddingVertical: 10, backgroundColor: theme.accent, borderRadius: 8 },
+  retryText: { color: theme.text, fontWeight: '600' },
 
   header: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: 16, paddingTop: 16, paddingBottom: 12, gap: 10 },
   backBtn: { padding: 4 },
-  headerTitle: { flex: 1, fontSize: 20, fontWeight: '700', color: COLORS.text },
-  addBtn: { flexDirection: 'row', alignItems: 'center', gap: 4, paddingHorizontal: 14, paddingVertical: 8, backgroundColor: COLORS.accent, borderRadius: 8 },
-  addBtnText: { color: '#fff', fontWeight: '600', fontSize: 14 },
+  headerTitle: { flex: 1, fontSize: 20, fontWeight: '700', color: theme.text },
+  addBtn: { flexDirection: 'row', alignItems: 'center', gap: 4, paddingHorizontal: 14, paddingVertical: 8, backgroundColor: theme.accent, borderRadius: 8 },
+  addBtnText: { color: theme.text, fontWeight: '600', fontSize: 14 },
 
   listContent: { paddingHorizontal: 16, paddingBottom: 40 },
 
-  roleCard: { backgroundColor: COLORS.card, borderRadius: 12, marginBottom: 10, borderWidth: 1, borderColor: COLORS.border, overflow: 'hidden' },
+  roleCard: { backgroundColor: theme.surface, borderRadius: 12, marginBottom: 10, borderWidth: 1, borderColor: theme.border, overflow: 'hidden' },
   roleHeader: { flexDirection: 'row', alignItems: 'center', padding: 14 },
   roleNameRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
-  roleName: { color: COLORS.text, fontSize: 16, fontWeight: '600' },
-  roleDesc: { color: COLORS.textSecondary, fontSize: 13, marginTop: 2 },
-  roleUserCount: { color: COLORS.textSecondary, fontSize: 12, marginTop: 4 },
-  systemBadge: { flexDirection: 'row', alignItems: 'center', gap: 3, backgroundColor: COLORS.warning + '22', paddingHorizontal: 8, paddingVertical: 2, borderRadius: 8 },
-  systemBadgeText: { color: COLORS.warning, fontSize: 10, fontWeight: '600' },
+  roleName: { color: theme.text, fontSize: 16, fontWeight: '600' },
+  roleDesc: { color: theme.textSecondary, fontSize: 13, marginTop: 2 },
+  roleUserCount: { color: theme.textSecondary, fontSize: 12, marginTop: 4 },
+  systemBadge: { flexDirection: 'row', alignItems: 'center', gap: 3, backgroundColor: theme.warning + '22', paddingHorizontal: 8, paddingVertical: 2, borderRadius: 8 },
+  systemBadgeText: { color: theme.warning, fontSize: 10, fontWeight: '600' },
   roleActions: { flexDirection: 'row', alignItems: 'center', gap: 10 },
   deleteRoleBtn: { padding: 4 },
 
-  permissionsSection: { borderTopWidth: 1, borderTopColor: COLORS.border, paddingHorizontal: 14, paddingBottom: 14 },
+  permissionsSection: { borderTopWidth: 1, borderTopColor: theme.border, paddingHorizontal: 14, paddingBottom: 14 },
   permCategory: { marginTop: 12 },
-  permCategoryTitle: { color: COLORS.accent, fontSize: 13, fontWeight: '600', marginBottom: 6, textTransform: 'uppercase', letterSpacing: 0.5 },
-  permRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingVertical: 8, borderBottomWidth: 1, borderBottomColor: COLORS.border },
-  permName: { color: COLORS.text, fontSize: 14 },
+  permCategoryTitle: { color: theme.accent, fontSize: 13, fontWeight: '600', marginBottom: 6, textTransform: 'uppercase', letterSpacing: 0.5 },
+  permRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingVertical: 8, borderBottomWidth: 1, borderBottomColor: theme.border },
+  permName: { color: theme.text, fontSize: 14 },
 
   emptyState: { alignItems: 'center', paddingVertical: 60 },
-  emptyText: { color: COLORS.textSecondary, fontSize: 14, marginTop: 12 },
+  emptyText: { color: theme.textSecondary, fontSize: 14, marginTop: 12 },
 
   // Modal
   modalOverlay: { flex: 1, backgroundColor: 'rgba(0,0,0,0.7)', justifyContent: 'flex-end' },
-  modalContent: { backgroundColor: COLORS.card, borderTopLeftRadius: 20, borderTopRightRadius: 20, maxHeight: '90%' },
-  modalHeader: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', padding: 16, borderBottomWidth: 1, borderBottomColor: COLORS.border },
-  modalTitle: { fontSize: 18, fontWeight: '700', color: COLORS.text },
+  modalContent: { backgroundColor: theme.surface, borderTopLeftRadius: 20, borderTopRightRadius: 20, maxHeight: '90%' },
+  modalHeader: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', padding: 16, borderBottomWidth: 1, borderBottomColor: theme.border },
+  modalTitle: { fontSize: 18, fontWeight: '700', color: theme.text },
   modalBody: { padding: 16 },
-  modalFooter: { flexDirection: 'row', gap: 10, padding: 16, borderTopWidth: 1, borderTopColor: COLORS.border },
+  modalFooter: { flexDirection: 'row', gap: 10, padding: 16, borderTopWidth: 1, borderTopColor: theme.border },
   footerBtn: { flex: 1, paddingVertical: 12, borderRadius: 10, alignItems: 'center' },
-  cancelBtn: { backgroundColor: COLORS.background, borderWidth: 1, borderColor: COLORS.border },
-  cancelBtnText: { color: COLORS.textSecondary, fontWeight: '600' },
-  saveBtn: { backgroundColor: COLORS.accent },
-  saveBtnText: { color: '#fff', fontWeight: '600' },
-  fieldLabel: { color: COLORS.textSecondary, fontSize: 13, fontWeight: '500', marginBottom: 6, marginTop: 12 },
-  input: { backgroundColor: COLORS.background, borderWidth: 1, borderColor: COLORS.border, borderRadius: 10, paddingHorizontal: 14, paddingVertical: 12, color: COLORS.text, fontSize: 15 },
+  cancelBtn: { backgroundColor: theme.background, borderWidth: 1, borderColor: theme.border },
+  cancelBtnText: { color: theme.textSecondary, fontWeight: '600' },
+  saveBtn: { backgroundColor: theme.accent },
+  saveBtnText: { color: theme.text, fontWeight: '600' },
+  fieldLabel: { color: theme.textSecondary, fontSize: 13, fontWeight: '500', marginBottom: 6, marginTop: 12 },
+  input: { backgroundColor: theme.background, borderWidth: 1, borderColor: theme.border, borderRadius: 10, paddingHorizontal: 14, paddingVertical: 12, color: theme.text, fontSize: 15 },
 });

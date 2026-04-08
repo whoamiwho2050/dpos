@@ -5,6 +5,7 @@ import {
 } from 'react-native';
 import { useApi } from '@/hooks/useApi';
 
+import { useTheme, typography, spacing, radius } from '@/lib/theme';
 // ---------------------------------------------------------------------------
 // Types
 // ---------------------------------------------------------------------------
@@ -28,11 +29,6 @@ interface AutoBackupSettings {
 // ---------------------------------------------------------------------------
 // Constants
 // ---------------------------------------------------------------------------
-const COLORS = {
-  background: '#1a1a2e', card: '#16213e', accent: '#6c63ff', text: '#ffffff',
-  textSecondary: '#8888aa', success: '#00c853', warning: '#ffa726',
-  error: '#ef5350', border: '#2d2d44',
-};
 
 const EXPORT_TABLES = [
   'orders', 'order_items', 'payments', 'customers', 'menu_items',
@@ -49,6 +45,8 @@ function formatBytes(bytes: number): string {
 // Main Component
 // ---------------------------------------------------------------------------
 export default function BackupRestoreScreen() {
+  const theme = useTheme();
+  const styles = createStyles(theme);
   const api = useApi();
   const [backups, setBackups] = useState<Backup[]>([]);
   const [loading, setLoading] = useState(true);
@@ -221,7 +219,7 @@ export default function BackupRestoreScreen() {
       <ScrollView
         contentContainerStyle={styles.scrollContent}
         refreshControl={
-          <RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={COLORS.accent} />
+          <RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={theme.accent} />
         }
       >
         {/* Last Backup Info */}
@@ -248,7 +246,7 @@ export default function BackupRestoreScreen() {
           disabled={creating}
         >
           {creating ? (
-            <ActivityIndicator size="small" color="#fff" />
+            <ActivityIndicator size="small" color={theme.text} />
           ) : (
             <Text style={styles.primaryBtnText}>Create Backup Now</Text>
           )}
@@ -268,8 +266,8 @@ export default function BackupRestoreScreen() {
               <Switch
                 value={autoBackup.enabled}
                 onValueChange={(v) => updateAutoBackup({ enabled: v })}
-                trackColor={{ false: COLORS.border, true: COLORS.accent + '88' }}
-                thumbColor={autoBackup.enabled ? COLORS.accent : '#666'}
+                trackColor={{ false: theme.border, true: theme.accent + '88' }}
+                thumbColor={autoBackup.enabled ? theme.accent : '#666'}
               />
             </View>
             {autoBackup.enabled && (
@@ -348,7 +346,7 @@ export default function BackupRestoreScreen() {
         <View style={styles.section}>
           <Text style={styles.sectionTitle}>Backup History ({backups.length})</Text>
           {loading ? (
-            <ActivityIndicator size="large" color={COLORS.accent} />
+            <ActivityIndicator size="large" color={theme.accent} />
           ) : error ? (
             <View style={styles.errorContainer}>
               <Text style={styles.errorText}>{error}</Text>
@@ -368,12 +366,12 @@ export default function BackupRestoreScreen() {
                     {new Date(backup.created_at).toLocaleString()} | {formatBytes(backup.size)} | {backup.type}
                   </Text>
                   <View style={[styles.statusBadge, {
-                    backgroundColor: backup.status === 'completed' ? COLORS.success + '22'
-                      : backup.status === 'failed' ? COLORS.error + '22' : COLORS.warning + '22',
+                    backgroundColor: backup.status === 'completed' ? theme.success + '22'
+                      : backup.status === 'failed' ? theme.error + '22' : theme.warning + '22',
                   }]}>
                     <Text style={[styles.statusText, {
-                      color: backup.status === 'completed' ? COLORS.success
-                        : backup.status === 'failed' ? COLORS.error : COLORS.warning,
+                      color: backup.status === 'completed' ? theme.success
+                        : backup.status === 'failed' ? theme.error : theme.warning,
                     }]}>
                       {backup.status}
                     </Text>
@@ -382,17 +380,17 @@ export default function BackupRestoreScreen() {
                 <View style={styles.backupActions}>
                   {backup.status === 'completed' && (
                     <Pressable
-                      style={[styles.backupBtn, { backgroundColor: COLORS.warning + '22' }]}
+                      style={[styles.backupBtn, { backgroundColor: theme.warning + '22' }]}
                       onPress={() => restoreBackup(backup)}
                     >
-                      <Text style={[styles.backupBtnText, { color: COLORS.warning }]}>Restore</Text>
+                      <Text style={[styles.backupBtnText, { color: theme.warning }]}>Restore</Text>
                     </Pressable>
                   )}
                   <Pressable
-                    style={[styles.backupBtn, { backgroundColor: COLORS.error + '22' }]}
+                    style={[styles.backupBtn, { backgroundColor: theme.error + '22' }]}
                     onPress={() => deleteBackup(backup.id)}
                   >
-                    <Text style={[styles.backupBtnText, { color: COLORS.error }]}>Delete</Text>
+                    <Text style={[styles.backupBtnText, { color: theme.error }]}>Delete</Text>
                   </Pressable>
                 </View>
               </View>
@@ -409,74 +407,74 @@ export default function BackupRestoreScreen() {
 // ---------------------------------------------------------------------------
 // Styles
 // ---------------------------------------------------------------------------
-const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: COLORS.background },
+const createStyles = (theme: any) => StyleSheet.create({
+  container: { flex: 1, backgroundColor: theme.background },
   scrollContent: { padding: 16 },
   card: {
-    backgroundColor: COLORS.card, borderRadius: 12, padding: 16,
-    borderWidth: 1, borderColor: COLORS.border,
+    backgroundColor: theme.surface, borderRadius: 12, padding: 16,
+    borderWidth: 1, borderColor: theme.border,
   },
-  cardTitle: { color: COLORS.textSecondary, fontSize: 12, fontWeight: '700', textTransform: 'uppercase', marginBottom: 8 },
-  lastBackupDate: { color: COLORS.text, fontSize: 16, fontWeight: '700' },
-  lastBackupInfo: { color: COLORS.textSecondary, fontSize: 13, marginTop: 4 },
-  noBackup: { color: COLORS.textSecondary, fontSize: 14, fontStyle: 'italic' },
+  cardTitle: { color: theme.textSecondary, fontSize: 12, fontWeight: '700', textTransform: 'uppercase', marginBottom: 8 },
+  lastBackupDate: { color: theme.text, fontSize: 16, fontWeight: '700' },
+  lastBackupInfo: { color: theme.textSecondary, fontSize: 13, marginTop: 4 },
+  noBackup: { color: theme.textSecondary, fontSize: 14, fontStyle: 'italic' },
   primaryBtn: {
-    backgroundColor: COLORS.accent, paddingVertical: 14, borderRadius: 12,
+    backgroundColor: theme.accent, paddingVertical: 14, borderRadius: 12,
     alignItems: 'center', marginTop: 12,
   },
-  primaryBtnText: { color: '#fff', fontWeight: '700', fontSize: 15 },
+  primaryBtnText: { color: theme.text, fontWeight: '700', fontSize: 15 },
   btnDisabled: { opacity: 0.6 },
   section: { marginTop: 20 },
   sectionTitle: {
-    color: COLORS.textSecondary, fontSize: 12, fontWeight: '700',
+    color: theme.textSecondary, fontSize: 12, fontWeight: '700',
     textTransform: 'uppercase', letterSpacing: 1, marginBottom: 8,
   },
   toggleRow: {
     flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between',
     marginBottom: 12,
   },
-  settingLabel: { color: COLORS.text, fontSize: 14, fontWeight: '600' },
-  settingDesc: { color: COLORS.textSecondary, fontSize: 12, marginTop: 2 },
+  settingLabel: { color: theme.text, fontSize: 14, fontWeight: '600' },
+  settingDesc: { color: theme.textSecondary, fontSize: 12, marginTop: 2 },
   frequencyRow: { marginTop: 8 },
   chipRow: { flexDirection: 'row', gap: 8 },
   chip: {
     paddingHorizontal: 16, paddingVertical: 8, borderRadius: 10,
-    backgroundColor: COLORS.background, borderWidth: 1, borderColor: COLORS.border,
+    backgroundColor: theme.background, borderWidth: 1, borderColor: theme.border,
   },
-  chipActive: { backgroundColor: COLORS.accent, borderColor: COLORS.accent },
-  chipText: { color: COLORS.textSecondary, fontSize: 13, fontWeight: '600' },
-  chipTextActive: { color: '#fff' },
-  nextScheduled: { color: COLORS.success, fontSize: 12, marginTop: 12 },
+  chipActive: { backgroundColor: theme.accent, borderColor: theme.accent },
+  chipText: { color: theme.textSecondary, fontSize: 13, fontWeight: '600' },
+  chipTextActive: { color: theme.text },
+  nextScheduled: { color: theme.success, fontSize: 12, marginTop: 12 },
   tableGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 8, marginBottom: 12 },
   tableChip: {
     paddingHorizontal: 12, paddingVertical: 6, borderRadius: 8,
-    backgroundColor: COLORS.background, borderWidth: 1, borderColor: COLORS.border,
+    backgroundColor: theme.background, borderWidth: 1, borderColor: theme.border,
   },
-  tableChipActive: { backgroundColor: COLORS.accent + '33', borderColor: COLORS.accent },
-  tableChipText: { color: COLORS.textSecondary, fontSize: 12, fontWeight: '600', textTransform: 'capitalize' },
-  tableChipTextActive: { color: COLORS.accent },
+  tableChipActive: { backgroundColor: theme.accent + '33', borderColor: theme.accent },
+  tableChipText: { color: theme.textSecondary, fontSize: 12, fontWeight: '600', textTransform: 'capitalize' },
+  tableChipTextActive: { color: theme.accent },
   exportBtn: {
-    backgroundColor: COLORS.accent, paddingVertical: 12, borderRadius: 10,
+    backgroundColor: theme.accent, paddingVertical: 12, borderRadius: 10,
     alignItems: 'center',
   },
-  exportBtnText: { color: '#fff', fontWeight: '700', fontSize: 14 },
+  exportBtnText: { color: theme.text, fontWeight: '700', fontSize: 14 },
   errorContainer: { padding: 16, alignItems: 'center' },
-  errorText: { color: COLORS.error, fontSize: 14 },
+  errorText: { color: theme.error, fontSize: 14 },
   emptyState: { alignItems: 'center', paddingVertical: 40 },
   emptyIcon: {
-    fontSize: 28, fontWeight: '700', color: COLORS.accent,
-    backgroundColor: COLORS.accent + '22', width: 56, height: 56,
+    fontSize: 28, fontWeight: '700', color: theme.accent,
+    backgroundColor: theme.accent + '22', width: 56, height: 56,
     borderRadius: 28, textAlign: 'center', lineHeight: 56, marginBottom: 12,
   },
-  emptyTitle: { color: COLORS.text, fontSize: 18, fontWeight: '700' },
-  emptySubtitle: { color: COLORS.textSecondary, fontSize: 14, marginTop: 4 },
+  emptyTitle: { color: theme.text, fontSize: 18, fontWeight: '700' },
+  emptySubtitle: { color: theme.textSecondary, fontSize: 14, marginTop: 4 },
   backupCard: {
-    backgroundColor: COLORS.card, borderRadius: 12, padding: 14, marginBottom: 8,
-    borderWidth: 1, borderColor: COLORS.border,
+    backgroundColor: theme.surface, borderRadius: 12, padding: 14, marginBottom: 8,
+    borderWidth: 1, borderColor: theme.border,
     flexDirection: 'row', alignItems: 'center',
   },
-  backupFilename: { color: COLORS.text, fontSize: 14, fontWeight: '600' },
-  backupInfo: { color: COLORS.textSecondary, fontSize: 12, marginTop: 4 },
+  backupFilename: { color: theme.text, fontSize: 14, fontWeight: '600' },
+  backupInfo: { color: theme.textSecondary, fontSize: 12, marginTop: 4 },
   statusBadge: {
     alignSelf: 'flex-start', paddingHorizontal: 8, paddingVertical: 2,
     borderRadius: 6, marginTop: 6,

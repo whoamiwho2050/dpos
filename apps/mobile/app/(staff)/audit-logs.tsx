@@ -5,6 +5,7 @@ import {
 } from 'react-native';
 import { useApi } from '@/hooks/useApi';
 
+import { useTheme, typography, spacing, radius } from '@/lib/theme';
 // ---------------------------------------------------------------------------
 // Types
 // ---------------------------------------------------------------------------
@@ -26,11 +27,6 @@ type ActionFilter = '' | 'login' | 'order' | 'payment' | 'stock' | 'settings' | 
 // ---------------------------------------------------------------------------
 // Constants
 // ---------------------------------------------------------------------------
-const COLORS = {
-  background: '#1a1a2e', card: '#16213e', accent: '#6c63ff', text: '#ffffff',
-  textSecondary: '#8888aa', success: '#00c853', warning: '#ffa726',
-  error: '#ef5350', border: '#2d2d44',
-};
 
 const ACTION_TYPES: { value: ActionFilter; label: string }[] = [
   { value: '', label: 'All' },
@@ -63,6 +59,8 @@ const ACTION_COLORS: Record<string, { bg: string; fg: string }> = {
 // Main Component
 // ---------------------------------------------------------------------------
 export default function AuditLogsScreen() {
+  const theme = useTheme();
+  const styles = createStyles(theme);
   const api = useApi();
   const [logs, setLogs] = useState<AuditLog[]>([]);
   const [loading, setLoading] = useState(true);
@@ -150,10 +148,22 @@ export default function AuditLogsScreen() {
   };
 
   // --------------------------------------------------
+  // Sub-components
+  // --------------------------------------------------
+  function DetailRow({ label, value }: { label: string; value: string }) {
+    return (
+      <View style={styles.detailRow}>
+        <Text style={styles.detailLabel}>{label}</Text>
+        <Text style={styles.detailValue}>{value}</Text>
+      </View>
+    );
+  }
+
+  // --------------------------------------------------
   // Render
   // --------------------------------------------------
   const renderLog = ({ item }: { item: AuditLog }) => {
-    const ac = ACTION_COLORS[item.action] || { bg: COLORS.border, fg: COLORS.textSecondary };
+    const ac = ACTION_COLORS[item.action] || { bg: theme.border, fg: theme.textSecondary };
     return (
       <Pressable style={styles.logCard} onPress={() => openDetail(item)}>
         <View style={styles.logHeader}>
@@ -189,7 +199,7 @@ export default function AuditLogsScreen() {
           value={search}
           onChangeText={setSearch}
           placeholder="Search logs..."
-          placeholderTextColor={COLORS.textSecondary}
+          placeholderTextColor={theme.textSecondary}
         />
         <Pressable style={styles.exportBtn} onPress={exportLogs}>
           <Text style={styles.exportBtnText}>Export</Text>
@@ -214,7 +224,7 @@ export default function AuditLogsScreen() {
       {/* List */}
       {loading ? (
         <View style={styles.loadingContainer}>
-          <ActivityIndicator size="large" color={COLORS.accent} />
+          <ActivityIndicator size="large" color={theme.accent} />
         </View>
       ) : error ? (
         <View style={styles.errorContainer}>
@@ -230,7 +240,7 @@ export default function AuditLogsScreen() {
           renderItem={renderLog}
           contentContainerStyle={styles.listContent}
           refreshControl={
-            <RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={COLORS.accent} />
+            <RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={theme.accent} />
           }
           ListEmptyComponent={
             <View style={styles.emptyState}>
@@ -297,105 +307,93 @@ export default function AuditLogsScreen() {
 }
 
 // ---------------------------------------------------------------------------
-// Sub-components
-// ---------------------------------------------------------------------------
-function DetailRow({ label, value }: { label: string; value: string }) {
-  return (
-    <View style={styles.detailRow}>
-      <Text style={styles.detailLabel}>{label}</Text>
-      <Text style={styles.detailValue}>{value}</Text>
-    </View>
-  );
-}
-
-// ---------------------------------------------------------------------------
 // Styles
 // ---------------------------------------------------------------------------
-const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: COLORS.background },
+const createStyles = (theme: any) => StyleSheet.create({
+  container: { flex: 1, backgroundColor: theme.background },
   searchBar: {
     flexDirection: 'row', paddingHorizontal: 12, paddingVertical: 8, gap: 8,
   },
   searchInput: {
-    flex: 1, backgroundColor: COLORS.card, color: COLORS.text, borderRadius: 10,
+    flex: 1, backgroundColor: theme.surface, color: theme.text, borderRadius: 10,
     paddingHorizontal: 14, paddingVertical: 10, fontSize: 14,
-    borderWidth: 1, borderColor: COLORS.border,
+    borderWidth: 1, borderColor: theme.border,
   },
   exportBtn: {
-    backgroundColor: COLORS.border, paddingHorizontal: 16, paddingVertical: 10,
+    backgroundColor: theme.border, paddingHorizontal: 16, paddingVertical: 10,
     borderRadius: 10, justifyContent: 'center',
   },
-  exportBtnText: { color: COLORS.textSecondary, fontWeight: '600', fontSize: 13 },
+  exportBtnText: { color: theme.textSecondary, fontWeight: '600', fontSize: 13 },
   filterBar: { maxHeight: 44, paddingHorizontal: 12, marginBottom: 4 },
   filterChip: {
     paddingHorizontal: 14, paddingVertical: 6, borderRadius: 16,
-    backgroundColor: COLORS.card, marginRight: 8, borderWidth: 1, borderColor: COLORS.border,
+    backgroundColor: theme.surface, marginRight: 8, borderWidth: 1, borderColor: theme.border,
   },
-  filterChipActive: { backgroundColor: COLORS.accent, borderColor: COLORS.accent },
-  filterChipText: { color: COLORS.textSecondary, fontSize: 12, fontWeight: '600' },
-  filterChipTextActive: { color: '#fff' },
+  filterChipActive: { backgroundColor: theme.accent, borderColor: theme.accent },
+  filterChipText: { color: theme.textSecondary, fontSize: 12, fontWeight: '600' },
+  filterChipTextActive: { color: theme.text },
   listContent: { padding: 12, paddingBottom: 40 },
   loadingContainer: { flex: 1, justifyContent: 'center', alignItems: 'center' },
   errorContainer: { flex: 1, justifyContent: 'center', alignItems: 'center', padding: 20 },
-  errorText: { color: COLORS.error, fontSize: 14, marginBottom: 12 },
-  retryBtn: { backgroundColor: COLORS.accent, paddingHorizontal: 20, paddingVertical: 10, borderRadius: 8 },
-  retryBtnText: { color: '#fff', fontWeight: '600' },
+  errorText: { color: theme.error, fontSize: 14, marginBottom: 12 },
+  retryBtn: { backgroundColor: theme.accent, paddingHorizontal: 20, paddingVertical: 10, borderRadius: 8 },
+  retryBtnText: { color: theme.text, fontWeight: '600' },
   logCard: {
-    backgroundColor: COLORS.card, borderRadius: 12, padding: 14, marginBottom: 8,
-    borderWidth: 1, borderColor: COLORS.border,
+    backgroundColor: theme.surface, borderRadius: 12, padding: 14, marginBottom: 8,
+    borderWidth: 1, borderColor: theme.border,
   },
   logHeader: {
     flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 8,
   },
   actionBadge: { paddingHorizontal: 8, paddingVertical: 3, borderRadius: 6 },
   actionText: { fontSize: 11, fontWeight: '700', textTransform: 'capitalize' },
-  logTime: { color: COLORS.textSecondary, fontSize: 12 },
+  logTime: { color: theme.textSecondary, fontSize: 12 },
   logBody: { marginBottom: 6 },
-  logUser: { color: COLORS.text, fontSize: 14, fontWeight: '600' },
-  logDetails: { color: COLORS.textSecondary, fontSize: 13, marginTop: 4 },
-  logDate: { color: COLORS.textSecondary, fontSize: 11 },
+  logUser: { color: theme.text, fontSize: 14, fontWeight: '600' },
+  logDetails: { color: theme.textSecondary, fontSize: 13, marginTop: 4 },
+  logDate: { color: theme.textSecondary, fontSize: 11 },
   emptyState: { alignItems: 'center', paddingVertical: 60 },
   emptyIcon: {
-    fontSize: 28, fontWeight: '700', color: COLORS.accent,
-    backgroundColor: COLORS.accent + '22', width: 56, height: 56,
+    fontSize: 28, fontWeight: '700', color: theme.accent,
+    backgroundColor: theme.accent + '22', width: 56, height: 56,
     borderRadius: 28, textAlign: 'center', lineHeight: 56, marginBottom: 12,
   },
-  emptyTitle: { color: COLORS.text, fontSize: 18, fontWeight: '700' },
-  emptySubtitle: { color: COLORS.textSecondary, fontSize: 14, marginTop: 4 },
+  emptyTitle: { color: theme.text, fontSize: 18, fontWeight: '700' },
+  emptySubtitle: { color: theme.textSecondary, fontSize: 14, marginTop: 4 },
   // Detail modal
   detailOverlay: {
     flex: 1, backgroundColor: 'rgba(0,0,0,0.6)', justifyContent: 'flex-end',
   },
   detailModal: {
-    backgroundColor: COLORS.background, borderTopLeftRadius: 20, borderTopRightRadius: 20,
+    backgroundColor: theme.background, borderTopLeftRadius: 20, borderTopRightRadius: 20,
     maxHeight: '80%', minHeight: 300,
   },
   detailHeader: {
     flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center',
-    padding: 16, borderBottomWidth: 1, borderBottomColor: COLORS.border,
+    padding: 16, borderBottomWidth: 1, borderBottomColor: theme.border,
   },
-  detailTitle: { color: COLORS.text, fontSize: 16, fontWeight: '700' },
-  detailClose: { color: COLORS.error, fontSize: 14, fontWeight: '600' },
+  detailTitle: { color: theme.text, fontSize: 16, fontWeight: '700' },
+  detailClose: { color: theme.error, fontSize: 14, fontWeight: '600' },
   detailContent: { padding: 16, paddingBottom: 40 },
   detailRow: {
     flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-start',
-    paddingVertical: 10, borderBottomWidth: 1, borderBottomColor: COLORS.border,
+    paddingVertical: 10, borderBottomWidth: 1, borderBottomColor: theme.border,
   },
-  detailLabel: { color: COLORS.textSecondary, fontSize: 13, width: 100 },
-  detailValue: { color: COLORS.text, fontSize: 14, fontWeight: '500', flex: 1, textAlign: 'right' },
+  detailLabel: { color: theme.textSecondary, fontSize: 13, width: 100 },
+  detailValue: { color: theme.text, fontSize: 14, fontWeight: '500', flex: 1, textAlign: 'right' },
   metadataSection: { marginTop: 16 },
   metadataTitle: {
-    color: COLORS.textSecondary, fontSize: 12, fontWeight: '700',
+    color: theme.textSecondary, fontSize: 12, fontWeight: '700',
     textTransform: 'uppercase', marginBottom: 8,
   },
   metadataBox: {
-    backgroundColor: COLORS.card, borderRadius: 10, padding: 12,
-    borderWidth: 1, borderColor: COLORS.border,
+    backgroundColor: theme.surface, borderRadius: 10, padding: 12,
+    borderWidth: 1, borderColor: theme.border,
   },
-  metadataText: { color: COLORS.textSecondary, fontSize: 12, fontFamily: 'monospace' },
+  metadataText: { color: theme.textSecondary, fontSize: 12, fontFamily: 'monospace' },
   metadataRow: {
     flexDirection: 'row', paddingVertical: 4,
   },
-  metadataKey: { color: COLORS.accent, fontSize: 12, fontWeight: '600', marginRight: 8 },
-  metadataValue: { color: COLORS.text, fontSize: 12, flex: 1 },
+  metadataKey: { color: theme.accent, fontSize: 12, fontWeight: '600', marginRight: 8 },
+  metadataValue: { color: theme.text, fontSize: 12, flex: 1 },
 });

@@ -6,6 +6,7 @@ import {
 } from 'react-native';
 import { useApi } from '@/hooks/useApi';
 
+import { useTheme, typography, spacing, radius } from '@/lib/theme';
 // ---------------------------------------------------------------------------
 // Types
 // ---------------------------------------------------------------------------
@@ -34,11 +35,6 @@ interface Webhook {
 // ---------------------------------------------------------------------------
 // Constants
 // ---------------------------------------------------------------------------
-const COLORS = {
-  background: '#1a1a2e', card: '#16213e', accent: '#6c63ff', text: '#ffffff',
-  textSecondary: '#8888aa', success: '#00c853', warning: '#ffa726',
-  error: '#ef5350', border: '#2d2d44',
-};
 
 const PERMISSION_SCOPES = [
   'orders.read', 'orders.write', 'menu.read', 'menu.write',
@@ -57,6 +53,8 @@ const WEBHOOK_EVENTS = [
 // Main Component
 // ---------------------------------------------------------------------------
 export default function ApiManagementScreen() {
+  const theme = useTheme();
+  const styles = createStyles(theme);
   const api = useApi();
   const [activeTab, setActiveTab] = useState<'keys' | 'webhooks'>('keys');
   const [apiKeys, setApiKeys] = useState<ApiKey[]>([]);
@@ -247,10 +245,10 @@ export default function ApiManagementScreen() {
           <Text style={styles.itemKey}>{item.key_masked || `${item.key_prefix}...`}</Text>
         </View>
         <View style={[styles.statusBadge, {
-          backgroundColor: item.is_active ? COLORS.success + '22' : COLORS.error + '22',
+          backgroundColor: item.is_active ? theme.success + '22' : theme.error + '22',
         }]}>
           <Text style={[styles.statusText, {
-            color: item.is_active ? COLORS.success : COLORS.error,
+            color: item.is_active ? theme.success : theme.error,
           }]}>
             {item.is_active ? 'Active' : 'Revoked'}
           </Text>
@@ -280,10 +278,10 @@ export default function ApiManagementScreen() {
       )}
       {item.is_active && (
         <Pressable
-          style={[styles.actionBtn, { backgroundColor: COLORS.error + '22' }]}
+          style={[styles.actionBtn, { backgroundColor: theme.error + '22' }]}
           onPress={() => revokeKey(item)}
         >
-          <Text style={[styles.actionBtnText, { color: COLORS.error }]}>Revoke</Text>
+          <Text style={[styles.actionBtnText, { color: theme.error }]}>Revoke</Text>
         </Pressable>
       )}
     </View>
@@ -301,8 +299,8 @@ export default function ApiManagementScreen() {
         <Switch
           value={item.is_active}
           onValueChange={() => toggleWebhookActive(item)}
-          trackColor={{ false: COLORS.border, true: COLORS.accent + '88' }}
-          thumbColor={item.is_active ? COLORS.accent : '#666'}
+          trackColor={{ false: theme.border, true: theme.accent + '88' }}
+          thumbColor={item.is_active ? theme.accent : '#666'}
         />
       </View>
       <View style={styles.eventsRow}>
@@ -322,19 +320,19 @@ export default function ApiManagementScreen() {
       )}
       <View style={styles.webhookActions}>
         <Pressable
-          style={[styles.actionBtn, { backgroundColor: COLORS.accent + '22' }]}
+          style={[styles.actionBtn, { backgroundColor: theme.accent + '22' }]}
           onPress={() => testWebhook(item.id)}
           disabled={testingWebhookId === item.id}
         >
-          <Text style={[styles.actionBtnText, { color: COLORS.accent }]}>
+          <Text style={[styles.actionBtnText, { color: theme.accent }]}>
             {testingWebhookId === item.id ? 'Testing...' : 'Test'}
           </Text>
         </Pressable>
         <Pressable
-          style={[styles.actionBtn, { backgroundColor: COLORS.error + '22' }]}
+          style={[styles.actionBtn, { backgroundColor: theme.error + '22' }]}
           onPress={() => deleteWebhook(item.id)}
         >
-          <Text style={[styles.actionBtnText, { color: COLORS.error }]}>Delete</Text>
+          <Text style={[styles.actionBtnText, { color: theme.error }]}>Delete</Text>
         </Pressable>
       </View>
     </View>
@@ -360,7 +358,7 @@ export default function ApiManagementScreen() {
       {/* Action Button */}
       <View style={styles.actionBar}>
         <Pressable
-          style={[styles.primaryBtn, { backgroundColor: COLORS.accent }]}
+          style={[styles.primaryBtn, { backgroundColor: theme.accent }]}
           onPress={() => activeTab === 'keys' ? setShowCreateKey(true) : setShowCreateWebhook(true)}
         >
           <Text style={styles.primaryBtnText}>
@@ -372,7 +370,7 @@ export default function ApiManagementScreen() {
       {/* List */}
       {loading ? (
         <View style={styles.loadingContainer}>
-          <ActivityIndicator size="large" color={COLORS.accent} />
+          <ActivityIndicator size="large" color={theme.accent} />
         </View>
       ) : error ? (
         <View style={styles.errorContainer}>
@@ -388,7 +386,7 @@ export default function ApiManagementScreen() {
           renderItem={activeTab === 'keys' ? renderApiKey : renderWebhook}
           contentContainerStyle={styles.listContent}
           refreshControl={
-            <RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={COLORS.accent} />
+            <RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={theme.accent} />
           }
           ListEmptyComponent={
             <View style={styles.emptyState}>
@@ -417,7 +415,7 @@ export default function ApiManagementScreen() {
               </Pressable>
               <Text style={styles.modalTitle}>Generate API Key</Text>
               <Pressable onPress={createApiKey} disabled={creatingKey}>
-                <Text style={[styles.modalClose, { color: COLORS.accent }]}>
+                <Text style={[styles.modalClose, { color: theme.accent }]}>
                   {creatingKey ? 'Creating...' : 'Create'}
                 </Text>
               </Pressable>
@@ -430,7 +428,7 @@ export default function ApiManagementScreen() {
                 value={keyForm.name}
                 onChangeText={(v) => setKeyForm((p) => ({ ...p, name: v }))}
                 placeholder="e.g. POS Integration, Mobile App"
-                placeholderTextColor={COLORS.textSecondary}
+                placeholderTextColor={theme.textSecondary}
               />
 
               <Text style={styles.formLabel}>Permissions</Text>
@@ -473,7 +471,7 @@ export default function ApiManagementScreen() {
               </Pressable>
               <Text style={styles.modalTitle}>Add Webhook</Text>
               <Pressable onPress={createWebhook} disabled={creatingWebhook}>
-                <Text style={[styles.modalClose, { color: COLORS.accent }]}>
+                <Text style={[styles.modalClose, { color: theme.accent }]}>
                   {creatingWebhook ? 'Creating...' : 'Create'}
                 </Text>
               </Pressable>
@@ -486,7 +484,7 @@ export default function ApiManagementScreen() {
                 value={webhookForm.url}
                 onChangeText={(v) => setWebhookForm((p) => ({ ...p, url: v }))}
                 placeholder="https://example.com/webhook"
-                placeholderTextColor={COLORS.textSecondary}
+                placeholderTextColor={theme.textSecondary}
                 autoCapitalize="none"
                 keyboardType="url"
               />
@@ -524,99 +522,99 @@ export default function ApiManagementScreen() {
 // ---------------------------------------------------------------------------
 // Styles
 // ---------------------------------------------------------------------------
-const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: COLORS.background },
+const createStyles = (theme: any) => StyleSheet.create({
+  container: { flex: 1, backgroundColor: theme.background },
   tabBar: {
-    flexDirection: 'row', borderBottomWidth: 1, borderBottomColor: COLORS.border,
+    flexDirection: 'row', borderBottomWidth: 1, borderBottomColor: theme.border,
   },
   tab: { flex: 1, paddingVertical: 12, alignItems: 'center' },
-  tabActive: { borderBottomWidth: 2, borderBottomColor: COLORS.accent },
-  tabText: { color: COLORS.textSecondary, fontSize: 14, fontWeight: '600' },
-  tabTextActive: { color: COLORS.accent },
+  tabActive: { borderBottomWidth: 2, borderBottomColor: theme.accent },
+  tabText: { color: theme.textSecondary, fontSize: 14, fontWeight: '600' },
+  tabTextActive: { color: theme.accent },
   actionBar: { paddingHorizontal: 12, paddingVertical: 8 },
   primaryBtn: {
     paddingVertical: 12, borderRadius: 10, alignItems: 'center',
   },
-  primaryBtnText: { color: '#fff', fontWeight: '700', fontSize: 14 },
+  primaryBtnText: { color: theme.text, fontWeight: '700', fontSize: 14 },
   listContent: { padding: 12, paddingBottom: 40 },
   loadingContainer: { flex: 1, justifyContent: 'center', alignItems: 'center' },
   errorContainer: { flex: 1, justifyContent: 'center', alignItems: 'center', padding: 20 },
-  errorText: { color: COLORS.error, fontSize: 14, marginBottom: 12 },
-  retryBtn: { backgroundColor: COLORS.accent, paddingHorizontal: 20, paddingVertical: 10, borderRadius: 8 },
-  retryBtnText: { color: '#fff', fontWeight: '600' },
+  errorText: { color: theme.error, fontSize: 14, marginBottom: 12 },
+  retryBtn: { backgroundColor: theme.accent, paddingHorizontal: 20, paddingVertical: 10, borderRadius: 8 },
+  retryBtnText: { color: theme.text, fontWeight: '600' },
   itemCard: {
-    backgroundColor: COLORS.card, borderRadius: 12, padding: 14, marginBottom: 10,
-    borderWidth: 1, borderColor: COLORS.border,
+    backgroundColor: theme.surface, borderRadius: 12, padding: 14, marginBottom: 10,
+    borderWidth: 1, borderColor: theme.border,
   },
   itemHeader: { flexDirection: 'row', alignItems: 'flex-start', marginBottom: 8 },
-  itemName: { color: COLORS.text, fontSize: 15, fontWeight: '700' },
+  itemName: { color: theme.text, fontSize: 15, fontWeight: '700' },
   itemKey: {
-    color: COLORS.textSecondary, fontSize: 12, marginTop: 4,
+    color: theme.textSecondary, fontSize: 12, marginTop: 4,
     fontFamily: Platform.OS === 'ios' ? 'Menlo' : 'monospace',
   },
   itemUrl: {
-    color: COLORS.text, fontSize: 13, fontWeight: '600',
+    color: theme.text, fontSize: 13, fontWeight: '600',
     fontFamily: Platform.OS === 'ios' ? 'Menlo' : 'monospace',
   },
   statusBadge: { paddingHorizontal: 8, paddingVertical: 3, borderRadius: 6 },
   statusText: { fontSize: 11, fontWeight: '700' },
   itemMeta: { flexDirection: 'row', gap: 16, marginBottom: 8 },
-  itemMetaText: { color: COLORS.textSecondary, fontSize: 11 },
+  itemMetaText: { color: theme.textSecondary, fontSize: 11 },
   permissionsRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginBottom: 10 },
   permChip: {
-    backgroundColor: COLORS.accent + '22', paddingHorizontal: 6, paddingVertical: 2, borderRadius: 4,
+    backgroundColor: theme.accent + '22', paddingHorizontal: 6, paddingVertical: 2, borderRadius: 4,
   },
-  permChipText: { color: COLORS.accent, fontSize: 10, fontWeight: '600' },
-  morePerms: { color: COLORS.textSecondary, fontSize: 10, alignSelf: 'center' },
+  permChipText: { color: theme.accent, fontSize: 10, fontWeight: '600' },
+  morePerms: { color: theme.textSecondary, fontSize: 10, alignSelf: 'center' },
   eventsRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginBottom: 8 },
   eventChip: {
-    backgroundColor: COLORS.warning + '22', paddingHorizontal: 6, paddingVertical: 2, borderRadius: 4,
+    backgroundColor: theme.warning + '22', paddingHorizontal: 6, paddingVertical: 2, borderRadius: 4,
   },
-  eventChipText: { color: COLORS.warning, fontSize: 10, fontWeight: '600' },
+  eventChipText: { color: theme.warning, fontSize: 10, fontWeight: '600' },
   actionBtn: { paddingHorizontal: 14, paddingVertical: 6, borderRadius: 8, alignSelf: 'flex-start' },
   actionBtnText: { fontSize: 12, fontWeight: '700' },
   webhookActions: { flexDirection: 'row', gap: 8, marginTop: 8 },
   emptyState: { alignItems: 'center', paddingVertical: 60 },
   emptyIcon: {
-    fontSize: 28, fontWeight: '700', color: COLORS.accent,
-    backgroundColor: COLORS.accent + '22', width: 56, height: 56,
+    fontSize: 28, fontWeight: '700', color: theme.accent,
+    backgroundColor: theme.accent + '22', width: 56, height: 56,
     borderRadius: 28, textAlign: 'center', lineHeight: 56, marginBottom: 12,
   },
-  emptyTitle: { color: COLORS.text, fontSize: 18, fontWeight: '700' },
-  emptySubtitle: { color: COLORS.textSecondary, fontSize: 14, marginTop: 4 },
+  emptyTitle: { color: theme.text, fontSize: 18, fontWeight: '700' },
+  emptySubtitle: { color: theme.textSecondary, fontSize: 14, marginTop: 4 },
   // Modals
   modalHeader: {
     flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between',
     paddingHorizontal: 16, paddingVertical: 12,
-    borderBottomWidth: 1, borderBottomColor: COLORS.border,
+    borderBottomWidth: 1, borderBottomColor: theme.border,
   },
-  modalClose: { color: COLORS.error, fontSize: 15, fontWeight: '600' },
-  modalTitle: { color: COLORS.text, fontSize: 16, fontWeight: '700' },
+  modalClose: { color: theme.error, fontSize: 15, fontWeight: '600' },
+  modalTitle: { color: theme.text, fontSize: 16, fontWeight: '700' },
   formContent: { padding: 16, paddingBottom: 40 },
   formLabel: {
-    color: COLORS.textSecondary, fontSize: 12, fontWeight: '700',
+    color: theme.textSecondary, fontSize: 12, fontWeight: '700',
     textTransform: 'uppercase', marginTop: 16, marginBottom: 6,
   },
   formInput: {
-    backgroundColor: COLORS.card, color: COLORS.text, borderRadius: 8,
+    backgroundColor: theme.surface, color: theme.text, borderRadius: 8,
     paddingHorizontal: 12, paddingVertical: 10, fontSize: 14,
-    borderWidth: 1, borderColor: COLORS.border,
+    borderWidth: 1, borderColor: theme.border,
   },
-  formHint: { color: COLORS.textSecondary, fontSize: 11, marginBottom: 8 },
+  formHint: { color: theme.textSecondary, fontSize: 11, marginBottom: 8 },
   permGrid: { gap: 4 },
   permItem: {
     flexDirection: 'row', alignItems: 'center', paddingVertical: 10,
     paddingHorizontal: 12, borderRadius: 8,
-    backgroundColor: COLORS.card, borderWidth: 1, borderColor: COLORS.border,
+    backgroundColor: theme.surface, borderWidth: 1, borderColor: theme.border,
   },
-  permItemActive: { backgroundColor: COLORS.accent + '11', borderColor: COLORS.accent + '44' },
+  permItemActive: { backgroundColor: theme.accent + '11', borderColor: theme.accent + '44' },
   checkbox: {
     width: 20, height: 20, borderRadius: 4, borderWidth: 2,
-    borderColor: COLORS.border, marginRight: 10,
+    borderColor: theme.border, marginRight: 10,
     justifyContent: 'center', alignItems: 'center',
   },
-  checkboxActive: { backgroundColor: COLORS.accent, borderColor: COLORS.accent },
-  checkmark: { color: '#fff', fontSize: 12, fontWeight: '700' },
-  permItemText: { color: COLORS.textSecondary, fontSize: 13 },
-  permItemTextActive: { color: COLORS.text },
+  checkboxActive: { backgroundColor: theme.accent, borderColor: theme.accent },
+  checkmark: { color: theme.text, fontSize: 12, fontWeight: '700' },
+  permItemText: { color: theme.textSecondary, fontSize: 13 },
+  permItemTextActive: { color: theme.text },
 });

@@ -1,6 +1,9 @@
 import { View, Text, StyleSheet } from 'react-native';
 
+import { useTheme, typography, spacing, radius } from '@/lib/theme';
 export default function MarketplaceScreen() {
+  const theme = useTheme();
+  const styles = createStyles(theme);
   return (
     <View style={styles.container}>
       <Text style={styles.title}>Marketplace</Text>
@@ -9,8 +12,8 @@ export default function MarketplaceScreen() {
   );
 }
 
-const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: '#1a1a2e', justifyContent: 'center', alignItems: 'center' },
-  title: { fontSize: 24, fontWeight: 'bold', color: '#fff' },
-  subtitle: { fontSize: 16, color: '#8888aa', marginTop: 8 },
+const createStyles = (theme: any) => StyleSheet.create({
+  container: { flex: 1, backgroundColor: theme.background, justifyContent: 'center', alignItems: 'center' },
+  title: { fontSize: 24, fontWeight: 'bold', color: theme.text },
+  subtitle: { fontSize: 16, color: theme.textSecondary, marginTop: 8 },
 });

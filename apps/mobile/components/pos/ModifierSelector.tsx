@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { View, Text, Pressable, Modal, ScrollView, StyleSheet } from 'react-native';
 
+import { useTheme, typography, spacing, radius } from '@/lib/theme';
 interface Modifier {
   id: number;
   name: string;
@@ -30,6 +31,8 @@ export function ModifierSelector({
   onConfirm,
   onClose,
 }: ModifierSelectorProps) {
+  const theme = useTheme();
+  const styles = createStyles(theme);
   const [selected, setSelected] = useState<Map<number, Modifier[]>>(new Map());
 
   function toggleModifier(groupId: number, modifier: Modifier, maxSelections: number) {
@@ -138,10 +141,10 @@ export function ModifierSelector({
   );
 }
 
-const styles = StyleSheet.create({
+const createStyles = (theme: any) => StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: '#1a1a2e',
+    backgroundColor: theme.background,
     padding: 24,
   },
   header: {
@@ -151,12 +154,12 @@ const styles = StyleSheet.create({
     marginBottom: 24,
   },
   title: {
-    color: '#fff',
+    color: theme.text,
     fontSize: 22,
     fontWeight: 'bold',
   },
   closeText: {
-    color: '#ef5350',
+    color: theme.error,
     fontSize: 16,
     fontWeight: '600',
   },
@@ -173,21 +176,21 @@ const styles = StyleSheet.create({
     marginBottom: 12,
   },
   groupName: {
-    color: '#fff',
+    color: theme.text,
     fontSize: 16,
     fontWeight: '700',
   },
   required: {
-    color: '#ef5350',
+    color: theme.error,
     fontSize: 11,
     fontWeight: '600',
-    backgroundColor: '#2d2d44',
+    backgroundColor: theme.border,
     paddingHorizontal: 6,
     paddingVertical: 2,
     borderRadius: 4,
   },
   maxSelect: {
-    color: '#8888aa',
+    color: theme.textSecondary,
     fontSize: 12,
     marginLeft: 'auto',
   },
@@ -195,47 +198,47 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     padding: 14,
-    backgroundColor: '#16213e',
+    backgroundColor: theme.surface,
     borderRadius: 10,
     marginBottom: 6,
     borderWidth: 1,
-    borderColor: '#2d2d44',
+    borderColor: theme.border,
     gap: 12,
   },
   modifierSelected: {
-    borderColor: '#6c63ff',
-    backgroundColor: '#1e2d4f',
+    borderColor: theme.accent,
+    backgroundColor: theme.surfaceLight,
   },
   checkbox: {
     width: 22,
     height: 22,
     borderRadius: 6,
     borderWidth: 2,
-    borderColor: '#2d2d44',
+    borderColor: theme.border,
     justifyContent: 'center',
     alignItems: 'center',
   },
   checkboxChecked: {
-    backgroundColor: '#6c63ff',
-    borderColor: '#6c63ff',
+    backgroundColor: theme.accent,
+    borderColor: theme.accent,
   },
   checkmark: {
-    color: '#fff',
+    color: theme.text,
     fontSize: 14,
     fontWeight: 'bold',
   },
   modifierName: {
-    color: '#fff',
+    color: theme.text,
     fontSize: 15,
     flex: 1,
   },
   modifierPrice: {
-    color: '#6c63ff',
+    color: theme.accent,
     fontSize: 14,
     fontWeight: '600',
   },
   confirmButton: {
-    backgroundColor: '#6c63ff',
+    backgroundColor: theme.accent,
     borderRadius: 12,
     paddingVertical: 16,
     alignItems: 'center',
@@ -245,7 +248,7 @@ const styles = StyleSheet.create({
     opacity: 0.5,
   },
   confirmText: {
-    color: '#fff',
+    color: theme.text,
     fontSize: 18,
     fontWeight: 'bold',
   },

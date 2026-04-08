@@ -6,6 +6,7 @@ import {
 } from 'react-native';
 import { useApi } from '@/hooks/useApi';
 
+import { useTheme, typography, spacing, radius } from '@/lib/theme';
 // ---------------------------------------------------------------------------
 // Types
 // ---------------------------------------------------------------------------
@@ -45,15 +46,10 @@ interface NewBOMLine {
 // ---------------------------------------------------------------------------
 // Constants
 // ---------------------------------------------------------------------------
-const COLORS = {
-  background: '#1a1a2e', card: '#16213e', accent: '#6c63ff', text: '#ffffff',
-  textSecondary: '#8888aa', success: '#00c853', warning: '#ffa726',
-  error: '#ef5350', border: '#2d2d44',
-};
 
 const TYPE_CONFIG: Record<string, { label: string; color: string }> = {
   purchased: { label: 'Raw Material', color: '#42a5f5' },
-  produced: { label: 'Prep Item', color: COLORS.success },
+  produced: { label: 'Prep Item', color: '#00c853' },
   phantom: { label: 'Assembly', color: '#ab47bc' },
 };
 
@@ -61,6 +57,8 @@ const TYPE_CONFIG: Record<string, { label: string; color: string }> = {
 // Component
 // ---------------------------------------------------------------------------
 export default function KitchenItemsScreen() {
+  const theme = useTheme();
+  const styles = createStyles(theme);
   const api = useApi();
   const [items, setItems] = useState<KitchenItem[]>([]);
   const [allItems, setAllItems] = useState<KitchenItem[]>([]);
@@ -261,19 +259,19 @@ export default function KitchenItemsScreen() {
                 <Text style={[styles.typeBadgeText, { color: typeCfg.color }]}>{typeCfg.label}</Text>
               </View>
               {item.category && (
-                <View style={[styles.typeBadge, { backgroundColor: COLORS.textSecondary + '22' }]}>
-                  <Text style={[styles.typeBadgeText, { color: COLORS.textSecondary }]}>{item.category}</Text>
+                <View style={[styles.typeBadge, { backgroundColor: theme.textSecondary + '22' }]}>
+                  <Text style={[styles.typeBadgeText, { color: theme.textSecondary }]}>{item.category}</Text>
                 </View>
               )}
               {isLow && (
-                <View style={[styles.typeBadge, { backgroundColor: COLORS.warning + '22' }]}>
-                  <Text style={[styles.typeBadgeText, { color: COLORS.warning }]}>Low</Text>
+                <View style={[styles.typeBadge, { backgroundColor: theme.warning + '22' }]}>
+                  <Text style={[styles.typeBadgeText, { color: theme.warning }]}>Low</Text>
                 </View>
               )}
             </View>
           </View>
           <View style={{ alignItems: 'flex-end' }}>
-            <Text style={[styles.qtyText, isLow && { color: COLORS.warning }]}>{item.quantity_on_hand}</Text>
+            <Text style={[styles.qtyText, isLow && { color: theme.warning }]}>{item.quantity_on_hand}</Text>
             <Text style={styles.unitText}>{item.unit}</Text>
             {item.cost_per_unit > 0 && <Text style={styles.costText}>${item.cost_per_unit.toFixed(2)}/unit</Text>}
           </View>
@@ -312,11 +310,11 @@ export default function KitchenItemsScreen() {
             {/* Actions */}
             <View style={styles.actionRow}>
               {item.item_type === 'produced' && (
-                <Pressable style={[styles.actionBtn, { backgroundColor: COLORS.success }]} onPress={() => openBatch(item)}>
+                <Pressable style={[styles.actionBtn, { backgroundColor: theme.success }]} onPress={() => openBatch(item)}>
                   <Text style={styles.actionBtnText}>Record Production</Text>
                 </Pressable>
               )}
-              <Pressable style={[styles.actionBtn, { backgroundColor: COLORS.accent }]} onPress={() => openForm(item)}>
+              <Pressable style={[styles.actionBtn, { backgroundColor: theme.accent }]} onPress={() => openForm(item)}>
                 <Text style={styles.actionBtnText}>Edit</Text>
               </Pressable>
             </View>
@@ -343,7 +341,7 @@ export default function KitchenItemsScreen() {
 
       {/* Search */}
       <View style={styles.searchRow}>
-        <TextInput style={styles.searchInput} placeholder="Search items..." placeholderTextColor={COLORS.textSecondary} value={searchDraft} onChangeText={setSearchDraft} />
+        <TextInput style={styles.searchInput} placeholder="Search items..." placeholderTextColor={theme.textSecondary} value={searchDraft} onChangeText={setSearchDraft} />
       </View>
 
       {/* Type filter */}
@@ -386,7 +384,7 @@ export default function KitchenItemsScreen() {
       {/* Content */}
       {loading ? (
         <View style={styles.centered}>
-          <ActivityIndicator size="large" color={COLORS.accent} />
+          <ActivityIndicator size="large" color={theme.accent} />
           <Text style={styles.loadingText}>Loading kitchen items...</Text>
         </View>
       ) : (
@@ -395,7 +393,7 @@ export default function KitchenItemsScreen() {
           keyExtractor={item => String(item.id)}
           renderItem={renderItem}
           contentContainerStyle={styles.listContent}
-          refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={COLORS.accent} />}
+          refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={theme.accent} />}
           ListEmptyComponent={
             <View style={styles.emptyState}>
               <Text style={styles.emptyIcon}>&#x1F4E6;</Text>
@@ -433,16 +431,16 @@ export default function KitchenItemsScreen() {
               </View>
 
               <Text style={styles.fieldLabel}>Name *</Text>
-              <TextInput style={styles.input} value={form.name} onChangeText={v => setForm(f => ({ ...f, name: v }))} placeholder="Item name" placeholderTextColor={COLORS.textSecondary} />
+              <TextInput style={styles.input} value={form.name} onChangeText={v => setForm(f => ({ ...f, name: v }))} placeholder="Item name" placeholderTextColor={theme.textSecondary} />
 
               <View style={{ flexDirection: 'row', gap: 12 }}>
                 <View style={{ flex: 1 }}>
                   <Text style={styles.fieldLabel}>Unit</Text>
-                  <TextInput style={styles.input} value={form.unit} onChangeText={v => setForm(f => ({ ...f, unit: v }))} placeholder="kg, L, each" placeholderTextColor={COLORS.textSecondary} />
+                  <TextInput style={styles.input} value={form.unit} onChangeText={v => setForm(f => ({ ...f, unit: v }))} placeholder="kg, L, each" placeholderTextColor={theme.textSecondary} />
                 </View>
                 <View style={{ flex: 1 }}>
                   <Text style={styles.fieldLabel}>Category</Text>
-                  <TextInput style={styles.input} value={form.category} onChangeText={v => setForm(f => ({ ...f, category: v }))} placeholder="e.g. Produce" placeholderTextColor={COLORS.textSecondary} />
+                  <TextInput style={styles.input} value={form.category} onChangeText={v => setForm(f => ({ ...f, category: v }))} placeholder="e.g. Produce" placeholderTextColor={theme.textSecondary} />
                 </View>
               </View>
 
@@ -462,11 +460,11 @@ export default function KitchenItemsScreen() {
               <View style={{ flexDirection: 'row', gap: 12 }}>
                 <View style={{ flex: 1 }}>
                   <Text style={styles.fieldLabel}>Min Threshold</Text>
-                  <TextInput style={styles.input} value={form.min_threshold} onChangeText={v => setForm(f => ({ ...f, min_threshold: v }))} keyboardType="decimal-pad" placeholder="Optional" placeholderTextColor={COLORS.textSecondary} />
+                  <TextInput style={styles.input} value={form.min_threshold} onChangeText={v => setForm(f => ({ ...f, min_threshold: v }))} keyboardType="decimal-pad" placeholder="Optional" placeholderTextColor={theme.textSecondary} />
                 </View>
                 <View style={{ flex: 1 }}>
                   <Text style={styles.fieldLabel}>Par Level</Text>
-                  <TextInput style={styles.input} value={form.par_level} onChangeText={v => setForm(f => ({ ...f, par_level: v }))} keyboardType="decimal-pad" placeholder="Optional" placeholderTextColor={COLORS.textSecondary} />
+                  <TextInput style={styles.input} value={form.par_level} onChangeText={v => setForm(f => ({ ...f, par_level: v }))} keyboardType="decimal-pad" placeholder="Optional" placeholderTextColor={theme.textSecondary} />
                 </View>
               </View>
 
@@ -495,7 +493,7 @@ export default function KitchenItemsScreen() {
                         </View>
                       </ScrollView>
                       <View style={{ flexDirection: 'row', gap: 8 }}>
-                        <TextInput style={[styles.input, { flex: 1 }]} value={line.quantity} onChangeText={v => updateBomLine(idx, 'quantity', v)} placeholder="Qty" placeholderTextColor={COLORS.textSecondary} keyboardType="decimal-pad" />
+                        <TextInput style={[styles.input, { flex: 1 }]} value={line.quantity} onChangeText={v => updateBomLine(idx, 'quantity', v)} placeholder="Qty" placeholderTextColor={theme.textSecondary} keyboardType="decimal-pad" />
                         <Pressable style={styles.removeBtn} onPress={() => removeBomLine(idx)}>
                           <Text style={styles.removeBtnText}>X</Text>
                         </Pressable>
@@ -517,7 +515,7 @@ export default function KitchenItemsScreen() {
             <Text style={styles.batchSubtitle}>{batchItem?.name}</Text>
 
             <Text style={styles.fieldLabel}>Quantity Produced</Text>
-            <TextInput style={styles.input} value={batchQty} onChangeText={setBatchQty} keyboardType="decimal-pad" placeholder={`Amount in ${batchItem?.unit || 'units'}`} placeholderTextColor={COLORS.textSecondary} autoFocus />
+            <TextInput style={styles.input} value={batchQty} onChangeText={setBatchQty} keyboardType="decimal-pad" placeholder={`Amount in ${batchItem?.unit || 'units'}`} placeholderTextColor={theme.textSecondary} autoFocus />
 
             {batchItem && batchQty ? (
               <View style={styles.batchEstimate}>
@@ -528,10 +526,10 @@ export default function KitchenItemsScreen() {
             ) : null}
 
             <View style={{ flexDirection: 'row', gap: 8, marginTop: 16 }}>
-              <Pressable style={[styles.batchBtn, { backgroundColor: COLORS.border }]} onPress={() => setShowBatch(false)}>
+              <Pressable style={[styles.batchBtn, { backgroundColor: theme.border }]} onPress={() => setShowBatch(false)}>
                 <Text style={styles.batchBtnText}>Cancel</Text>
               </Pressable>
-              <Pressable style={[styles.batchBtn, { backgroundColor: COLORS.success, flex: 2 }]} onPress={handleBatch} disabled={batchProducing}>
+              <Pressable style={[styles.batchBtn, { backgroundColor: theme.success, flex: 2 }]} onPress={handleBatch} disabled={batchProducing}>
                 <Text style={styles.batchBtnText}>{batchProducing ? 'Recording...' : 'Record'}</Text>
               </Pressable>
             </View>
@@ -545,94 +543,94 @@ export default function KitchenItemsScreen() {
 // ---------------------------------------------------------------------------
 // Styles
 // ---------------------------------------------------------------------------
-const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: COLORS.background },
+const createStyles = (theme: any) => StyleSheet.create({
+  container: { flex: 1, backgroundColor: theme.background },
   header: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingHorizontal: 16, paddingVertical: 10 },
-  headerTitle: { color: COLORS.text, fontSize: 24, fontWeight: 'bold' },
-  headerSub: { color: COLORS.textSecondary, fontSize: 13, marginTop: 2 },
-  addBtn: { backgroundColor: COLORS.accent, paddingHorizontal: 16, paddingVertical: 10, borderRadius: 8 },
-  addBtnText: { color: COLORS.text, fontWeight: '700', fontSize: 14 },
+  headerTitle: { color: theme.text, fontSize: 24, fontWeight: 'bold' },
+  headerSub: { color: theme.textSecondary, fontSize: 13, marginTop: 2 },
+  addBtn: { backgroundColor: theme.accent, paddingHorizontal: 16, paddingVertical: 10, borderRadius: 8 },
+  addBtnText: { color: theme.text, fontWeight: '700', fontSize: 14 },
 
   searchRow: { paddingHorizontal: 12, marginBottom: 8 },
-  searchInput: { backgroundColor: COLORS.card, borderRadius: 10, paddingHorizontal: 14, paddingVertical: 10, color: COLORS.text, fontSize: 14, borderWidth: 1, borderColor: COLORS.border },
+  searchInput: { backgroundColor: theme.surface, borderRadius: 10, paddingHorizontal: 14, paddingVertical: 10, color: theme.text, fontSize: 14, borderWidth: 1, borderColor: theme.border },
 
   filterScroll: { maxHeight: 40, marginBottom: 8 },
   filterContent: { paddingHorizontal: 12, gap: 6 },
-  filterChip: { paddingHorizontal: 12, paddingVertical: 8, borderRadius: 8, backgroundColor: COLORS.card, borderWidth: 1, borderColor: COLORS.border },
-  filterChipActive: { backgroundColor: COLORS.accent, borderColor: COLORS.accent },
-  filterChipText: { color: COLORS.textSecondary, fontSize: 12, fontWeight: '600' },
-  filterChipTextActive: { color: COLORS.text },
+  filterChip: { paddingHorizontal: 12, paddingVertical: 8, borderRadius: 8, backgroundColor: theme.surface, borderWidth: 1, borderColor: theme.border },
+  filterChipActive: { backgroundColor: theme.accent, borderColor: theme.accent },
+  filterChipText: { color: theme.textSecondary, fontSize: 12, fontWeight: '600' },
+  filterChipTextActive: { color: theme.text },
 
   reorderSection: { paddingHorizontal: 12, marginBottom: 8 },
-  reorderTitle: { color: COLORS.warning, fontSize: 13, fontWeight: '700', marginBottom: 6 },
-  reorderChip: { backgroundColor: COLORS.warning + '11', borderRadius: 8, paddingHorizontal: 10, paddingVertical: 6, borderWidth: 1, borderColor: COLORS.warning + '33', minWidth: 100 },
-  reorderChipName: { color: COLORS.text, fontSize: 12, fontWeight: '600' },
-  reorderChipQty: { color: COLORS.warning, fontSize: 11, marginTop: 2 },
+  reorderTitle: { color: theme.warning, fontSize: 13, fontWeight: '700', marginBottom: 6 },
+  reorderChip: { backgroundColor: theme.warning + '11', borderRadius: 8, paddingHorizontal: 10, paddingVertical: 6, borderWidth: 1, borderColor: theme.warning + '33', minWidth: 100 },
+  reorderChipName: { color: theme.text, fontSize: 12, fontWeight: '600' },
+  reorderChipQty: { color: theme.warning, fontSize: 11, marginTop: 2 },
 
-  errorBanner: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', backgroundColor: COLORS.error + '22', marginHorizontal: 12, marginBottom: 8, paddingHorizontal: 14, paddingVertical: 8, borderRadius: 8 },
-  errorText: { color: COLORS.error, fontSize: 13, flex: 1 },
-  retryText: { color: COLORS.accent, fontSize: 13, fontWeight: '700' },
+  errorBanner: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', backgroundColor: theme.error + '22', marginHorizontal: 12, marginBottom: 8, paddingHorizontal: 14, paddingVertical: 8, borderRadius: 8 },
+  errorText: { color: theme.error, fontSize: 13, flex: 1 },
+  retryText: { color: theme.accent, fontSize: 13, fontWeight: '700' },
   centered: { flex: 1, justifyContent: 'center', alignItems: 'center', gap: 12 },
-  loadingText: { color: COLORS.textSecondary, fontSize: 14 },
+  loadingText: { color: theme.textSecondary, fontSize: 14 },
   listContent: { padding: 12, gap: 10, paddingBottom: 32 },
   emptyState: { alignItems: 'center', paddingVertical: 48 },
   emptyIcon: { fontSize: 40, marginBottom: 12 },
-  emptyTitle: { color: COLORS.textSecondary, fontSize: 16, fontWeight: '600' },
+  emptyTitle: { color: theme.textSecondary, fontSize: 16, fontWeight: '600' },
   emptySub: { color: '#555', fontSize: 13, marginTop: 4 },
-  emptyHint: { color: COLORS.textSecondary, fontSize: 13, fontStyle: 'italic', marginBottom: 12 },
+  emptyHint: { color: theme.textSecondary, fontSize: 13, fontStyle: 'italic', marginBottom: 12 },
 
   // Item card
-  itemCard: { backgroundColor: COLORS.card, borderRadius: 12, padding: 14, borderWidth: 1, borderColor: COLORS.border },
+  itemCard: { backgroundColor: theme.surface, borderRadius: 12, padding: 14, borderWidth: 1, borderColor: theme.border },
   itemHeader: { flexDirection: 'row', alignItems: 'flex-start' },
-  itemName: { color: COLORS.text, fontSize: 15, fontWeight: 'bold' },
+  itemName: { color: theme.text, fontSize: 15, fontWeight: 'bold' },
   typeBadge: { paddingHorizontal: 8, paddingVertical: 2, borderRadius: 4 },
   typeBadgeText: { fontSize: 10, fontWeight: '700' },
-  qtyText: { color: COLORS.text, fontSize: 20, fontWeight: 'bold' },
-  unitText: { color: COLORS.textSecondary, fontSize: 11 },
-  costText: { color: COLORS.textSecondary, fontSize: 10, marginTop: 2 },
+  qtyText: { color: theme.text, fontSize: 20, fontWeight: 'bold' },
+  unitText: { color: theme.textSecondary, fontSize: 11 },
+  costText: { color: theme.textSecondary, fontSize: 10, marginTop: 2 },
 
   expandedSection: { marginTop: 10 },
-  divider: { height: 1, backgroundColor: COLORS.border, marginBottom: 10 },
-  sectionLabel: { color: COLORS.text, fontSize: 13, fontWeight: '700', marginBottom: 6 },
+  divider: { height: 1, backgroundColor: theme.border, marginBottom: 10 },
+  sectionLabel: { color: theme.text, fontSize: 13, fontWeight: '700', marginBottom: 6 },
   bomRow: { flexDirection: 'row', alignItems: 'center', paddingVertical: 4 },
   bomName: { color: '#ccc', fontSize: 13, flex: 1 },
-  bomQty: { color: COLORS.textSecondary, fontSize: 12, marginRight: 8 },
-  bomCost: { color: COLORS.warning, fontSize: 12, fontWeight: '600' },
-  detailLine: { color: COLORS.textSecondary, fontSize: 12, marginBottom: 4 },
+  bomQty: { color: theme.textSecondary, fontSize: 12, marginRight: 8 },
+  bomCost: { color: theme.warning, fontSize: 12, fontWeight: '600' },
+  detailLine: { color: theme.textSecondary, fontSize: 12, marginBottom: 4 },
 
   actionRow: { flexDirection: 'row', gap: 8, marginTop: 10 },
   actionBtn: { flex: 1, borderRadius: 8, paddingVertical: 10, alignItems: 'center' },
-  actionBtnText: { color: COLORS.text, fontSize: 12, fontWeight: '700' },
+  actionBtnText: { color: theme.text, fontSize: 12, fontWeight: '700' },
 
   // Modal
-  modalContainer: { flex: 1, backgroundColor: COLORS.background },
-  modalHeader: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingHorizontal: 16, paddingVertical: 12, borderBottomWidth: 1, borderBottomColor: COLORS.border },
-  modalTitle: { color: COLORS.text, fontSize: 17, fontWeight: 'bold' },
-  modalCancel: { color: COLORS.textSecondary, fontSize: 15 },
-  modalSave: { color: COLORS.accent, fontSize: 15, fontWeight: '700' },
-  fieldLabel: { color: COLORS.textSecondary, fontSize: 12, fontWeight: '600', marginBottom: 6, marginTop: 4 },
-  input: { backgroundColor: COLORS.card, borderRadius: 8, paddingHorizontal: 12, paddingVertical: 10, color: COLORS.text, fontSize: 14, borderWidth: 1, borderColor: COLORS.border, marginBottom: 12 },
+  modalContainer: { flex: 1, backgroundColor: theme.background },
+  modalHeader: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingHorizontal: 16, paddingVertical: 12, borderBottomWidth: 1, borderBottomColor: theme.border },
+  modalTitle: { color: theme.text, fontSize: 17, fontWeight: 'bold' },
+  modalCancel: { color: theme.textSecondary, fontSize: 15 },
+  modalSave: { color: theme.accent, fontSize: 15, fontWeight: '700' },
+  fieldLabel: { color: theme.textSecondary, fontSize: 12, fontWeight: '600', marginBottom: 6, marginTop: 4 },
+  input: { backgroundColor: theme.surface, borderRadius: 8, paddingHorizontal: 12, paddingVertical: 10, color: theme.text, fontSize: 14, borderWidth: 1, borderColor: theme.border, marginBottom: 12 },
 
-  typeCard: { flex: 1, borderRadius: 8, borderWidth: 1.5, borderColor: COLORS.border, padding: 10, alignItems: 'center' },
-  typeCardLabel: { color: COLORS.textSecondary, fontSize: 12, fontWeight: '700' },
+  typeCard: { flex: 1, borderRadius: 8, borderWidth: 1.5, borderColor: theme.border, padding: 10, alignItems: 'center' },
+  typeCardLabel: { color: theme.textSecondary, fontSize: 12, fontWeight: '700' },
 
-  addSmallBtn: { backgroundColor: COLORS.accent + '33', paddingHorizontal: 12, paddingVertical: 6, borderRadius: 6 },
-  addSmallBtnText: { color: COLORS.accent, fontSize: 12, fontWeight: '700' },
-  bomForm: { backgroundColor: COLORS.background, borderRadius: 8, padding: 12, marginBottom: 8, borderWidth: 1, borderColor: COLORS.border },
-  itemChip: { paddingHorizontal: 10, paddingVertical: 6, borderRadius: 6, backgroundColor: COLORS.card, borderWidth: 1, borderColor: COLORS.border, maxWidth: 160 },
-  itemChipActive: { backgroundColor: COLORS.accent + '44', borderColor: COLORS.accent },
-  itemChipText: { color: COLORS.textSecondary, fontSize: 11 },
-  itemChipTextActive: { color: COLORS.text },
-  removeBtn: { width: 32, height: 32, borderRadius: 6, backgroundColor: COLORS.error + '22', justifyContent: 'center', alignItems: 'center' },
-  removeBtnText: { color: COLORS.error, fontSize: 14, fontWeight: 'bold' },
+  addSmallBtn: { backgroundColor: theme.accent + '33', paddingHorizontal: 12, paddingVertical: 6, borderRadius: 6 },
+  addSmallBtnText: { color: theme.accent, fontSize: 12, fontWeight: '700' },
+  bomForm: { backgroundColor: theme.background, borderRadius: 8, padding: 12, marginBottom: 8, borderWidth: 1, borderColor: theme.border },
+  itemChip: { paddingHorizontal: 10, paddingVertical: 6, borderRadius: 6, backgroundColor: theme.surface, borderWidth: 1, borderColor: theme.border, maxWidth: 160 },
+  itemChipActive: { backgroundColor: theme.accent + '44', borderColor: theme.accent },
+  itemChipText: { color: theme.textSecondary, fontSize: 11 },
+  itemChipTextActive: { color: theme.text },
+  removeBtn: { width: 32, height: 32, borderRadius: 6, backgroundColor: theme.error + '22', justifyContent: 'center', alignItems: 'center' },
+  removeBtnText: { color: theme.error, fontSize: 14, fontWeight: 'bold' },
 
   // Batch
   batchOverlay: { flex: 1, backgroundColor: 'rgba(0,0,0,0.5)', justifyContent: 'center', padding: 24 },
-  batchContent: { backgroundColor: COLORS.card, borderRadius: 16, padding: 20 },
-  batchTitle: { color: COLORS.text, fontSize: 18, fontWeight: 'bold' },
-  batchSubtitle: { color: COLORS.textSecondary, fontSize: 14, marginBottom: 16 },
-  batchEstimate: { backgroundColor: COLORS.accent + '11', borderRadius: 8, padding: 10 },
-  batchEstimateText: { color: COLORS.accent, fontSize: 13 },
+  batchContent: { backgroundColor: theme.surface, borderRadius: 16, padding: 20 },
+  batchTitle: { color: theme.text, fontSize: 18, fontWeight: 'bold' },
+  batchSubtitle: { color: theme.textSecondary, fontSize: 14, marginBottom: 16 },
+  batchEstimate: { backgroundColor: theme.accent + '11', borderRadius: 8, padding: 10 },
+  batchEstimateText: { color: theme.accent, fontSize: 13 },
   batchBtn: { flex: 1, borderRadius: 8, paddingVertical: 12, alignItems: 'center' },
-  batchBtnText: { color: COLORS.text, fontSize: 14, fontWeight: '700' },
+  batchBtnText: { color: theme.text, fontSize: 14, fontWeight: '700' },
 });

@@ -17,6 +17,7 @@ import {
 import { Ionicons } from '@expo/vector-icons';
 import { useApi } from '@/hooks/useApi';
 
+import { useTheme, typography, spacing, radius } from '@/lib/theme';
 // ---------------------------------------------------------------------------
 // Types
 // ---------------------------------------------------------------------------
@@ -46,29 +47,18 @@ interface Segment {
 // ---------------------------------------------------------------------------
 // Constants
 // ---------------------------------------------------------------------------
-const COLORS = {
-  background: '#1a1a2e',
-  card: '#16213e',
-  accent: '#6c63ff',
-  text: '#ffffff',
-  textSecondary: '#8888aa',
-  success: '#00c853',
-  warning: '#ffa726',
-  error: '#ef5350',
-  border: '#2d2d44',
-};
 
 const TYPE_CONFIG: Record<string, { icon: keyof typeof Ionicons.glyphMap; color: string }> = {
-  email: { icon: 'mail', color: COLORS.accent },
-  sms: { icon: 'chatbubble', color: COLORS.success },
-  push: { icon: 'notifications', color: COLORS.warning },
+  email: { icon: 'mail', color: '#6c63ff' },
+  sms: { icon: 'chatbubble', color: '#00c853' },
+  push: { icon: 'notifications', color: '#ffa726' },
 };
 
 const STATUS_CONFIG: Record<string, { color: string }> = {
-  draft: { color: COLORS.textSecondary },
-  scheduled: { color: COLORS.warning },
-  sent: { color: COLORS.success },
-  active: { color: COLORS.accent },
+  draft: { color: '#8888aa' },
+  scheduled: { color: '#ffa726' },
+  sent: { color: '#00c853' },
+  active: { color: '#6c63ff' },
 };
 
 const CAMPAIGN_TYPES = ['email', 'sms', 'push'] as const;
@@ -77,6 +67,8 @@ const CAMPAIGN_TYPES = ['email', 'sms', 'push'] as const;
 // Component
 // ---------------------------------------------------------------------------
 export default function CampaignsScreen() {
+  const theme = useTheme();
+  const styles = createStyles(theme);
   const api = useApi();
 
   const [campaigns, setCampaigns] = useState<Campaign[]>([]);
@@ -245,7 +237,7 @@ export default function CampaignsScreen() {
   if (loading) {
     return (
       <View style={styles.centered}>
-        <ActivityIndicator size="large" color={COLORS.accent} />
+        <ActivityIndicator size="large" color={theme.accent} />
         <Text style={styles.loadingText}>Loading campaigns...</Text>
       </View>
     );
@@ -254,7 +246,7 @@ export default function CampaignsScreen() {
   if (error) {
     return (
       <View style={styles.centered}>
-        <Ionicons name="alert-circle" size={48} color={COLORS.error} />
+        <Ionicons name="alert-circle" size={48} color={theme.error} />
         <Text style={styles.errorText}>{error}</Text>
         <Pressable style={styles.retryBtn} onPress={fetchData}>
           <Text style={styles.retryText}>Retry</Text>
@@ -275,7 +267,7 @@ export default function CampaignsScreen() {
             else setShowSegmentModal(true);
           }}
         >
-          <Ionicons name="add" size={20} color="#fff" />
+          <Ionicons name="add" size={20} color={theme.text} />
           <Text style={styles.addBtnText}>
             {activeTab === 'campaigns' ? 'Create' : 'Add Segment'}
           </Text>
@@ -307,14 +299,14 @@ export default function CampaignsScreen() {
         keyExtractor={(item) => String(item.id)}
         contentContainerStyle={styles.listContent}
         refreshControl={
-          <RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={COLORS.accent} />
+          <RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={theme.accent} />
         }
         ListEmptyComponent={
           <View style={styles.emptyState}>
             <Ionicons
               name={activeTab === 'campaigns' ? 'megaphone' : 'filter'}
               size={48}
-              color={COLORS.textSecondary}
+              color={theme.textSecondary}
             />
             <Text style={styles.emptyText}>
               {activeTab === 'campaigns'
@@ -356,14 +348,14 @@ export default function CampaignsScreen() {
 
                 <View style={styles.campaignStats}>
                   <View style={styles.campaignStatItem}>
-                    <Ionicons name="send" size={12} color={COLORS.textSecondary} />
+                    <Ionicons name="send" size={12} color={theme.textSecondary} />
                     <Text style={styles.campaignStatText}>
                       {campaign.sent_count || 0} sent
                     </Text>
                   </View>
                   {campaign.open_rate != null && (
                     <View style={styles.campaignStatItem}>
-                      <Ionicons name="eye" size={12} color={COLORS.textSecondary} />
+                      <Ionicons name="eye" size={12} color={theme.textSecondary} />
                       <Text style={styles.campaignStatText}>
                         {campaign.open_rate.toFixed(1)}% opened
                       </Text>
@@ -371,7 +363,7 @@ export default function CampaignsScreen() {
                   )}
                   {campaign.click_rate != null && (
                     <View style={styles.campaignStatItem}>
-                      <Ionicons name="hand-left" size={12} color={COLORS.textSecondary} />
+                      <Ionicons name="hand-left" size={12} color={theme.textSecondary} />
                       <Text style={styles.campaignStatText}>
                         {campaign.click_rate.toFixed(1)}% clicked
                       </Text>
@@ -391,7 +383,7 @@ export default function CampaignsScreen() {
                     style={styles.deleteBtn}
                     onPress={() => handleDeleteCampaign(campaign)}
                   >
-                    <Ionicons name="trash" size={14} color={COLORS.error} />
+                    <Ionicons name="trash" size={14} color={theme.error} />
                   </Pressable>
                 </View>
               </Pressable>
@@ -403,8 +395,8 @@ export default function CampaignsScreen() {
           return (
             <View style={styles.segmentCard}>
               <View style={styles.segmentHeader}>
-                <View style={[styles.typeIcon, { backgroundColor: COLORS.accent + '22' }]}>
-                  <Ionicons name="filter" size={18} color={COLORS.accent} />
+                <View style={[styles.typeIcon, { backgroundColor: theme.accent + '22' }]}>
+                  <Ionicons name="filter" size={18} color={theme.accent} />
                 </View>
                 <View style={{ flex: 1 }}>
                   <Text style={styles.segmentName}>{segment.name}</Text>
@@ -413,7 +405,7 @@ export default function CampaignsScreen() {
                   </Text>
                 </View>
                 <Pressable onPress={() => handleDeleteSegment(segment)}>
-                  <Ionicons name="trash" size={16} color={COLORS.error} />
+                  <Ionicons name="trash" size={16} color={theme.error} />
                 </Pressable>
               </View>
               {segment.criteria && Object.keys(segment.criteria).length > 0 && (
@@ -440,7 +432,7 @@ export default function CampaignsScreen() {
               <View style={styles.modalHeader}>
                 <Text style={styles.modalTitle}>{selectedCampaign.name}</Text>
                 <Pressable onPress={() => setSelectedCampaign(null)}>
-                  <Ionicons name="close" size={24} color={COLORS.text} />
+                  <Ionicons name="close" size={24} color={theme.text} />
                 </Pressable>
               </View>
               <ScrollView style={styles.modalBody}>
@@ -507,7 +499,7 @@ export default function CampaignsScreen() {
             <View style={styles.modalHeader}>
               <Text style={styles.modalTitle}>Create Campaign</Text>
               <Pressable onPress={() => setShowCampaignModal(false)}>
-                <Ionicons name="close" size={24} color={COLORS.text} />
+                <Ionicons name="close" size={24} color={theme.text} />
               </Pressable>
             </View>
             <ScrollView style={styles.modalBody}>
@@ -517,7 +509,7 @@ export default function CampaignsScreen() {
                 value={campaignForm.name}
                 onChangeText={(v) => setCampaignForm({ ...campaignForm, name: v })}
                 placeholder="Campaign name"
-                placeholderTextColor={COLORS.textSecondary}
+                placeholderTextColor={theme.textSecondary}
               />
 
               <Text style={styles.fieldLabel}>Type *</Text>
@@ -533,7 +525,7 @@ export default function CampaignsScreen() {
                       ]}
                       onPress={() => setCampaignForm({ ...campaignForm, type: t })}
                     >
-                      <Ionicons name={conf.icon} size={18} color={campaignForm.type === t ? conf.color : COLORS.textSecondary} />
+                      <Ionicons name={conf.icon} size={18} color={campaignForm.type === t ? conf.color : theme.textSecondary} />
                       <Text
                         style={[
                           styles.typePickerText,
@@ -584,7 +576,7 @@ export default function CampaignsScreen() {
                 value={campaignForm.message}
                 onChangeText={(v) => setCampaignForm({ ...campaignForm, message: v })}
                 placeholder="Write your campaign message..."
-                placeholderTextColor={COLORS.textSecondary}
+                placeholderTextColor={theme.textSecondary}
                 multiline
                 textAlignVertical="top"
               />
@@ -595,7 +587,7 @@ export default function CampaignsScreen() {
                 value={campaignForm.scheduled_at}
                 onChangeText={(v) => setCampaignForm({ ...campaignForm, scheduled_at: v })}
                 placeholder="YYYY-MM-DD HH:MM (leave empty to save as draft)"
-                placeholderTextColor={COLORS.textSecondary}
+                placeholderTextColor={theme.textSecondary}
               />
             </ScrollView>
             <View style={styles.modalFooter}>
@@ -611,7 +603,7 @@ export default function CampaignsScreen() {
                 disabled={saving}
               >
                 {saving ? (
-                  <ActivityIndicator size="small" color="#fff" />
+                  <ActivityIndicator size="small" color={theme.text} />
                 ) : (
                   <Text style={styles.saveBtnText}>Create</Text>
                 )}
@@ -631,7 +623,7 @@ export default function CampaignsScreen() {
             <View style={styles.modalHeader}>
               <Text style={styles.modalTitle}>Create Segment</Text>
               <Pressable onPress={() => setShowSegmentModal(false)}>
-                <Ionicons name="close" size={24} color={COLORS.text} />
+                <Ionicons name="close" size={24} color={theme.text} />
               </Pressable>
             </View>
             <ScrollView style={styles.modalBody}>
@@ -641,7 +633,7 @@ export default function CampaignsScreen() {
                 value={segmentForm.name}
                 onChangeText={(v) => setSegmentForm({ ...segmentForm, name: v })}
                 placeholder="e.g. VIP Customers"
-                placeholderTextColor={COLORS.textSecondary}
+                placeholderTextColor={theme.textSecondary}
               />
 
               <Text style={[styles.fieldLabel, { marginTop: 16 }]}>Filters</Text>
@@ -660,7 +652,7 @@ export default function CampaignsScreen() {
                     <Text
                       style={[
                         styles.typePickerText,
-                        segmentForm.tier === t && { color: COLORS.accent },
+                        segmentForm.tier === t && { color: theme.accent },
                       ]}
                     >
                       {t || 'Any'}
@@ -676,7 +668,7 @@ export default function CampaignsScreen() {
                 onChangeText={(v) => setSegmentForm({ ...segmentForm, min_spend: v })}
                 keyboardType="decimal-pad"
                 placeholder="e.g. 100"
-                placeholderTextColor={COLORS.textSecondary}
+                placeholderTextColor={theme.textSecondary}
               />
 
               <Text style={styles.filterLabel}>Min Orders</Text>
@@ -686,7 +678,7 @@ export default function CampaignsScreen() {
                 onChangeText={(v) => setSegmentForm({ ...segmentForm, min_orders: v })}
                 keyboardType="numeric"
                 placeholder="e.g. 5"
-                placeholderTextColor={COLORS.textSecondary}
+                placeholderTextColor={theme.textSecondary}
               />
 
               <Text style={styles.filterLabel}>Last Visit Within (days)</Text>
@@ -696,7 +688,7 @@ export default function CampaignsScreen() {
                 onChangeText={(v) => setSegmentForm({ ...segmentForm, last_visit_days: v })}
                 keyboardType="numeric"
                 placeholder="e.g. 30"
-                placeholderTextColor={COLORS.textSecondary}
+                placeholderTextColor={theme.textSecondary}
               />
             </ScrollView>
             <View style={styles.modalFooter}>
@@ -712,7 +704,7 @@ export default function CampaignsScreen() {
                 disabled={saving}
               >
                 {saving ? (
-                  <ActivityIndicator size="small" color="#fff" />
+                  <ActivityIndicator size="small" color={theme.text} />
                 ) : (
                   <Text style={styles.saveBtnText}>Create</Text>
                 )}
@@ -728,85 +720,85 @@ export default function CampaignsScreen() {
 // ---------------------------------------------------------------------------
 // Styles
 // ---------------------------------------------------------------------------
-const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: COLORS.background },
-  centered: { flex: 1, backgroundColor: COLORS.background, justifyContent: 'center', alignItems: 'center', padding: 20 },
-  loadingText: { color: COLORS.textSecondary, marginTop: 12, fontSize: 14 },
-  errorText: { color: COLORS.error, marginTop: 12, fontSize: 14, textAlign: 'center' },
-  retryBtn: { marginTop: 16, paddingHorizontal: 24, paddingVertical: 10, backgroundColor: COLORS.accent, borderRadius: 8 },
-  retryText: { color: '#fff', fontWeight: '600' },
+const createStyles = (theme: any) => StyleSheet.create({
+  container: { flex: 1, backgroundColor: theme.background },
+  centered: { flex: 1, backgroundColor: theme.background, justifyContent: 'center', alignItems: 'center', padding: 20 },
+  loadingText: { color: theme.textSecondary, marginTop: 12, fontSize: 14 },
+  errorText: { color: theme.error, marginTop: 12, fontSize: 14, textAlign: 'center' },
+  retryBtn: { marginTop: 16, paddingHorizontal: 24, paddingVertical: 10, backgroundColor: theme.accent, borderRadius: 8 },
+  retryText: { color: theme.text, fontWeight: '600' },
 
   header: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingHorizontal: 16, paddingTop: 16, paddingBottom: 8 },
-  headerTitle: { fontSize: 22, fontWeight: '700', color: COLORS.text },
-  addBtn: { flexDirection: 'row', alignItems: 'center', gap: 4, paddingHorizontal: 14, paddingVertical: 8, backgroundColor: COLORS.accent, borderRadius: 8 },
-  addBtnText: { color: '#fff', fontWeight: '600', fontSize: 14 },
+  headerTitle: { fontSize: 22, fontWeight: '700', color: theme.text },
+  addBtn: { flexDirection: 'row', alignItems: 'center', gap: 4, paddingHorizontal: 14, paddingVertical: 8, backgroundColor: theme.accent, borderRadius: 8 },
+  addBtnText: { color: theme.text, fontWeight: '600', fontSize: 14 },
 
   tabRow: { flexDirection: 'row', paddingHorizontal: 16, paddingBottom: 10, gap: 8 },
-  tab: { flex: 1, paddingVertical: 10, borderRadius: 10, backgroundColor: COLORS.card, borderWidth: 1, borderColor: COLORS.border, alignItems: 'center' },
-  tabActive: { backgroundColor: COLORS.accent + '33', borderColor: COLORS.accent },
-  tabText: { color: COLORS.textSecondary, fontSize: 13, fontWeight: '500' },
-  tabTextActive: { color: COLORS.accent },
+  tab: { flex: 1, paddingVertical: 10, borderRadius: 10, backgroundColor: theme.surface, borderWidth: 1, borderColor: theme.border, alignItems: 'center' },
+  tabActive: { backgroundColor: theme.accent + '33', borderColor: theme.accent },
+  tabText: { color: theme.textSecondary, fontSize: 13, fontWeight: '500' },
+  tabTextActive: { color: theme.accent },
 
   listContent: { paddingHorizontal: 16, paddingBottom: 40 },
 
   // Campaign card
-  campaignCard: { backgroundColor: COLORS.card, borderRadius: 12, padding: 14, marginBottom: 10, borderWidth: 1, borderColor: COLORS.border },
+  campaignCard: { backgroundColor: theme.surface, borderRadius: 12, padding: 14, marginBottom: 10, borderWidth: 1, borderColor: theme.border },
   campaignHeader: { flexDirection: 'row', alignItems: 'center', gap: 10, marginBottom: 8 },
   typeIcon: { width: 36, height: 36, borderRadius: 10, justifyContent: 'center', alignItems: 'center' },
-  campaignName: { color: COLORS.text, fontSize: 15, fontWeight: '600' },
-  campaignType: { color: COLORS.textSecondary, fontSize: 11, marginTop: 2 },
+  campaignName: { color: theme.text, fontSize: 15, fontWeight: '600' },
+  campaignType: { color: theme.textSecondary, fontSize: 11, marginTop: 2 },
   statusBadge: { paddingHorizontal: 10, paddingVertical: 3, borderRadius: 8 },
   statusBadgeText: { fontSize: 11, fontWeight: '600' },
-  campaignSegment: { color: COLORS.textSecondary, fontSize: 12, marginBottom: 8 },
+  campaignSegment: { color: theme.textSecondary, fontSize: 12, marginBottom: 8 },
   campaignStats: { flexDirection: 'row', gap: 16, marginBottom: 8 },
   campaignStatItem: { flexDirection: 'row', alignItems: 'center', gap: 4 },
-  campaignStatText: { color: COLORS.textSecondary, fontSize: 12 },
-  campaignFooter: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', borderTopWidth: 1, borderTopColor: COLORS.border, paddingTop: 8 },
-  campaignDate: { color: COLORS.textSecondary, fontSize: 11 },
+  campaignStatText: { color: theme.textSecondary, fontSize: 12 },
+  campaignFooter: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', borderTopWidth: 1, borderTopColor: theme.border, paddingTop: 8 },
+  campaignDate: { color: theme.textSecondary, fontSize: 11 },
   deleteBtn: { padding: 4 },
 
   // Segment card
-  segmentCard: { backgroundColor: COLORS.card, borderRadius: 12, padding: 14, marginBottom: 10, borderWidth: 1, borderColor: COLORS.border },
+  segmentCard: { backgroundColor: theme.surface, borderRadius: 12, padding: 14, marginBottom: 10, borderWidth: 1, borderColor: theme.border },
   segmentHeader: { flexDirection: 'row', alignItems: 'center', gap: 10 },
-  segmentName: { color: COLORS.text, fontSize: 15, fontWeight: '600' },
-  segmentCount: { color: COLORS.textSecondary, fontSize: 12, marginTop: 2 },
+  segmentName: { color: theme.text, fontSize: 15, fontWeight: '600' },
+  segmentCount: { color: theme.textSecondary, fontSize: 12, marginTop: 2 },
   segmentCriteria: { flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginTop: 10 },
-  criteriaChip: { backgroundColor: COLORS.background, paddingHorizontal: 10, paddingVertical: 4, borderRadius: 8, borderWidth: 1, borderColor: COLORS.border },
-  criteriaText: { color: COLORS.textSecondary, fontSize: 12 },
+  criteriaChip: { backgroundColor: theme.background, paddingHorizontal: 10, paddingVertical: 4, borderRadius: 8, borderWidth: 1, borderColor: theme.border },
+  criteriaText: { color: theme.textSecondary, fontSize: 12 },
 
   emptyState: { alignItems: 'center', paddingVertical: 60 },
-  emptyText: { color: COLORS.textSecondary, fontSize: 14, marginTop: 12, textAlign: 'center' },
+  emptyText: { color: theme.textSecondary, fontSize: 14, marginTop: 12, textAlign: 'center' },
 
   // Detail
   detailGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: 10 },
-  detailItem: { width: '47%', backgroundColor: COLORS.background, borderRadius: 10, padding: 12 },
-  detailLabel: { color: COLORS.textSecondary, fontSize: 11 },
-  detailValue: { color: COLORS.text, fontSize: 16, fontWeight: '600', marginTop: 4 },
-  messageBox: { backgroundColor: COLORS.background, borderRadius: 10, padding: 14, marginTop: 14 },
-  messageLabel: { color: COLORS.textSecondary, fontSize: 12, marginBottom: 6 },
-  messageText: { color: COLORS.text, fontSize: 14 },
+  detailItem: { width: '47%', backgroundColor: theme.background, borderRadius: 10, padding: 12 },
+  detailLabel: { color: theme.textSecondary, fontSize: 11 },
+  detailValue: { color: theme.text, fontSize: 16, fontWeight: '600', marginTop: 4 },
+  messageBox: { backgroundColor: theme.background, borderRadius: 10, padding: 14, marginTop: 14 },
+  messageLabel: { color: theme.textSecondary, fontSize: 12, marginBottom: 6 },
+  messageText: { color: theme.text, fontSize: 14 },
 
   // Modal
   modalOverlay: { flex: 1, backgroundColor: 'rgba(0,0,0,0.7)', justifyContent: 'flex-end' },
-  modalContent: { backgroundColor: COLORS.card, borderTopLeftRadius: 20, borderTopRightRadius: 20, maxHeight: '90%' },
-  modalHeader: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', padding: 16, borderBottomWidth: 1, borderBottomColor: COLORS.border },
-  modalTitle: { fontSize: 18, fontWeight: '700', color: COLORS.text },
+  modalContent: { backgroundColor: theme.surface, borderTopLeftRadius: 20, borderTopRightRadius: 20, maxHeight: '90%' },
+  modalHeader: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', padding: 16, borderBottomWidth: 1, borderBottomColor: theme.border },
+  modalTitle: { fontSize: 18, fontWeight: '700', color: theme.text },
   modalBody: { padding: 16 },
-  modalFooter: { flexDirection: 'row', gap: 10, padding: 16, borderTopWidth: 1, borderTopColor: COLORS.border },
+  modalFooter: { flexDirection: 'row', gap: 10, padding: 16, borderTopWidth: 1, borderTopColor: theme.border },
   footerBtn: { flex: 1, paddingVertical: 12, borderRadius: 10, alignItems: 'center' },
-  cancelBtn: { backgroundColor: COLORS.background, borderWidth: 1, borderColor: COLORS.border },
-  cancelBtnText: { color: COLORS.textSecondary, fontWeight: '600' },
-  saveBtn: { backgroundColor: COLORS.accent },
-  saveBtnText: { color: '#fff', fontWeight: '600' },
-  fieldLabel: { color: COLORS.textSecondary, fontSize: 13, fontWeight: '500', marginBottom: 6, marginTop: 12 },
-  filterLabel: { color: COLORS.textSecondary, fontSize: 12, marginBottom: 4, marginTop: 10 },
-  input: { backgroundColor: COLORS.background, borderWidth: 1, borderColor: COLORS.border, borderRadius: 10, paddingHorizontal: 14, paddingVertical: 12, color: COLORS.text, fontSize: 15 },
+  cancelBtn: { backgroundColor: theme.background, borderWidth: 1, borderColor: theme.border },
+  cancelBtnText: { color: theme.textSecondary, fontWeight: '600' },
+  saveBtn: { backgroundColor: theme.accent },
+  saveBtnText: { color: theme.text, fontWeight: '600' },
+  fieldLabel: { color: theme.textSecondary, fontSize: 13, fontWeight: '500', marginBottom: 6, marginTop: 12 },
+  filterLabel: { color: theme.textSecondary, fontSize: 12, marginBottom: 4, marginTop: 10 },
+  input: { backgroundColor: theme.background, borderWidth: 1, borderColor: theme.border, borderRadius: 10, paddingHorizontal: 14, paddingVertical: 12, color: theme.text, fontSize: 15 },
   typePickerRow: { flexDirection: 'row', gap: 8, flexWrap: 'wrap' },
-  typePicker: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 14, paddingVertical: 10, borderRadius: 10, backgroundColor: COLORS.background, borderWidth: 1, borderColor: COLORS.border },
-  typePickerActive: { backgroundColor: COLORS.accent + '33', borderColor: COLORS.accent },
-  typePickerText: { color: COLORS.textSecondary, fontSize: 13, fontWeight: '500' },
-  segChip: { paddingHorizontal: 14, paddingVertical: 8, borderRadius: 10, backgroundColor: COLORS.background, borderWidth: 1, borderColor: COLORS.border, marginRight: 6 },
-  segChipActive: { backgroundColor: COLORS.accent + '33', borderColor: COLORS.accent },
-  segChipText: { color: COLORS.textSecondary, fontSize: 13, fontWeight: '500' },
-  segChipTextActive: { color: COLORS.accent },
+  typePicker: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 14, paddingVertical: 10, borderRadius: 10, backgroundColor: theme.background, borderWidth: 1, borderColor: theme.border },
+  typePickerActive: { backgroundColor: theme.accent + '33', borderColor: theme.accent },
+  typePickerText: { color: theme.textSecondary, fontSize: 13, fontWeight: '500' },
+  segChip: { paddingHorizontal: 14, paddingVertical: 8, borderRadius: 10, backgroundColor: theme.background, borderWidth: 1, borderColor: theme.border, marginRight: 6 },
+  segChipActive: { backgroundColor: theme.accent + '33', borderColor: theme.accent },
+  segChipText: { color: theme.textSecondary, fontSize: 13, fontWeight: '500' },
+  segChipTextActive: { color: theme.accent },
 });

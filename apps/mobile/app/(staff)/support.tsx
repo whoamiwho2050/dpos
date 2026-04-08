@@ -11,6 +11,7 @@ let ImagePicker: any = null;
 try { ImagePicker = require('expo-image-picker'); } catch { /* optional dep */ }
 import { useAuth } from '@/contexts/AuthContext';
 
+import { useTheme, typography, spacing, radius } from '@/lib/theme';
 // ---------------------------------------------------------------------------
 // Types
 // ---------------------------------------------------------------------------
@@ -50,24 +51,19 @@ type StatusFilter = 'all' | 'open' | 'in_progress' | 'resolved';
 // ---------------------------------------------------------------------------
 // Constants
 // ---------------------------------------------------------------------------
-const COLORS = {
-  background: '#1a1a2e', card: '#16213e', accent: '#6c63ff', text: '#ffffff',
-  textSecondary: '#8888aa', success: '#00c853', warning: '#ffa726',
-  error: '#ef5350', border: '#2d2d44',
-};
 
 const STATUS_COLORS: Record<string, { bg: string; fg: string }> = {
-  open: { bg: COLORS.accent + '22', fg: COLORS.accent },
-  in_progress: { bg: COLORS.warning + '22', fg: COLORS.warning },
-  resolved: { bg: COLORS.success + '22', fg: COLORS.success },
-  closed: { bg: COLORS.border, fg: COLORS.textSecondary },
+  open: { bg: '#6c63ff' + '22', fg: '#6c63ff' },
+  in_progress: { bg: '#ffa726' + '22', fg: '#ffa726' },
+  resolved: { bg: '#00c853' + '22', fg: '#00c853' },
+  closed: { bg: '#2d2d44', fg: '#8888aa' },
 };
 
 const PRIORITY_COLORS: Record<string, { bg: string; fg: string }> = {
-  low: { bg: COLORS.textSecondary + '22', fg: COLORS.textSecondary },
-  medium: { bg: COLORS.accent + '22', fg: COLORS.accent },
-  high: { bg: COLORS.warning + '22', fg: COLORS.warning },
-  critical: { bg: COLORS.error + '22', fg: COLORS.error },
+  low: { bg: '#8888aa' + '22', fg: '#8888aa' },
+  medium: { bg: '#6c63ff' + '22', fg: '#6c63ff' },
+  high: { bg: '#ffa726' + '22', fg: '#ffa726' },
+  critical: { bg: '#ef5350' + '22', fg: '#ef5350' },
 };
 
 const PRIORITIES = ['low', 'medium', 'high', 'critical'];
@@ -77,6 +73,8 @@ const CATEGORIES = ['Bug Report', 'Feature Request', 'Billing', 'Account', 'Hard
 // Main Component
 // ---------------------------------------------------------------------------
 export default function SupportScreen() {
+  const theme = useTheme();
+  const styles = createStyles(theme);
   const api = useApi();
   const { user } = useAuth();
   const [activeTab, setActiveTab] = useState<'tickets' | 'announcements'>('tickets');
@@ -295,16 +293,16 @@ export default function SupportScreen() {
               </Pressable>
             ))}
             <Pressable
-              style={[styles.filterChip, { backgroundColor: COLORS.accent }]}
+              style={[styles.filterChip, { backgroundColor: theme.accent }]}
               onPress={() => setShowCreate(true)}
             >
-              <Text style={[styles.filterChipText, { color: '#fff' }]}>+ New Ticket</Text>
+              <Text style={[styles.filterChipText, { color: theme.text }]}>+ New Ticket</Text>
             </Pressable>
           </ScrollView>
 
           {loading ? (
             <View style={styles.loadingContainer}>
-              <ActivityIndicator size="large" color={COLORS.accent} />
+              <ActivityIndicator size="large" color={theme.accent} />
             </View>
           ) : error ? (
             <View style={styles.errorContainer}>
@@ -320,7 +318,7 @@ export default function SupportScreen() {
               renderItem={renderTicket}
               contentContainerStyle={styles.listContent}
               refreshControl={
-                <RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={COLORS.accent} />
+                <RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={theme.accent} />
               }
               ListEmptyComponent={
                 <View style={styles.emptyState}>
@@ -341,7 +339,7 @@ export default function SupportScreen() {
           renderItem={renderAnnouncement}
           contentContainerStyle={styles.listContent}
           refreshControl={
-            <RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={COLORS.accent} />
+            <RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={theme.accent} />
           }
           ListEmptyComponent={
             <View style={styles.emptyState}>
@@ -366,7 +364,7 @@ export default function SupportScreen() {
               </Pressable>
               <Text style={styles.modalTitle}>New Ticket</Text>
               <Pressable onPress={handleCreate} disabled={creating}>
-                <Text style={[styles.modalClose, { color: COLORS.accent }]}>
+                <Text style={[styles.modalClose, { color: theme.accent }]}>
                   {creating ? 'Creating...' : 'Submit'}
                 </Text>
               </Pressable>
@@ -379,7 +377,7 @@ export default function SupportScreen() {
                 value={createForm.subject}
                 onChangeText={(v) => setCreateForm((p) => ({ ...p, subject: v }))}
                 placeholder="Brief description of the issue"
-                placeholderTextColor={COLORS.textSecondary}
+                placeholderTextColor={theme.textSecondary}
               />
 
               <Text style={styles.formLabel}>Description *</Text>
@@ -388,7 +386,7 @@ export default function SupportScreen() {
                 value={createForm.description}
                 onChangeText={(v) => setCreateForm((p) => ({ ...p, description: v }))}
                 placeholder="Provide detailed information..."
-                placeholderTextColor={COLORS.textSecondary}
+                placeholderTextColor={theme.textSecondary}
                 multiline
               />
 
@@ -454,7 +452,7 @@ export default function SupportScreen() {
 
           {detailLoading ? (
             <View style={styles.loadingContainer}>
-              <ActivityIndicator size="large" color={COLORS.accent} />
+              <ActivityIndicator size="large" color={theme.accent} />
             </View>
           ) : selectedTicket ? (
             <KeyboardAvoidingView
@@ -512,7 +510,7 @@ export default function SupportScreen() {
                       value={replyText}
                       onChangeText={setReplyText}
                       placeholder="Type a reply..."
-                      placeholderTextColor={COLORS.textSecondary}
+                      placeholderTextColor={theme.textSecondary}
                       multiline
                     />
                     <Pressable
@@ -538,123 +536,123 @@ export default function SupportScreen() {
 // ---------------------------------------------------------------------------
 // Styles
 // ---------------------------------------------------------------------------
-const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: COLORS.background },
+const createStyles = (theme: any) => StyleSheet.create({
+  container: { flex: 1, backgroundColor: theme.background },
   tabBar: {
-    flexDirection: 'row', borderBottomWidth: 1, borderBottomColor: COLORS.border,
+    flexDirection: 'row', borderBottomWidth: 1, borderBottomColor: theme.border,
   },
   tab: { flex: 1, paddingVertical: 12, alignItems: 'center' },
-  tabActive: { borderBottomWidth: 2, borderBottomColor: COLORS.accent },
-  tabText: { color: COLORS.textSecondary, fontSize: 14, fontWeight: '600' },
-  tabTextActive: { color: COLORS.accent },
+  tabActive: { borderBottomWidth: 2, borderBottomColor: theme.accent },
+  tabText: { color: theme.textSecondary, fontSize: 14, fontWeight: '600' },
+  tabTextActive: { color: theme.accent },
   filterBar: { maxHeight: 44, paddingHorizontal: 12, paddingVertical: 8 },
   filterChip: {
     paddingHorizontal: 14, paddingVertical: 6, borderRadius: 16,
-    backgroundColor: COLORS.card, marginRight: 8, borderWidth: 1, borderColor: COLORS.border,
+    backgroundColor: theme.surface, marginRight: 8, borderWidth: 1, borderColor: theme.border,
   },
-  filterChipActive: { backgroundColor: COLORS.accent, borderColor: COLORS.accent },
-  filterChipText: { color: COLORS.textSecondary, fontSize: 12, fontWeight: '600', textTransform: 'capitalize' },
-  filterChipTextActive: { color: '#fff' },
+  filterChipActive: { backgroundColor: theme.accent, borderColor: theme.accent },
+  filterChipText: { color: theme.textSecondary, fontSize: 12, fontWeight: '600', textTransform: 'capitalize' },
+  filterChipTextActive: { color: theme.text },
   listContent: { padding: 12, paddingBottom: 40 },
   loadingContainer: { flex: 1, justifyContent: 'center', alignItems: 'center' },
   errorContainer: { flex: 1, justifyContent: 'center', alignItems: 'center', padding: 20 },
-  errorText: { color: COLORS.error, fontSize: 14, marginBottom: 12 },
-  retryBtn: { backgroundColor: COLORS.accent, paddingHorizontal: 20, paddingVertical: 10, borderRadius: 8 },
-  retryBtnText: { color: '#fff', fontWeight: '600' },
+  errorText: { color: theme.error, fontSize: 14, marginBottom: 12 },
+  retryBtn: { backgroundColor: theme.accent, paddingHorizontal: 20, paddingVertical: 10, borderRadius: 8 },
+  retryBtnText: { color: theme.text, fontWeight: '600' },
   ticketCard: {
-    backgroundColor: COLORS.card, borderRadius: 12, padding: 14, marginBottom: 10,
-    borderWidth: 1, borderColor: COLORS.border,
+    backgroundColor: theme.surface, borderRadius: 12, padding: 14, marginBottom: 10,
+    borderWidth: 1, borderColor: theme.border,
   },
   ticketHeader: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 6 },
-  ticketSubject: { color: COLORS.text, fontSize: 15, fontWeight: '700', flex: 1, marginRight: 8 },
-  ticketDesc: { color: COLORS.textSecondary, fontSize: 13, marginBottom: 8 },
+  ticketSubject: { color: theme.text, fontSize: 15, fontWeight: '700', flex: 1, marginRight: 8 },
+  ticketDesc: { color: theme.textSecondary, fontSize: 13, marginBottom: 8 },
   ticketFooter: { flexDirection: 'row', alignItems: 'center', gap: 8 },
-  ticketCategory: { color: COLORS.textSecondary, fontSize: 11 },
-  ticketDate: { color: COLORS.textSecondary, fontSize: 11, marginLeft: 'auto' },
+  ticketCategory: { color: theme.textSecondary, fontSize: 11 },
+  ticketDate: { color: theme.textSecondary, fontSize: 11, marginLeft: 'auto' },
   badge: { paddingHorizontal: 8, paddingVertical: 3, borderRadius: 6 },
   badgeText: { fontSize: 10, fontWeight: '700', textTransform: 'capitalize' },
   announcementCard: {
-    backgroundColor: COLORS.card, borderRadius: 12, padding: 14, marginBottom: 10,
-    borderWidth: 1, borderColor: COLORS.border,
+    backgroundColor: theme.surface, borderRadius: 12, padding: 14, marginBottom: 10,
+    borderWidth: 1, borderColor: theme.border,
   },
-  announcementUnread: { borderLeftWidth: 3, borderLeftColor: COLORS.accent },
-  announcementTitle: { color: COLORS.text, fontSize: 15, fontWeight: '700', marginBottom: 6 },
-  announcementBody: { color: COLORS.textSecondary, fontSize: 13, marginBottom: 8 },
-  announcementDate: { color: COLORS.textSecondary, fontSize: 11 },
+  announcementUnread: { borderLeftWidth: 3, borderLeftColor: theme.accent },
+  announcementTitle: { color: theme.text, fontSize: 15, fontWeight: '700', marginBottom: 6 },
+  announcementBody: { color: theme.textSecondary, fontSize: 13, marginBottom: 8 },
+  announcementDate: { color: theme.textSecondary, fontSize: 11 },
   emptyState: { alignItems: 'center', paddingVertical: 60 },
   emptyIcon: {
-    fontSize: 28, fontWeight: '700', color: COLORS.accent,
-    backgroundColor: COLORS.accent + '22', width: 56, height: 56,
+    fontSize: 28, fontWeight: '700', color: theme.accent,
+    backgroundColor: theme.accent + '22', width: 56, height: 56,
     borderRadius: 28, textAlign: 'center', lineHeight: 56, marginBottom: 12,
   },
-  emptyTitle: { color: COLORS.text, fontSize: 18, fontWeight: '700' },
-  emptySubtitle: { color: COLORS.textSecondary, fontSize: 14, marginTop: 4 },
+  emptyTitle: { color: theme.text, fontSize: 18, fontWeight: '700' },
+  emptySubtitle: { color: theme.textSecondary, fontSize: 14, marginTop: 4 },
   // Modals
   modalHeader: {
     flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between',
     paddingHorizontal: 16, paddingVertical: 12,
-    borderBottomWidth: 1, borderBottomColor: COLORS.border,
+    borderBottomWidth: 1, borderBottomColor: theme.border,
   },
-  modalClose: { color: COLORS.error, fontSize: 15, fontWeight: '600' },
-  modalTitle: { color: COLORS.text, fontSize: 16, fontWeight: '700' },
+  modalClose: { color: theme.error, fontSize: 15, fontWeight: '600' },
+  modalTitle: { color: theme.text, fontSize: 16, fontWeight: '700' },
   formContent: { padding: 16, paddingBottom: 40 },
   formLabel: {
-    color: COLORS.textSecondary, fontSize: 12, fontWeight: '700',
+    color: theme.textSecondary, fontSize: 12, fontWeight: '700',
     textTransform: 'uppercase', marginTop: 12, marginBottom: 6,
   },
   formInput: {
-    backgroundColor: COLORS.card, color: COLORS.text, borderRadius: 8,
+    backgroundColor: theme.surface, color: theme.text, borderRadius: 8,
     paddingHorizontal: 12, paddingVertical: 10, fontSize: 14,
-    borderWidth: 1, borderColor: COLORS.border,
+    borderWidth: 1, borderColor: theme.border,
   },
   chipRow: { flexDirection: 'row', gap: 8, flexWrap: 'wrap', marginBottom: 12 },
   chip: {
     paddingHorizontal: 14, paddingVertical: 8, borderRadius: 10,
-    backgroundColor: COLORS.card, borderWidth: 1, borderColor: COLORS.border,
+    backgroundColor: theme.surface, borderWidth: 1, borderColor: theme.border,
   },
-  chipActive: { backgroundColor: COLORS.accent, borderColor: COLORS.accent },
-  chipText: { color: COLORS.textSecondary, fontSize: 12, fontWeight: '600' },
-  chipTextActive: { color: '#fff' },
+  chipActive: { backgroundColor: theme.accent, borderColor: theme.accent },
+  chipText: { color: theme.textSecondary, fontSize: 12, fontWeight: '600' },
+  chipTextActive: { color: theme.text },
   screenshotBtn: {
-    backgroundColor: COLORS.card, paddingVertical: 12, borderRadius: 10,
-    alignItems: 'center', borderWidth: 1, borderColor: COLORS.border,
+    backgroundColor: theme.surface, paddingVertical: 12, borderRadius: 10,
+    alignItems: 'center', borderWidth: 1, borderColor: theme.border,
   },
-  screenshotBtnText: { color: COLORS.accent, fontWeight: '600', fontSize: 14 },
-  removeScreenshot: { color: COLORS.error, fontSize: 12, marginTop: 6, textAlign: 'center' },
+  screenshotBtnText: { color: theme.accent, fontWeight: '600', fontSize: 14 },
+  removeScreenshot: { color: theme.error, fontSize: 12, marginTop: 6, textAlign: 'center' },
   // Detail
   detailContent: { padding: 16, paddingBottom: 40 },
-  detailSubject: { color: COLORS.text, fontSize: 18, fontWeight: '700', marginBottom: 8 },
+  detailSubject: { color: theme.text, fontSize: 18, fontWeight: '700', marginBottom: 8 },
   detailMeta: { flexDirection: 'row', gap: 8, alignItems: 'center', marginBottom: 12 },
-  detailCategory: { color: COLORS.textSecondary, fontSize: 12 },
-  detailDesc: { color: COLORS.textSecondary, fontSize: 14, lineHeight: 20, marginBottom: 8 },
-  detailDate: { color: COLORS.textSecondary, fontSize: 12, marginBottom: 16 },
+  detailCategory: { color: theme.textSecondary, fontSize: 12 },
+  detailDesc: { color: theme.textSecondary, fontSize: 14, lineHeight: 20, marginBottom: 8 },
+  detailDate: { color: theme.textSecondary, fontSize: 12, marginBottom: 16 },
   messagesSection: { marginTop: 8 },
   messagesTitle: {
-    color: COLORS.textSecondary, fontSize: 12, fontWeight: '700',
+    color: theme.textSecondary, fontSize: 12, fontWeight: '700',
     textTransform: 'uppercase', marginBottom: 8,
   },
   messageCard: {
-    backgroundColor: COLORS.card, borderRadius: 10, padding: 12, marginBottom: 8,
-    borderWidth: 1, borderColor: COLORS.border,
+    backgroundColor: theme.surface, borderRadius: 10, padding: 12, marginBottom: 8,
+    borderWidth: 1, borderColor: theme.border,
   },
-  staffMessage: { borderLeftWidth: 3, borderLeftColor: COLORS.accent },
+  staffMessage: { borderLeftWidth: 3, borderLeftColor: theme.accent },
   messageHeader: {
     flexDirection: 'row', justifyContent: 'space-between', marginBottom: 6,
   },
-  messageSender: { color: COLORS.text, fontSize: 13, fontWeight: '600' },
-  messageTime: { color: COLORS.textSecondary, fontSize: 11 },
-  messageText: { color: COLORS.textSecondary, fontSize: 13, lineHeight: 18 },
+  messageSender: { color: theme.text, fontSize: 13, fontWeight: '600' },
+  messageTime: { color: theme.textSecondary, fontSize: 11 },
+  messageText: { color: theme.textSecondary, fontSize: 13, lineHeight: 18 },
   replySection: { marginTop: 16 },
   replyInput: {
-    backgroundColor: COLORS.card, color: COLORS.text, borderRadius: 10,
+    backgroundColor: theme.surface, color: theme.text, borderRadius: 10,
     paddingHorizontal: 14, paddingVertical: 12, fontSize: 14, minHeight: 60,
-    borderWidth: 1, borderColor: COLORS.border, marginBottom: 8,
+    borderWidth: 1, borderColor: theme.border, marginBottom: 8,
     textAlignVertical: 'top',
   },
   replyBtn: {
-    backgroundColor: COLORS.accent, paddingVertical: 12, borderRadius: 10,
+    backgroundColor: theme.accent, paddingVertical: 12, borderRadius: 10,
     alignItems: 'center',
   },
-  replyBtnText: { color: '#fff', fontWeight: '700', fontSize: 14 },
+  replyBtnText: { color: theme.text, fontWeight: '700', fontSize: 14 },
   btnDisabled: { opacity: 0.5 },
 });

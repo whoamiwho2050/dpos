@@ -17,6 +17,7 @@ import { useLocalSearchParams, useRouter } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import { useApi } from '@/hooks/useApi';
 
+import { useTheme, typography, spacing, radius } from '@/lib/theme';
 // ---------------------------------------------------------------------------
 // Types
 // ---------------------------------------------------------------------------
@@ -61,18 +62,6 @@ interface ShiftRecord {
 // ---------------------------------------------------------------------------
 // Constants
 // ---------------------------------------------------------------------------
-const COLORS = {
-  background: '#1a1a2e',
-  card: '#16213e',
-  cardLight: '#1e2a47',
-  accent: '#6c63ff',
-  text: '#ffffff',
-  textSecondary: '#8888aa',
-  success: '#00c853',
-  warning: '#ffa726',
-  error: '#ef5350',
-  border: '#2d2d44',
-};
 
 const ROLE_COLORS: Record<string, string> = {
   admin: '#ef5350',
@@ -87,6 +76,8 @@ const ROLES = ['admin', 'manager', 'cashier', 'kitchen'];
 // Component
 // ---------------------------------------------------------------------------
 export default function StaffDetailScreen() {
+  const theme = useTheme();
+  const styles = createStyles(theme);
   const { id } = useLocalSearchParams<{ id: string }>();
   const api = useApi();
   const router = useRouter();
@@ -255,7 +246,7 @@ export default function StaffDetailScreen() {
   if (loading) {
     return (
       <View style={styles.centered}>
-        <ActivityIndicator size="large" color={COLORS.accent} />
+        <ActivityIndicator size="large" color={theme.accent} />
         <Text style={styles.loadingText}>Loading profile...</Text>
       </View>
     );
@@ -264,7 +255,7 @@ export default function StaffDetailScreen() {
   if (error || !staff) {
     return (
       <View style={styles.centered}>
-        <Ionicons name="alert-circle" size={48} color={COLORS.error} />
+        <Ionicons name="alert-circle" size={48} color={theme.error} />
         <Text style={styles.errorText}>{error || 'Staff not found'}</Text>
         <Pressable style={styles.retryBtn} onPress={fetchData}>
           <Text style={styles.retryText}>Retry</Text>
@@ -273,18 +264,18 @@ export default function StaffDetailScreen() {
     );
   }
 
-  const roleColor = ROLE_COLORS[staff.role] || COLORS.accent;
+  const roleColor = ROLE_COLORS[staff.role] || theme.accent;
 
   return (
     <View style={styles.container}>
       <ScrollView
         refreshControl={
-          <RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={COLORS.accent} />
+          <RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={theme.accent} />
         }
       >
         {/* Back button */}
         <Pressable style={styles.backBtn} onPress={() => router.back()}>
-          <Ionicons name="arrow-back" size={22} color={COLORS.text} />
+          <Ionicons name="arrow-back" size={22} color={theme.text} />
           <Text style={styles.backText}>Staff</Text>
         </Pressable>
 
@@ -308,26 +299,26 @@ export default function StaffDetailScreen() {
           <View style={styles.profileMeta}>
             {staff.email && (
               <View style={styles.metaRow}>
-                <Ionicons name="mail" size={14} color={COLORS.textSecondary} />
+                <Ionicons name="mail" size={14} color={theme.textSecondary} />
                 <Text style={styles.metaValue}>{staff.email}</Text>
               </View>
             )}
             <View style={styles.metaRow}>
-              <Ionicons name="calendar" size={14} color={COLORS.textSecondary} />
+              <Ionicons name="calendar" size={14} color={theme.textSecondary} />
               <Text style={styles.metaValue}>
                 Joined {staff.created_at ? new Date(staff.created_at).toLocaleDateString() : 'N/A'}
               </Text>
             </View>
             <View style={styles.metaRow}>
-              <View style={[styles.statusDot, { backgroundColor: staff.is_active ? COLORS.success : COLORS.error }]} />
+              <View style={[styles.statusDot, { backgroundColor: staff.is_active ? theme.success : theme.error }]} />
               <Text style={styles.metaValue}>
                 {staff.is_active ? 'Active' : 'Inactive'}
               </Text>
             </View>
             {staff.pin_enabled && (
               <View style={styles.metaRow}>
-                <Ionicons name="keypad" size={14} color={COLORS.success} />
-                <Text style={[styles.metaValue, { color: COLORS.success }]}>PIN Active</Text>
+                <Ionicons name="keypad" size={14} color={theme.success} />
+                <Text style={[styles.metaValue, { color: theme.success }]}>PIN Active</Text>
               </View>
             )}
           </View>
@@ -335,16 +326,16 @@ export default function StaffDetailScreen() {
           {/* Action buttons */}
           <View style={styles.profileActions}>
             <Pressable style={styles.profileActionBtn} onPress={openEdit}>
-              <Ionicons name="pencil" size={16} color={COLORS.accent} />
-              <Text style={[styles.profileActionText, { color: COLORS.accent }]}>Edit</Text>
+              <Ionicons name="pencil" size={16} color={theme.accent} />
+              <Text style={[styles.profileActionText, { color: theme.accent }]}>Edit</Text>
             </Pressable>
             <Pressable style={styles.profileActionBtn} onPress={handleResetPin}>
-              <Ionicons name="keypad" size={16} color={COLORS.warning} />
-              <Text style={[styles.profileActionText, { color: COLORS.warning }]}>Reset PIN</Text>
+              <Ionicons name="keypad" size={16} color={theme.warning} />
+              <Text style={[styles.profileActionText, { color: theme.warning }]}>Reset PIN</Text>
             </Pressable>
             <Pressable style={styles.profileActionBtn} onPress={openRoleChange}>
-              <Ionicons name="shield" size={16} color={COLORS.textSecondary} />
-              <Text style={[styles.profileActionText, { color: COLORS.textSecondary }]}>Role</Text>
+              <Ionicons name="shield" size={16} color={theme.textSecondary} />
+              <Text style={[styles.profileActionText, { color: theme.textSecondary }]}>Role</Text>
             </Pressable>
           </View>
         </View>
@@ -411,7 +402,7 @@ export default function StaffDetailScreen() {
             <Text style={styles.sectionTitle}>Recent Activity</Text>
             {activities.length === 0 ? (
               <View style={styles.emptyTab}>
-                <Ionicons name="document-text" size={36} color={COLORS.textSecondary} />
+                <Ionicons name="document-text" size={36} color={theme.textSecondary} />
                 <Text style={styles.emptyTabText}>No recent activity</Text>
               </View>
             ) : (
@@ -438,7 +429,7 @@ export default function StaffDetailScreen() {
             <Text style={styles.sectionTitle}>Shift History</Text>
             {shiftHistory.length === 0 ? (
               <View style={styles.emptyTab}>
-                <Ionicons name="time" size={36} color={COLORS.textSecondary} />
+                <Ionicons name="time" size={36} color={theme.textSecondary} />
                 <Text style={styles.emptyTabText}>No shift records</Text>
               </View>
             ) : (
@@ -453,7 +444,7 @@ export default function StaffDetailScreen() {
                         styles.shiftStatus,
                         {
                           backgroundColor:
-                            shift.status === 'closed' ? COLORS.textSecondary + '22' : COLORS.success + '22',
+                            shift.status === 'closed' ? theme.textSecondary + '22' : theme.success + '22',
                         },
                       ]}
                     >
@@ -461,7 +452,7 @@ export default function StaffDetailScreen() {
                         style={[
                           styles.shiftStatusText,
                           {
-                            color: shift.status === 'closed' ? COLORS.textSecondary : COLORS.success,
+                            color: shift.status === 'closed' ? theme.textSecondary : theme.success,
                           },
                         ]}
                       >
@@ -498,8 +489,8 @@ export default function StaffDetailScreen() {
                           shift.cash_difference != null && {
                             color:
                               Math.abs(shift.cash_difference) < 0.01
-                                ? COLORS.success
-                                : COLORS.error,
+                                ? theme.success
+                                : theme.error,
                           },
                         ]}
                       >
@@ -528,7 +519,7 @@ export default function StaffDetailScreen() {
             <View style={styles.modalHeader}>
               <Text style={styles.modalTitle}>Edit Staff</Text>
               <Pressable onPress={() => setShowEditModal(false)}>
-                <Ionicons name="close" size={24} color={COLORS.text} />
+                <Ionicons name="close" size={24} color={theme.text} />
               </Pressable>
             </View>
             <ScrollView style={styles.modalBody}>
@@ -537,7 +528,7 @@ export default function StaffDetailScreen() {
                 style={[styles.input, { opacity: 0.6 }]}
                 value={editForm.username}
                 editable={false}
-                placeholderTextColor={COLORS.textSecondary}
+                placeholderTextColor={theme.textSecondary}
               />
 
               <Text style={styles.fieldLabel}>Email</Text>
@@ -545,7 +536,7 @@ export default function StaffDetailScreen() {
                 style={styles.input}
                 value={editForm.email}
                 onChangeText={(v) => setEditForm({ ...editForm, email: v })}
-                placeholderTextColor={COLORS.textSecondary}
+                placeholderTextColor={theme.textSecondary}
                 placeholder="email@example.com"
                 keyboardType="email-address"
                 autoCapitalize="none"
@@ -556,7 +547,7 @@ export default function StaffDetailScreen() {
                 style={styles.input}
                 value={editForm.position}
                 onChangeText={(v) => setEditForm({ ...editForm, position: v })}
-                placeholderTextColor={COLORS.textSecondary}
+                placeholderTextColor={theme.textSecondary}
                 placeholder="e.g. Head Chef"
               />
 
@@ -568,8 +559,8 @@ export default function StaffDetailScreen() {
                     style={[
                       styles.roleOption,
                       editForm.role === r && {
-                        backgroundColor: (ROLE_COLORS[r] || COLORS.accent) + '33',
-                        borderColor: ROLE_COLORS[r] || COLORS.accent,
+                        backgroundColor: (ROLE_COLORS[r] || theme.accent) + '33',
+                        borderColor: ROLE_COLORS[r] || theme.accent,
                       },
                     ]}
                     onPress={() => setEditForm({ ...editForm, role: r })}
@@ -577,7 +568,7 @@ export default function StaffDetailScreen() {
                     <Text
                       style={[
                         styles.roleOptionText,
-                        editForm.role === r && { color: ROLE_COLORS[r] || COLORS.accent },
+                        editForm.role === r && { color: ROLE_COLORS[r] || theme.accent },
                       ]}
                     >
                       {r.charAt(0).toUpperCase() + r.slice(1)}
@@ -599,7 +590,7 @@ export default function StaffDetailScreen() {
                 disabled={saving}
               >
                 {saving ? (
-                  <ActivityIndicator size="small" color="#fff" />
+                  <ActivityIndicator size="small" color={theme.text} />
                 ) : (
                   <Text style={styles.saveBtnText}>Save</Text>
                 )}
@@ -616,7 +607,7 @@ export default function StaffDetailScreen() {
             <View style={styles.modalHeader}>
               <Text style={styles.modalTitle}>Change Role</Text>
               <Pressable onPress={() => setShowRoleModal(false)}>
-                <Ionicons name="close" size={24} color={COLORS.text} />
+                <Ionicons name="close" size={24} color={theme.text} />
               </Pressable>
             </View>
             <View style={styles.modalBody}>
@@ -626,15 +617,15 @@ export default function StaffDetailScreen() {
                   style={[
                     styles.roleSelectItem,
                     selectedRole === r && {
-                      backgroundColor: (ROLE_COLORS[r] || COLORS.accent) + '22',
-                      borderColor: ROLE_COLORS[r] || COLORS.accent,
+                      backgroundColor: (ROLE_COLORS[r] || theme.accent) + '22',
+                      borderColor: ROLE_COLORS[r] || theme.accent,
                     },
                   ]}
                   onPress={() => setSelectedRole(r)}
                 >
-                  <View style={[styles.roleSelectDot, { borderColor: ROLE_COLORS[r] || COLORS.accent }]}>
+                  <View style={[styles.roleSelectDot, { borderColor: ROLE_COLORS[r] || theme.accent }]}>
                     {selectedRole === r && (
-                      <View style={[styles.roleSelectDotInner, { backgroundColor: ROLE_COLORS[r] || COLORS.accent }]} />
+                      <View style={[styles.roleSelectDotInner, { backgroundColor: ROLE_COLORS[r] || theme.accent }]} />
                     )}
                   </View>
                   <Text style={[styles.roleSelectText, selectedRole === r && { color: ROLE_COLORS[r] }]}>
@@ -664,90 +655,90 @@ export default function StaffDetailScreen() {
 // ---------------------------------------------------------------------------
 // Styles
 // ---------------------------------------------------------------------------
-const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: COLORS.background },
-  centered: { flex: 1, backgroundColor: COLORS.background, justifyContent: 'center', alignItems: 'center', padding: 20 },
-  loadingText: { color: COLORS.textSecondary, marginTop: 12, fontSize: 14 },
-  errorText: { color: COLORS.error, marginTop: 12, fontSize: 14, textAlign: 'center' },
-  retryBtn: { marginTop: 16, paddingHorizontal: 24, paddingVertical: 10, backgroundColor: COLORS.accent, borderRadius: 8 },
-  retryText: { color: '#fff', fontWeight: '600' },
+const createStyles = (theme: any) => StyleSheet.create({
+  container: { flex: 1, backgroundColor: theme.background },
+  centered: { flex: 1, backgroundColor: theme.background, justifyContent: 'center', alignItems: 'center', padding: 20 },
+  loadingText: { color: theme.textSecondary, marginTop: 12, fontSize: 14 },
+  errorText: { color: theme.error, marginTop: 12, fontSize: 14, textAlign: 'center' },
+  retryBtn: { marginTop: 16, paddingHorizontal: 24, paddingVertical: 10, backgroundColor: theme.accent, borderRadius: 8 },
+  retryText: { color: theme.text, fontWeight: '600' },
 
   backBtn: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 16, paddingTop: 16, paddingBottom: 8 },
-  backText: { color: COLORS.text, fontSize: 16 },
+  backText: { color: theme.text, fontSize: 16 },
 
-  profileCard: { backgroundColor: COLORS.card, marginHorizontal: 16, borderRadius: 16, padding: 20, alignItems: 'center', borderWidth: 1, borderColor: COLORS.border },
+  profileCard: { backgroundColor: theme.surface, marginHorizontal: 16, borderRadius: 16, padding: 20, alignItems: 'center', borderWidth: 1, borderColor: theme.border },
   avatar: { width: 64, height: 64, borderRadius: 32, justifyContent: 'center', alignItems: 'center', marginBottom: 12 },
-  avatarText: { color: '#fff', fontSize: 26, fontWeight: '700' },
-  profileName: { color: COLORS.text, fontSize: 22, fontWeight: '700' },
-  profilePosition: { color: COLORS.textSecondary, fontSize: 14, marginTop: 4 },
+  avatarText: { color: theme.text, fontSize: 26, fontWeight: '700' },
+  profileName: { color: theme.text, fontSize: 22, fontWeight: '700' },
+  profilePosition: { color: theme.textSecondary, fontSize: 14, marginTop: 4 },
   roleBadge: { paddingHorizontal: 14, paddingVertical: 4, borderRadius: 12, marginTop: 8 },
   roleBadgeText: { fontSize: 13, fontWeight: '600' },
   profileMeta: { marginTop: 16, gap: 8, width: '100%' },
   metaRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
-  metaValue: { color: COLORS.textSecondary, fontSize: 13 },
+  metaValue: { color: theme.textSecondary, fontSize: 13 },
   statusDot: { width: 8, height: 8, borderRadius: 4 },
-  profileActions: { flexDirection: 'row', gap: 10, marginTop: 16, borderTopWidth: 1, borderTopColor: COLORS.border, paddingTop: 16, width: '100%', justifyContent: 'center' },
-  profileActionBtn: { flexDirection: 'row', alignItems: 'center', gap: 4, paddingHorizontal: 14, paddingVertical: 8, backgroundColor: COLORS.background, borderRadius: 8 },
+  profileActions: { flexDirection: 'row', gap: 10, marginTop: 16, borderTopWidth: 1, borderTopColor: theme.border, paddingTop: 16, width: '100%', justifyContent: 'center' },
+  profileActionBtn: { flexDirection: 'row', alignItems: 'center', gap: 4, paddingHorizontal: 14, paddingVertical: 8, backgroundColor: theme.background, borderRadius: 8 },
   profileActionText: { fontSize: 13, fontWeight: '500' },
 
   statsRow: { flexDirection: 'row', gap: 10, marginHorizontal: 16, marginTop: 12 },
-  statCard: { flex: 1, backgroundColor: COLORS.card, borderRadius: 12, padding: 14, alignItems: 'center', borderWidth: 1, borderColor: COLORS.border },
-  statValue: { color: COLORS.accent, fontSize: 18, fontWeight: '700' },
-  statLabel: { color: COLORS.textSecondary, fontSize: 11, marginTop: 4 },
+  statCard: { flex: 1, backgroundColor: theme.surface, borderRadius: 12, padding: 14, alignItems: 'center', borderWidth: 1, borderColor: theme.border },
+  statValue: { color: theme.accent, fontSize: 18, fontWeight: '700' },
+  statLabel: { color: theme.textSecondary, fontSize: 11, marginTop: 4 },
 
-  tabRow: { flexDirection: 'row', marginHorizontal: 16, marginTop: 16, backgroundColor: COLORS.card, borderRadius: 10, borderWidth: 1, borderColor: COLORS.border, overflow: 'hidden' },
+  tabRow: { flexDirection: 'row', marginHorizontal: 16, marginTop: 16, backgroundColor: theme.surface, borderRadius: 10, borderWidth: 1, borderColor: theme.border, overflow: 'hidden' },
   tab: { flex: 1, paddingVertical: 10, alignItems: 'center' },
-  tabActive: { backgroundColor: COLORS.accent + '33' },
-  tabText: { color: COLORS.textSecondary, fontSize: 13, fontWeight: '500' },
-  tabTextActive: { color: COLORS.accent },
+  tabActive: { backgroundColor: theme.accent + '33' },
+  tabText: { color: theme.textSecondary, fontSize: 13, fontWeight: '500' },
+  tabTextActive: { color: theme.accent },
 
   section: { marginHorizontal: 16, marginTop: 16 },
-  sectionTitle: { color: COLORS.text, fontSize: 16, fontWeight: '600', marginBottom: 10 },
-  detailCard: { backgroundColor: COLORS.card, borderRadius: 12, padding: 14, borderWidth: 1, borderColor: COLORS.border },
+  sectionTitle: { color: theme.text, fontSize: 16, fontWeight: '600', marginBottom: 10 },
+  detailCard: { backgroundColor: theme.surface, borderRadius: 12, padding: 14, borderWidth: 1, borderColor: theme.border },
   detailRow: { flexDirection: 'row', justifyContent: 'space-between', paddingVertical: 10 },
-  detailRowBorder: { borderTopWidth: 1, borderTopColor: COLORS.border },
-  detailLabel: { color: COLORS.textSecondary, fontSize: 13 },
-  detailValue: { color: COLORS.text, fontSize: 13, fontWeight: '500' },
+  detailRowBorder: { borderTopWidth: 1, borderTopColor: theme.border },
+  detailLabel: { color: theme.textSecondary, fontSize: 13 },
+  detailValue: { color: theme.text, fontSize: 13, fontWeight: '500' },
 
   emptyTab: { alignItems: 'center', paddingVertical: 40 },
-  emptyTabText: { color: COLORS.textSecondary, fontSize: 14, marginTop: 8 },
+  emptyTabText: { color: theme.textSecondary, fontSize: 14, marginTop: 8 },
 
   activityItem: { flexDirection: 'row', gap: 10, marginBottom: 12, paddingLeft: 4 },
-  activityDot: { width: 8, height: 8, borderRadius: 4, backgroundColor: COLORS.accent, marginTop: 6 },
-  activityAction: { color: COLORS.text, fontSize: 14, fontWeight: '500' },
-  activityDetails: { color: COLORS.textSecondary, fontSize: 12, marginTop: 2 },
-  activityTime: { color: COLORS.textSecondary, fontSize: 11, marginTop: 4 },
+  activityDot: { width: 8, height: 8, borderRadius: 4, backgroundColor: theme.accent, marginTop: 6 },
+  activityAction: { color: theme.text, fontSize: 14, fontWeight: '500' },
+  activityDetails: { color: theme.textSecondary, fontSize: 12, marginTop: 2 },
+  activityTime: { color: theme.textSecondary, fontSize: 11, marginTop: 4 },
 
-  shiftItem: { backgroundColor: COLORS.card, borderRadius: 10, padding: 12, marginBottom: 8, borderWidth: 1, borderColor: COLORS.border },
+  shiftItem: { backgroundColor: theme.surface, borderRadius: 10, padding: 12, marginBottom: 8, borderWidth: 1, borderColor: theme.border },
   shiftHeader: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
-  shiftDate: { color: COLORS.text, fontSize: 14, fontWeight: '600' },
+  shiftDate: { color: theme.text, fontSize: 14, fontWeight: '600' },
   shiftStatus: { paddingHorizontal: 8, paddingVertical: 3, borderRadius: 8 },
   shiftStatusText: { fontSize: 11, fontWeight: '600' },
   shiftMeta: { marginTop: 4 },
-  shiftTime: { color: COLORS.textSecondary, fontSize: 12 },
-  shiftNumbers: { flexDirection: 'row', justifyContent: 'space-between', marginTop: 10, paddingTop: 8, borderTopWidth: 1, borderTopColor: COLORS.border },
-  shiftNumberLabel: { color: COLORS.textSecondary, fontSize: 11 },
-  shiftNumberValue: { color: COLORS.text, fontSize: 14, fontWeight: '600', marginTop: 2 },
+  shiftTime: { color: theme.textSecondary, fontSize: 12 },
+  shiftNumbers: { flexDirection: 'row', justifyContent: 'space-between', marginTop: 10, paddingTop: 8, borderTopWidth: 1, borderTopColor: theme.border },
+  shiftNumberLabel: { color: theme.textSecondary, fontSize: 11 },
+  shiftNumberValue: { color: theme.text, fontSize: 14, fontWeight: '600', marginTop: 2 },
 
   // Modal
   modalOverlay: { flex: 1, backgroundColor: 'rgba(0,0,0,0.7)', justifyContent: 'flex-end' },
-  modalContent: { backgroundColor: COLORS.card, borderTopLeftRadius: 20, borderTopRightRadius: 20, maxHeight: '85%' },
-  modalHeader: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', padding: 16, borderBottomWidth: 1, borderBottomColor: COLORS.border },
-  modalTitle: { fontSize: 18, fontWeight: '700', color: COLORS.text },
+  modalContent: { backgroundColor: theme.surface, borderTopLeftRadius: 20, borderTopRightRadius: 20, maxHeight: '85%' },
+  modalHeader: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', padding: 16, borderBottomWidth: 1, borderBottomColor: theme.border },
+  modalTitle: { fontSize: 18, fontWeight: '700', color: theme.text },
   modalBody: { padding: 16 },
-  modalFooter: { flexDirection: 'row', gap: 10, padding: 16, borderTopWidth: 1, borderTopColor: COLORS.border },
+  modalFooter: { flexDirection: 'row', gap: 10, padding: 16, borderTopWidth: 1, borderTopColor: theme.border },
   footerBtn: { flex: 1, paddingVertical: 12, borderRadius: 10, alignItems: 'center' },
-  cancelBtn: { backgroundColor: COLORS.background, borderWidth: 1, borderColor: COLORS.border },
-  cancelBtnText: { color: COLORS.textSecondary, fontWeight: '600' },
-  saveBtn: { backgroundColor: COLORS.accent },
-  saveBtnText: { color: '#fff', fontWeight: '600' },
-  fieldLabel: { color: COLORS.textSecondary, fontSize: 13, fontWeight: '500', marginBottom: 6, marginTop: 12 },
-  input: { backgroundColor: COLORS.background, borderWidth: 1, borderColor: COLORS.border, borderRadius: 10, paddingHorizontal: 14, paddingVertical: 12, color: COLORS.text, fontSize: 15 },
+  cancelBtn: { backgroundColor: theme.background, borderWidth: 1, borderColor: theme.border },
+  cancelBtnText: { color: theme.textSecondary, fontWeight: '600' },
+  saveBtn: { backgroundColor: theme.accent },
+  saveBtnText: { color: theme.text, fontWeight: '600' },
+  fieldLabel: { color: theme.textSecondary, fontSize: 13, fontWeight: '500', marginBottom: 6, marginTop: 12 },
+  input: { backgroundColor: theme.background, borderWidth: 1, borderColor: theme.border, borderRadius: 10, paddingHorizontal: 14, paddingVertical: 12, color: theme.text, fontSize: 15 },
   rolePickerRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 4 },
-  roleOption: { paddingHorizontal: 16, paddingVertical: 10, borderRadius: 10, borderWidth: 1, borderColor: COLORS.border, backgroundColor: COLORS.background },
-  roleOptionText: { color: COLORS.textSecondary, fontWeight: '500', fontSize: 14 },
-  roleSelectItem: { flexDirection: 'row', alignItems: 'center', gap: 12, padding: 14, borderRadius: 10, borderWidth: 1, borderColor: COLORS.border, marginBottom: 8 },
+  roleOption: { paddingHorizontal: 16, paddingVertical: 10, borderRadius: 10, borderWidth: 1, borderColor: theme.border, backgroundColor: theme.background },
+  roleOptionText: { color: theme.textSecondary, fontWeight: '500', fontSize: 14 },
+  roleSelectItem: { flexDirection: 'row', alignItems: 'center', gap: 12, padding: 14, borderRadius: 10, borderWidth: 1, borderColor: theme.border, marginBottom: 8 },
   roleSelectDot: { width: 20, height: 20, borderRadius: 10, borderWidth: 2, justifyContent: 'center', alignItems: 'center' },
   roleSelectDotInner: { width: 10, height: 10, borderRadius: 5 },
-  roleSelectText: { color: COLORS.textSecondary, fontSize: 15, fontWeight: '500' },
+  roleSelectText: { color: theme.textSecondary, fontSize: 15, fontWeight: '500' },
 });

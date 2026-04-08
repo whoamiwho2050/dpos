@@ -19,6 +19,7 @@ import { useLocalSearchParams, useRouter } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import { useApi } from '@/hooks/useApi';
 
+import { useTheme, typography, spacing, radius } from '@/lib/theme';
 // ---------------------------------------------------------------------------
 // Types
 // ---------------------------------------------------------------------------
@@ -75,17 +76,6 @@ interface FavoriteItem {
 // ---------------------------------------------------------------------------
 // Constants
 // ---------------------------------------------------------------------------
-const COLORS = {
-  background: '#1a1a2e',
-  card: '#16213e',
-  accent: '#6c63ff',
-  text: '#ffffff',
-  textSecondary: '#8888aa',
-  success: '#00c853',
-  warning: '#ffa726',
-  error: '#ef5350',
-  border: '#2d2d44',
-};
 
 const TIER_COLORS: Record<string, string> = {
   Bronze: '#cd7f32',
@@ -99,6 +89,8 @@ type TabKey = 'orders' | 'loyalty' | 'addresses' | 'favorites';
 // Component
 // ---------------------------------------------------------------------------
 export default function CustomerDetailScreen() {
+  const theme = useTheme();
+  const styles = createStyles(theme);
   const { id } = useLocalSearchParams<{ id: string }>();
   const api = useApi();
   const router = useRouter();
@@ -272,7 +264,7 @@ export default function CustomerDetailScreen() {
   if (loading) {
     return (
       <View style={styles.centered}>
-        <ActivityIndicator size="large" color={COLORS.accent} />
+        <ActivityIndicator size="large" color={theme.accent} />
         <Text style={styles.loadingText}>Loading customer...</Text>
       </View>
     );
@@ -281,7 +273,7 @@ export default function CustomerDetailScreen() {
   if (error || !customer) {
     return (
       <View style={styles.centered}>
-        <Ionicons name="alert-circle" size={48} color={COLORS.error} />
+        <Ionicons name="alert-circle" size={48} color={theme.error} />
         <Text style={styles.errorText}>{error || 'Customer not found'}</Text>
         <Pressable style={styles.retryBtn} onPress={fetchData}>
           <Text style={styles.retryText}>Retry</Text>
@@ -290,24 +282,24 @@ export default function CustomerDetailScreen() {
     );
   }
 
-  const tierColor = TIER_COLORS[loyalty?.tier || ''] || COLORS.textSecondary;
+  const tierColor = TIER_COLORS[loyalty?.tier || ''] || theme.textSecondary;
 
   return (
     <View style={styles.container}>
       <ScrollView
         refreshControl={
-          <RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={COLORS.accent} />
+          <RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={theme.accent} />
         }
       >
         {/* Back */}
         <Pressable style={styles.backBtn} onPress={() => router.back()}>
-          <Ionicons name="arrow-back" size={22} color={COLORS.text} />
+          <Ionicons name="arrow-back" size={22} color={theme.text} />
           <Text style={styles.backText}>Customers</Text>
         </Pressable>
 
         {/* Profile Card */}
         <View style={styles.profileCard}>
-          <View style={[styles.avatar, { backgroundColor: COLORS.accent }]}>
+          <View style={[styles.avatar, { backgroundColor: theme.accent }]}>
             <Text style={styles.avatarText}>
               {customer.name.charAt(0).toUpperCase()}
             </Text>
@@ -325,19 +317,19 @@ export default function CustomerDetailScreen() {
           <View style={styles.profileMeta}>
             {customer.phone && (
               <Pressable style={styles.metaRow} onPress={() => Linking.openURL(`tel:${customer.phone}`)}>
-                <Ionicons name="call" size={14} color={COLORS.success} />
-                <Text style={[styles.metaValue, { color: COLORS.success }]}>{customer.phone}</Text>
+                <Ionicons name="call" size={14} color={theme.success} />
+                <Text style={[styles.metaValue, { color: theme.success }]}>{customer.phone}</Text>
               </Pressable>
             )}
             {customer.email && (
               <Pressable style={styles.metaRow} onPress={() => Linking.openURL(`mailto:${customer.email}`)}>
-                <Ionicons name="mail" size={14} color={COLORS.accent} />
-                <Text style={[styles.metaValue, { color: COLORS.accent }]}>{customer.email}</Text>
+                <Ionicons name="mail" size={14} color={theme.accent} />
+                <Text style={[styles.metaValue, { color: theme.accent }]}>{customer.email}</Text>
               </Pressable>
             )}
             {customer.address && (
               <View style={styles.metaRow}>
-                <Ionicons name="location" size={14} color={COLORS.textSecondary} />
+                <Ionicons name="location" size={14} color={theme.textSecondary} />
                 <Text style={styles.metaValue}>{customer.address}</Text>
               </View>
             )}
@@ -355,7 +347,7 @@ export default function CustomerDetailScreen() {
             </View>
             {loyalty && (
               <View style={styles.statBox}>
-                <Text style={[styles.statValue, { color: COLORS.warning }]}>
+                <Text style={[styles.statValue, { color: theme.warning }]}>
                   {loyalty.points_balance}
                 </Text>
                 <Text style={styles.statLabel}>Points</Text>
@@ -364,7 +356,7 @@ export default function CustomerDetailScreen() {
           </View>
 
           <Pressable style={styles.editProfileBtn} onPress={openEdit}>
-            <Ionicons name="pencil" size={16} color={COLORS.accent} />
+            <Ionicons name="pencil" size={16} color={theme.accent} />
             <Text style={styles.editProfileText}>Edit Info</Text>
           </Pressable>
         </View>
@@ -395,7 +387,7 @@ export default function CustomerDetailScreen() {
             <>
               {orders.length === 0 ? (
                 <View style={styles.emptyTab}>
-                  <Ionicons name="receipt" size={36} color={COLORS.textSecondary} />
+                  <Ionicons name="receipt" size={36} color={theme.textSecondary} />
                   <Text style={styles.emptyTabText}>No order history</Text>
                 </View>
               ) : (
@@ -422,14 +414,14 @@ export default function CustomerDetailScreen() {
                           {
                             backgroundColor:
                               order.status === 'completed'
-                                ? COLORS.success + '22'
-                                : COLORS.textSecondary + '22',
+                                ? theme.success + '22'
+                                : theme.textSecondary + '22',
                           },
                         ]}
                       >
                         <Text
                           style={{
-                            color: order.status === 'completed' ? COLORS.success : COLORS.textSecondary,
+                            color: order.status === 'completed' ? theme.success : theme.textSecondary,
                             fontSize: 11,
                             fontWeight: '600',
                           }}
@@ -469,7 +461,7 @@ export default function CustomerDetailScreen() {
                 style={styles.adjustPointsBtn}
                 onPress={() => setShowPointsModal(true)}
               >
-                <Ionicons name="add-circle" size={18} color={COLORS.accent} />
+                <Ionicons name="add-circle" size={18} color={theme.accent} />
                 <Text style={styles.adjustPointsText}>Adjust Points</Text>
               </Pressable>
 
@@ -485,7 +477,7 @@ export default function CustomerDetailScreen() {
                       <Ionicons
                         name={txn.points_change > 0 ? 'arrow-up' : 'arrow-down'}
                         size={16}
-                        color={txn.points_change > 0 ? COLORS.success : COLORS.error}
+                        color={txn.points_change > 0 ? theme.success : theme.error}
                       />
                       <View>
                         <Text style={styles.txnType}>{txn.transaction_type}</Text>
@@ -498,7 +490,7 @@ export default function CustomerDetailScreen() {
                     <Text
                       style={[
                         styles.txnPoints,
-                        { color: txn.points_change > 0 ? COLORS.success : COLORS.error },
+                        { color: txn.points_change > 0 ? theme.success : theme.error },
                       ]}
                     >
                       {txn.points_change > 0 ? '+' : ''}{txn.points_change}
@@ -515,12 +507,12 @@ export default function CustomerDetailScreen() {
                 style={styles.addAddressBtn}
                 onPress={() => setShowAddressModal(true)}
               >
-                <Ionicons name="add" size={18} color={COLORS.accent} />
+                <Ionicons name="add" size={18} color={theme.accent} />
                 <Text style={styles.addAddressText}>Add Address</Text>
               </Pressable>
               {addresses.length === 0 ? (
                 <View style={styles.emptyTab}>
-                  <Ionicons name="location" size={36} color={COLORS.textSecondary} />
+                  <Ionicons name="location" size={36} color={theme.textSecondary} />
                   <Text style={styles.emptyTabText}>No saved addresses</Text>
                 </View>
               ) : (
@@ -545,7 +537,7 @@ export default function CustomerDetailScreen() {
             <>
               {favorites.length === 0 ? (
                 <View style={styles.emptyTab}>
-                  <Ionicons name="heart" size={36} color={COLORS.textSecondary} />
+                  <Ionicons name="heart" size={36} color={theme.textSecondary} />
                   <Text style={styles.emptyTabText}>No favorite items yet</Text>
                 </View>
               ) : (
@@ -590,7 +582,7 @@ export default function CustomerDetailScreen() {
               value={notesValue}
               onChangeText={setNotesValue}
               placeholder="Add notes..."
-              placeholderTextColor={COLORS.textSecondary}
+              placeholderTextColor={theme.textSecondary}
               multiline
               autoFocus
             />
@@ -614,7 +606,7 @@ export default function CustomerDetailScreen() {
             <View style={styles.modalHeader}>
               <Text style={styles.modalTitle}>Edit Customer</Text>
               <Pressable onPress={() => setShowEditModal(false)}>
-                <Ionicons name="close" size={24} color={COLORS.text} />
+                <Ionicons name="close" size={24} color={theme.text} />
               </Pressable>
             </View>
             <ScrollView style={styles.modalBody}>
@@ -623,7 +615,7 @@ export default function CustomerDetailScreen() {
                 style={styles.input}
                 value={editForm.name}
                 onChangeText={(v) => setEditForm({ ...editForm, name: v })}
-                placeholderTextColor={COLORS.textSecondary}
+                placeholderTextColor={theme.textSecondary}
               />
               <Text style={styles.fieldLabel}>Phone</Text>
               <TextInput
@@ -631,7 +623,7 @@ export default function CustomerDetailScreen() {
                 value={editForm.phone}
                 onChangeText={(v) => setEditForm({ ...editForm, phone: v })}
                 keyboardType="phone-pad"
-                placeholderTextColor={COLORS.textSecondary}
+                placeholderTextColor={theme.textSecondary}
               />
               <Text style={styles.fieldLabel}>Email</Text>
               <TextInput
@@ -640,7 +632,7 @@ export default function CustomerDetailScreen() {
                 onChangeText={(v) => setEditForm({ ...editForm, email: v })}
                 keyboardType="email-address"
                 autoCapitalize="none"
-                placeholderTextColor={COLORS.textSecondary}
+                placeholderTextColor={theme.textSecondary}
               />
               <Text style={styles.fieldLabel}>Address</Text>
               <TextInput
@@ -648,7 +640,7 @@ export default function CustomerDetailScreen() {
                 value={editForm.address}
                 onChangeText={(v) => setEditForm({ ...editForm, address: v })}
                 multiline
-                placeholderTextColor={COLORS.textSecondary}
+                placeholderTextColor={theme.textSecondary}
               />
               <Text style={styles.fieldLabel}>Notes</Text>
               <TextInput
@@ -656,7 +648,7 @@ export default function CustomerDetailScreen() {
                 value={editForm.notes}
                 onChangeText={(v) => setEditForm({ ...editForm, notes: v })}
                 multiline
-                placeholderTextColor={COLORS.textSecondary}
+                placeholderTextColor={theme.textSecondary}
               />
             </ScrollView>
             <View style={styles.modalFooter}>
@@ -664,7 +656,7 @@ export default function CustomerDetailScreen() {
                 <Text style={styles.cancelBtnText}>Cancel</Text>
               </Pressable>
               <Pressable style={[styles.footerBtn, styles.saveBtn]} onPress={handleSave} disabled={saving}>
-                {saving ? <ActivityIndicator size="small" color="#fff" /> : <Text style={styles.saveBtnText}>Save</Text>}
+                {saving ? <ActivityIndicator size="small" color={theme.text} /> : <Text style={styles.saveBtnText}>Save</Text>}
               </Pressable>
             </View>
           </View>
@@ -681,7 +673,7 @@ export default function CustomerDetailScreen() {
             <View style={styles.modalHeader}>
               <Text style={styles.modalTitle}>Adjust Points</Text>
               <Pressable onPress={() => setShowPointsModal(false)}>
-                <Ionicons name="close" size={24} color={COLORS.text} />
+                <Ionicons name="close" size={24} color={theme.text} />
               </Pressable>
             </View>
             <View style={styles.modalBody}>
@@ -690,7 +682,7 @@ export default function CustomerDetailScreen() {
                   style={[styles.pointsTypeBtn, pointsType === 'add' && styles.pointsTypeBtnActive]}
                   onPress={() => setPointsType('add')}
                 >
-                  <Text style={[styles.pointsTypeBtnText, pointsType === 'add' && { color: COLORS.success }]}>
+                  <Text style={[styles.pointsTypeBtnText, pointsType === 'add' && { color: theme.success }]}>
                     Add Points
                   </Text>
                 </Pressable>
@@ -698,7 +690,7 @@ export default function CustomerDetailScreen() {
                   style={[styles.pointsTypeBtn, pointsType === 'redeem' && styles.pointsTypeBtnActiveRedeem]}
                   onPress={() => setPointsType('redeem')}
                 >
-                  <Text style={[styles.pointsTypeBtnText, pointsType === 'redeem' && { color: COLORS.error }]}>
+                  <Text style={[styles.pointsTypeBtnText, pointsType === 'redeem' && { color: theme.error }]}>
                     Redeem
                   </Text>
                 </Pressable>
@@ -717,7 +709,7 @@ export default function CustomerDetailScreen() {
                 onChangeText={setPointsAmount}
                 keyboardType="numeric"
                 placeholder="Enter amount"
-                placeholderTextColor={COLORS.textSecondary}
+                placeholderTextColor={theme.textSecondary}
               />
 
               <Text style={styles.fieldLabel}>Reason</Text>
@@ -726,7 +718,7 @@ export default function CustomerDetailScreen() {
                 value={pointsReason}
                 onChangeText={setPointsReason}
                 placeholder="Optional reason"
-                placeholderTextColor={COLORS.textSecondary}
+                placeholderTextColor={theme.textSecondary}
               />
             </View>
             <View style={styles.modalFooter}>
@@ -734,7 +726,7 @@ export default function CustomerDetailScreen() {
                 <Text style={styles.cancelBtnText}>Cancel</Text>
               </Pressable>
               <Pressable
-                style={[styles.footerBtn, { backgroundColor: pointsType === 'add' ? COLORS.success : COLORS.error }]}
+                style={[styles.footerBtn, { backgroundColor: pointsType === 'add' ? theme.success : theme.error }]}
                 onPress={handlePointsAdjust}
               >
                 <Text style={styles.saveBtnText}>
@@ -756,7 +748,7 @@ export default function CustomerDetailScreen() {
             <View style={styles.modalHeader}>
               <Text style={styles.modalTitle}>Add Address</Text>
               <Pressable onPress={() => setShowAddressModal(false)}>
-                <Ionicons name="close" size={24} color={COLORS.text} />
+                <Ionicons name="close" size={24} color={theme.text} />
               </Pressable>
             </View>
             <View style={styles.modalBody}>
@@ -766,7 +758,7 @@ export default function CustomerDetailScreen() {
                 value={addressForm.label}
                 onChangeText={(v) => setAddressForm({ ...addressForm, label: v })}
                 placeholder="e.g. Home, Office"
-                placeholderTextColor={COLORS.textSecondary}
+                placeholderTextColor={theme.textSecondary}
               />
               <Text style={styles.fieldLabel}>Address *</Text>
               <TextInput
@@ -774,7 +766,7 @@ export default function CustomerDetailScreen() {
                 value={addressForm.address}
                 onChangeText={(v) => setAddressForm({ ...addressForm, address: v })}
                 placeholder="Full address"
-                placeholderTextColor={COLORS.textSecondary}
+                placeholderTextColor={theme.textSecondary}
                 multiline
               />
             </View>
@@ -796,110 +788,110 @@ export default function CustomerDetailScreen() {
 // ---------------------------------------------------------------------------
 // Styles
 // ---------------------------------------------------------------------------
-const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: COLORS.background },
-  centered: { flex: 1, backgroundColor: COLORS.background, justifyContent: 'center', alignItems: 'center', padding: 20 },
-  loadingText: { color: COLORS.textSecondary, marginTop: 12, fontSize: 14 },
-  errorText: { color: COLORS.error, marginTop: 12, fontSize: 14, textAlign: 'center' },
-  retryBtn: { marginTop: 16, paddingHorizontal: 24, paddingVertical: 10, backgroundColor: COLORS.accent, borderRadius: 8 },
-  retryText: { color: '#fff', fontWeight: '600' },
+const createStyles = (theme: any) => StyleSheet.create({
+  container: { flex: 1, backgroundColor: theme.background },
+  centered: { flex: 1, backgroundColor: theme.background, justifyContent: 'center', alignItems: 'center', padding: 20 },
+  loadingText: { color: theme.textSecondary, marginTop: 12, fontSize: 14 },
+  errorText: { color: theme.error, marginTop: 12, fontSize: 14, textAlign: 'center' },
+  retryBtn: { marginTop: 16, paddingHorizontal: 24, paddingVertical: 10, backgroundColor: theme.accent, borderRadius: 8 },
+  retryText: { color: theme.text, fontWeight: '600' },
 
   backBtn: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 16, paddingTop: 16, paddingBottom: 8 },
-  backText: { color: COLORS.text, fontSize: 16 },
+  backText: { color: theme.text, fontSize: 16 },
 
-  profileCard: { backgroundColor: COLORS.card, marginHorizontal: 16, borderRadius: 16, padding: 20, alignItems: 'center', borderWidth: 1, borderColor: COLORS.border },
+  profileCard: { backgroundColor: theme.surface, marginHorizontal: 16, borderRadius: 16, padding: 20, alignItems: 'center', borderWidth: 1, borderColor: theme.border },
   avatar: { width: 60, height: 60, borderRadius: 30, justifyContent: 'center', alignItems: 'center', marginBottom: 12 },
-  avatarText: { color: '#fff', fontSize: 24, fontWeight: '700' },
-  profileName: { color: COLORS.text, fontSize: 22, fontWeight: '700' },
+  avatarText: { color: theme.text, fontSize: 24, fontWeight: '700' },
+  profileName: { color: theme.text, fontSize: 22, fontWeight: '700' },
   tierBadge: { paddingHorizontal: 14, paddingVertical: 4, borderRadius: 12, marginTop: 8 },
   tierBadgeText: { fontSize: 13, fontWeight: '600' },
   profileMeta: { marginTop: 14, gap: 8, width: '100%' },
   metaRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
-  metaValue: { color: COLORS.textSecondary, fontSize: 13 },
+  metaValue: { color: theme.textSecondary, fontSize: 13 },
 
   statsRow: { flexDirection: 'row', gap: 10, marginTop: 16, width: '100%' },
-  statBox: { flex: 1, backgroundColor: COLORS.background, borderRadius: 10, padding: 12, alignItems: 'center' },
-  statValue: { color: COLORS.accent, fontSize: 16, fontWeight: '700' },
-  statLabel: { color: COLORS.textSecondary, fontSize: 11, marginTop: 4 },
-  editProfileBtn: { flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 14, paddingHorizontal: 16, paddingVertical: 8, backgroundColor: COLORS.background, borderRadius: 8 },
-  editProfileText: { color: COLORS.accent, fontSize: 14, fontWeight: '500' },
+  statBox: { flex: 1, backgroundColor: theme.background, borderRadius: 10, padding: 12, alignItems: 'center' },
+  statValue: { color: theme.accent, fontSize: 16, fontWeight: '700' },
+  statLabel: { color: theme.textSecondary, fontSize: 11, marginTop: 4 },
+  editProfileBtn: { flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 14, paddingHorizontal: 16, paddingVertical: 8, backgroundColor: theme.background, borderRadius: 8 },
+  editProfileText: { color: theme.accent, fontSize: 14, fontWeight: '500' },
 
   tabRow: { paddingHorizontal: 16, paddingTop: 16, paddingBottom: 8, maxHeight: 52 },
-  tab: { paddingHorizontal: 16, paddingVertical: 8, borderRadius: 10, backgroundColor: COLORS.card, borderWidth: 1, borderColor: COLORS.border, marginRight: 8 },
-  tabActive: { backgroundColor: COLORS.accent + '33', borderColor: COLORS.accent },
-  tabText: { color: COLORS.textSecondary, fontSize: 13, fontWeight: '500' },
-  tabTextActive: { color: COLORS.accent },
+  tab: { paddingHorizontal: 16, paddingVertical: 8, borderRadius: 10, backgroundColor: theme.surface, borderWidth: 1, borderColor: theme.border, marginRight: 8 },
+  tabActive: { backgroundColor: theme.accent + '33', borderColor: theme.accent },
+  tabText: { color: theme.textSecondary, fontSize: 13, fontWeight: '500' },
+  tabTextActive: { color: theme.accent },
   tabContent: { paddingHorizontal: 16, paddingTop: 8 },
 
   emptyTab: { alignItems: 'center', paddingVertical: 30 },
-  emptyTabText: { color: COLORS.textSecondary, fontSize: 14, marginTop: 8 },
+  emptyTabText: { color: theme.textSecondary, fontSize: 14, marginTop: 8 },
 
   // Orders
-  orderItem: { backgroundColor: COLORS.card, borderRadius: 10, padding: 12, marginBottom: 8, borderWidth: 1, borderColor: COLORS.border },
+  orderItem: { backgroundColor: theme.surface, borderRadius: 10, padding: 12, marginBottom: 8, borderWidth: 1, borderColor: theme.border },
   orderTop: { flexDirection: 'row', justifyContent: 'space-between', marginBottom: 6 },
-  orderNumber: { color: COLORS.text, fontSize: 14, fontWeight: '600' },
-  orderDate: { color: COLORS.textSecondary, fontSize: 12 },
+  orderNumber: { color: theme.text, fontSize: 14, fontWeight: '600' },
+  orderDate: { color: theme.textSecondary, fontSize: 12 },
   orderBottom: { flexDirection: 'row', alignItems: 'center', gap: 10 },
-  orderTotal: { color: COLORS.accent, fontSize: 15, fontWeight: '700' },
-  orderItems: { color: COLORS.textSecondary, fontSize: 12 },
+  orderTotal: { color: theme.accent, fontSize: 15, fontWeight: '700' },
+  orderItems: { color: theme.textSecondary, fontSize: 12 },
   orderStatusBadge: { paddingHorizontal: 8, paddingVertical: 2, borderRadius: 6 },
 
   // Loyalty
   loyaltyOverview: { flexDirection: 'row', gap: 10, marginBottom: 12 },
-  loyaltyStat: { flex: 1, backgroundColor: COLORS.card, borderRadius: 10, padding: 14, alignItems: 'center', borderWidth: 1, borderColor: COLORS.border },
-  loyaltyStatValue: { color: COLORS.accent, fontSize: 18, fontWeight: '700' },
-  loyaltyStatLabel: { color: COLORS.textSecondary, fontSize: 11, marginTop: 4 },
-  adjustPointsBtn: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, padding: 12, backgroundColor: COLORS.accent + '22', borderRadius: 10, marginBottom: 16 },
-  adjustPointsText: { color: COLORS.accent, fontSize: 14, fontWeight: '600' },
-  subTitle: { color: COLORS.text, fontSize: 15, fontWeight: '600', marginBottom: 8 },
-  txnItem: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingVertical: 10, borderBottomWidth: 1, borderBottomColor: COLORS.border },
+  loyaltyStat: { flex: 1, backgroundColor: theme.surface, borderRadius: 10, padding: 14, alignItems: 'center', borderWidth: 1, borderColor: theme.border },
+  loyaltyStatValue: { color: theme.accent, fontSize: 18, fontWeight: '700' },
+  loyaltyStatLabel: { color: theme.textSecondary, fontSize: 11, marginTop: 4 },
+  adjustPointsBtn: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, padding: 12, backgroundColor: theme.accent + '22', borderRadius: 10, marginBottom: 16 },
+  adjustPointsText: { color: theme.accent, fontSize: 14, fontWeight: '600' },
+  subTitle: { color: theme.text, fontSize: 15, fontWeight: '600', marginBottom: 8 },
+  txnItem: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingVertical: 10, borderBottomWidth: 1, borderBottomColor: theme.border },
   txnLeft: { flexDirection: 'row', alignItems: 'flex-start', gap: 8, flex: 1 },
-  txnType: { color: COLORS.text, fontSize: 13, fontWeight: '500' },
-  txnNotes: { color: COLORS.textSecondary, fontSize: 12, marginTop: 2 },
-  txnDate: { color: COLORS.textSecondary, fontSize: 11, marginTop: 4 },
+  txnType: { color: theme.text, fontSize: 13, fontWeight: '500' },
+  txnNotes: { color: theme.textSecondary, fontSize: 12, marginTop: 2 },
+  txnDate: { color: theme.textSecondary, fontSize: 11, marginTop: 4 },
   txnPoints: { fontSize: 15, fontWeight: '700' },
 
   // Addresses
-  addAddressBtn: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, padding: 10, backgroundColor: COLORS.accent + '22', borderRadius: 10, marginBottom: 12 },
-  addAddressText: { color: COLORS.accent, fontSize: 14, fontWeight: '500' },
-  addressItem: { backgroundColor: COLORS.card, borderRadius: 10, padding: 12, marginBottom: 8, borderWidth: 1, borderColor: COLORS.border },
-  addressLabel: { color: COLORS.accent, fontSize: 12, fontWeight: '600', marginBottom: 4 },
-  addressText: { color: COLORS.text, fontSize: 14 },
-  defaultBadge: { backgroundColor: COLORS.success + '22', paddingHorizontal: 8, paddingVertical: 2, borderRadius: 6, marginTop: 6, alignSelf: 'flex-start' },
-  defaultBadgeText: { color: COLORS.success, fontSize: 11, fontWeight: '600' },
+  addAddressBtn: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, padding: 10, backgroundColor: theme.accent + '22', borderRadius: 10, marginBottom: 12 },
+  addAddressText: { color: theme.accent, fontSize: 14, fontWeight: '500' },
+  addressItem: { backgroundColor: theme.surface, borderRadius: 10, padding: 12, marginBottom: 8, borderWidth: 1, borderColor: theme.border },
+  addressLabel: { color: theme.accent, fontSize: 12, fontWeight: '600', marginBottom: 4 },
+  addressText: { color: theme.text, fontSize: 14 },
+  defaultBadge: { backgroundColor: theme.success + '22', paddingHorizontal: 8, paddingVertical: 2, borderRadius: 6, marginTop: 6, alignSelf: 'flex-start' },
+  defaultBadgeText: { color: theme.success, fontSize: 11, fontWeight: '600' },
 
   // Favorites
-  favItem: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingVertical: 10, borderBottomWidth: 1, borderBottomColor: COLORS.border },
-  favName: { color: COLORS.text, fontSize: 14, fontWeight: '500' },
-  favCount: { color: COLORS.textSecondary, fontSize: 12, marginTop: 2 },
-  favPrice: { color: COLORS.accent, fontSize: 14, fontWeight: '600' },
+  favItem: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingVertical: 10, borderBottomWidth: 1, borderBottomColor: theme.border },
+  favName: { color: theme.text, fontSize: 14, fontWeight: '500' },
+  favCount: { color: theme.textSecondary, fontSize: 12, marginTop: 2 },
+  favPrice: { color: theme.accent, fontSize: 14, fontWeight: '600' },
 
   // Notes
   notesSection: { marginHorizontal: 16, marginTop: 16 },
   notesSectionHeader: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 8 },
-  notesEditBtn: { color: COLORS.accent, fontSize: 14, fontWeight: '500' },
-  notesText: { color: COLORS.textSecondary, fontSize: 14 },
+  notesEditBtn: { color: theme.accent, fontSize: 14, fontWeight: '500' },
+  notesText: { color: theme.textSecondary, fontSize: 14 },
 
   // Points modal
   pointsTypeRow: { flexDirection: 'row', gap: 8, marginBottom: 12 },
-  pointsTypeBtn: { flex: 1, paddingVertical: 10, borderRadius: 10, alignItems: 'center', backgroundColor: COLORS.background, borderWidth: 1, borderColor: COLORS.border },
-  pointsTypeBtnActive: { backgroundColor: COLORS.success + '22', borderColor: COLORS.success },
-  pointsTypeBtnActiveRedeem: { backgroundColor: COLORS.error + '22', borderColor: COLORS.error },
-  pointsTypeBtnText: { color: COLORS.textSecondary, fontSize: 14, fontWeight: '600' },
-  pointsBalance: { color: COLORS.textSecondary, fontSize: 13, textAlign: 'center', marginBottom: 8 },
+  pointsTypeBtn: { flex: 1, paddingVertical: 10, borderRadius: 10, alignItems: 'center', backgroundColor: theme.background, borderWidth: 1, borderColor: theme.border },
+  pointsTypeBtnActive: { backgroundColor: theme.success + '22', borderColor: theme.success },
+  pointsTypeBtnActiveRedeem: { backgroundColor: theme.error + '22', borderColor: theme.error },
+  pointsTypeBtnText: { color: theme.textSecondary, fontSize: 14, fontWeight: '600' },
+  pointsBalance: { color: theme.textSecondary, fontSize: 13, textAlign: 'center', marginBottom: 8 },
 
   // Modal (shared)
   modalOverlay: { flex: 1, backgroundColor: 'rgba(0,0,0,0.7)', justifyContent: 'flex-end' },
-  modalContent: { backgroundColor: COLORS.card, borderTopLeftRadius: 20, borderTopRightRadius: 20, maxHeight: '85%' },
-  modalHeader: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', padding: 16, borderBottomWidth: 1, borderBottomColor: COLORS.border },
-  modalTitle: { fontSize: 18, fontWeight: '700', color: COLORS.text },
+  modalContent: { backgroundColor: theme.surface, borderTopLeftRadius: 20, borderTopRightRadius: 20, maxHeight: '85%' },
+  modalHeader: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', padding: 16, borderBottomWidth: 1, borderBottomColor: theme.border },
+  modalTitle: { fontSize: 18, fontWeight: '700', color: theme.text },
   modalBody: { padding: 16 },
-  modalFooter: { flexDirection: 'row', gap: 10, padding: 16, borderTopWidth: 1, borderTopColor: COLORS.border },
+  modalFooter: { flexDirection: 'row', gap: 10, padding: 16, borderTopWidth: 1, borderTopColor: theme.border },
   footerBtn: { flex: 1, paddingVertical: 12, borderRadius: 10, alignItems: 'center' },
-  cancelBtn: { backgroundColor: COLORS.background, borderWidth: 1, borderColor: COLORS.border },
-  cancelBtnText: { color: COLORS.textSecondary, fontWeight: '600' },
-  saveBtn: { backgroundColor: COLORS.accent },
-  saveBtnText: { color: '#fff', fontWeight: '600' },
-  fieldLabel: { color: COLORS.textSecondary, fontSize: 13, fontWeight: '500', marginBottom: 6, marginTop: 12 },
-  input: { backgroundColor: COLORS.background, borderWidth: 1, borderColor: COLORS.border, borderRadius: 10, paddingHorizontal: 14, paddingVertical: 12, color: COLORS.text, fontSize: 15 },
+  cancelBtn: { backgroundColor: theme.background, borderWidth: 1, borderColor: theme.border },
+  cancelBtnText: { color: theme.textSecondary, fontWeight: '600' },
+  saveBtn: { backgroundColor: theme.accent },
+  saveBtnText: { color: theme.text, fontWeight: '600' },
+  fieldLabel: { color: theme.textSecondary, fontSize: 13, fontWeight: '500', marginBottom: 6, marginTop: 12 },
+  input: { backgroundColor: theme.background, borderWidth: 1, borderColor: theme.border, borderRadius: 10, paddingHorizontal: 14, paddingVertical: 12, color: theme.text, fontSize: 15 },
 });

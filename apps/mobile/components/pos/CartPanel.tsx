@@ -1,6 +1,7 @@
 import React from 'react';
 import { View, Text, Pressable, ScrollView, StyleSheet } from 'react-native';
 
+import { useTheme, typography, spacing, radius } from '@/lib/theme';
 interface CartItem {
   id: number;
   name: string;
@@ -26,6 +27,8 @@ export function CartPanel({
   onPay,
   onClear,
 }: CartPanelProps) {
+  const theme = useTheme();
+  const styles = createStyles(theme);
   const subtotal = items.reduce((sum, item) => sum + item.price * item.quantity, 0);
   const tax = subtotal * 0.1; // 10% tax placeholder
   const total = subtotal + tax;
@@ -113,15 +116,15 @@ export function CartPanel({
   );
 }
 
-const styles = StyleSheet.create({
+const createStyles = (theme: any) => StyleSheet.create({
   container: {
-    backgroundColor: '#16213e',
+    backgroundColor: theme.surface,
     borderTopLeftRadius: 20,
     borderTopRightRadius: 20,
     padding: 16,
     maxHeight: '60%',
     borderTopWidth: 1,
-    borderColor: '#2d2d44',
+    borderColor: theme.border,
   },
   header: {
     flexDirection: 'row',
@@ -130,12 +133,12 @@ const styles = StyleSheet.create({
     marginBottom: 12,
   },
   title: {
-    color: '#fff',
+    color: theme.text,
     fontSize: 18,
     fontWeight: 'bold',
   },
   clearText: {
-    color: '#ef5350',
+    color: theme.error,
     fontSize: 14,
     fontWeight: '600',
   },
@@ -144,11 +147,11 @@ const styles = StyleSheet.create({
     paddingVertical: 32,
   },
   emptyText: {
-    color: '#8888aa',
+    color: theme.textSecondary,
     fontSize: 16,
   },
   emptySubtext: {
-    color: '#555',
+    color: theme.textSecondary,
     fontSize: 13,
     marginTop: 4,
   },
@@ -161,23 +164,23 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     paddingVertical: 10,
     borderBottomWidth: 1,
-    borderBottomColor: '#2d2d44',
+    borderBottomColor: theme.border,
   },
   itemInfo: {
     flex: 1,
   },
   itemName: {
-    color: '#fff',
+    color: theme.text,
     fontSize: 14,
     fontWeight: '600',
   },
   modifiers: {
-    color: '#8888aa',
+    color: theme.textSecondary,
     fontSize: 11,
     marginTop: 2,
   },
   itemPrice: {
-    color: '#6c63ff',
+    color: theme.accent,
     fontSize: 13,
     fontWeight: '600',
     marginTop: 2,
@@ -191,17 +194,17 @@ const styles = StyleSheet.create({
     width: 32,
     height: 32,
     borderRadius: 16,
-    backgroundColor: '#2d2d44',
+    backgroundColor: theme.border,
     justifyContent: 'center',
     alignItems: 'center',
   },
   qtyButtonText: {
-    color: '#fff',
+    color: theme.text,
     fontSize: 18,
     fontWeight: 'bold',
   },
   qtyText: {
-    color: '#fff',
+    color: theme.text,
     fontSize: 16,
     fontWeight: '600',
     minWidth: 20,
@@ -211,7 +214,7 @@ const styles = StyleSheet.create({
     marginTop: 12,
     paddingTop: 12,
     borderTopWidth: 1,
-    borderTopColor: '#2d2d44',
+    borderTopColor: theme.border,
   },
   totalRow: {
     flexDirection: 'row',
@@ -219,31 +222,31 @@ const styles = StyleSheet.create({
     marginBottom: 6,
   },
   totalLabel: {
-    color: '#8888aa',
+    color: theme.textSecondary,
     fontSize: 14,
   },
   totalValue: {
-    color: '#fff',
+    color: theme.text,
     fontSize: 14,
   },
   grandTotalRow: {
     marginTop: 4,
     paddingTop: 8,
     borderTopWidth: 1,
-    borderTopColor: '#2d2d44',
+    borderTopColor: theme.border,
   },
   grandTotalLabel: {
-    color: '#fff',
+    color: theme.text,
     fontSize: 18,
     fontWeight: 'bold',
   },
   grandTotalValue: {
-    color: '#6c63ff',
+    color: theme.accent,
     fontSize: 18,
     fontWeight: 'bold',
   },
   payButton: {
-    backgroundColor: '#6c63ff',
+    backgroundColor: theme.accent,
     borderRadius: 12,
     paddingVertical: 16,
     alignItems: 'center',
@@ -253,7 +256,7 @@ const styles = StyleSheet.create({
     backgroundColor: '#5a52e0',
   },
   payButtonText: {
-    color: '#fff',
+    color: theme.text,
     fontSize: 18,
     fontWeight: 'bold',
   },

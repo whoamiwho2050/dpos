@@ -1,6 +1,7 @@
 import React from 'react';
 import { View, Text, Pressable, FlatList, StyleSheet, type ListRenderItem } from 'react-native';
 
+import { useTheme, typography, spacing, radius } from '@/lib/theme';
 interface MenuItem {
   id: number;
   name: string;
@@ -17,6 +18,8 @@ interface MenuGridProps {
 }
 
 export function MenuGrid({ items, onItemPress, numColumns = 3 }: MenuGridProps) {
+  const theme = useTheme();
+  const styles = createStyles(theme);
   const renderItem: ListRenderItem<MenuItem> = ({ item }) => (
     <Pressable
       style={({ pressed }) => [
@@ -53,7 +56,7 @@ export function MenuGrid({ items, onItemPress, numColumns = 3 }: MenuGridProps) 
   );
 }
 
-const styles = StyleSheet.create({
+const createStyles = (theme: any) => StyleSheet.create({
   grid: {
     padding: 8,
   },
@@ -62,49 +65,49 @@ const styles = StyleSheet.create({
   },
   card: {
     flex: 1,
-    backgroundColor: '#16213e',
+    backgroundColor: theme.surface,
     borderRadius: 12,
     padding: 12,
     marginBottom: 8,
     alignItems: 'center',
     borderWidth: 1,
-    borderColor: '#2d2d44',
+    borderColor: theme.border,
   },
   cardUnavailable: {
     opacity: 0.4,
   },
   cardPressed: {
-    backgroundColor: '#1e2d4f',
-    borderColor: '#6c63ff',
+    backgroundColor: theme.surfaceLight,
+    borderColor: theme.accent,
   },
   imagePlaceholder: {
     width: 60,
     height: 60,
     borderRadius: 30,
-    backgroundColor: '#2d2d44',
+    backgroundColor: theme.border,
     justifyContent: 'center',
     alignItems: 'center',
     marginBottom: 8,
   },
   imageText: {
-    color: '#6c63ff',
+    color: theme.accent,
     fontSize: 24,
     fontWeight: 'bold',
   },
   name: {
-    color: '#fff',
+    color: theme.text,
     fontSize: 13,
     fontWeight: '600',
     textAlign: 'center',
     marginBottom: 4,
   },
   price: {
-    color: '#6c63ff',
+    color: theme.accent,
     fontSize: 15,
     fontWeight: 'bold',
   },
   unavailable: {
-    color: '#ef5350',
+    color: theme.error,
     fontSize: 10,
     marginTop: 2,
   },

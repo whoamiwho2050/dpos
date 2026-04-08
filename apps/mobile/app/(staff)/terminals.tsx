@@ -6,6 +6,7 @@ import {
 import { useApi } from '@/hooks/useApi';
 import { useAuth } from '@/contexts/AuthContext';
 
+import { useTheme, typography, spacing, radius } from '@/lib/theme';
 // ---------------------------------------------------------------------------
 // Types
 // ---------------------------------------------------------------------------
@@ -25,16 +26,13 @@ interface Terminal {
 // ---------------------------------------------------------------------------
 // Constants
 // ---------------------------------------------------------------------------
-const COLORS = {
-  background: '#1a1a2e', card: '#16213e', accent: '#6c63ff', text: '#ffffff',
-  textSecondary: '#8888aa', success: '#00c853', warning: '#ffa726',
-  error: '#ef5350', border: '#2d2d44',
-};
 
 // ---------------------------------------------------------------------------
 // Main Component
 // ---------------------------------------------------------------------------
 export default function TerminalManagementScreen() {
+  const theme = useTheme();
+  const styles = createStyles(theme);
   const api = useApi();
   const { user } = useAuth();
   const [terminals, setTerminals] = useState<Terminal[]>([]);
@@ -156,7 +154,7 @@ export default function TerminalManagementScreen() {
   // --------------------------------------------------
   const renderTerminal = ({ item }: { item: Terminal }) => {
     const isThisDevice = item.code === thisDeviceCode;
-    const statusColor = item.status === 'online' ? COLORS.success : COLORS.textSecondary;
+    const statusColor = item.status === 'online' ? theme.success : theme.textSecondary;
 
     return (
       <View style={[styles.terminalCard, isThisDevice && styles.thisDeviceCard]}>
@@ -186,7 +184,7 @@ export default function TerminalManagementScreen() {
             </Text>
             {item.sync_status && (
               <Text style={[styles.terminalSub, {
-                color: item.sync_status === 'synced' ? COLORS.success : COLORS.warning,
+                color: item.sync_status === 'synced' ? theme.success : theme.warning,
               }]}>
                 Sync: {item.sync_status}
               </Text>
@@ -196,16 +194,16 @@ export default function TerminalManagementScreen() {
 
         <View style={styles.terminalActions}>
           <Pressable
-            style={[styles.terminalBtn, { backgroundColor: COLORS.accent + '22' }]}
+            style={[styles.terminalBtn, { backgroundColor: theme.accent + '22' }]}
             onPress={() => openRename(item)}
           >
-            <Text style={[styles.terminalBtnText, { color: COLORS.accent }]}>Rename</Text>
+            <Text style={[styles.terminalBtnText, { color: theme.accent }]}>Rename</Text>
           </Pressable>
           <Pressable
-            style={[styles.terminalBtn, { backgroundColor: COLORS.error + '22' }]}
+            style={[styles.terminalBtn, { backgroundColor: theme.error + '22' }]}
             onPress={() => deactivateTerminal(item)}
           >
-            <Text style={[styles.terminalBtnText, { color: COLORS.error }]}>Deactivate</Text>
+            <Text style={[styles.terminalBtnText, { color: theme.error }]}>Deactivate</Text>
           </Pressable>
         </View>
       </View>
@@ -228,7 +226,7 @@ export default function TerminalManagementScreen() {
           )}
         </View>
         <Pressable
-          style={[styles.headerBtn, { backgroundColor: COLORS.accent }]}
+          style={[styles.headerBtn, { backgroundColor: theme.accent }]}
           onPress={() => setShowRegister(true)}
         >
           <Text style={styles.headerBtnText}>+ Register</Text>
@@ -238,7 +236,7 @@ export default function TerminalManagementScreen() {
       {/* List */}
       {loading ? (
         <View style={styles.loadingContainer}>
-          <ActivityIndicator size="large" color={COLORS.accent} />
+          <ActivityIndicator size="large" color={theme.accent} />
         </View>
       ) : error ? (
         <View style={styles.errorContainer}>
@@ -254,7 +252,7 @@ export default function TerminalManagementScreen() {
           renderItem={renderTerminal}
           contentContainerStyle={styles.listContent}
           refreshControl={
-            <RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={COLORS.accent} />
+            <RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={theme.accent} />
           }
           ListEmptyComponent={
             <View style={styles.emptyState}>
@@ -279,18 +277,18 @@ export default function TerminalManagementScreen() {
               value={registerName}
               onChangeText={setRegisterName}
               placeholder="e.g. Bar Counter, Table Side 1"
-              placeholderTextColor={COLORS.textSecondary}
+              placeholderTextColor={theme.textSecondary}
               autoFocus
             />
             <View style={styles.modalActions}>
               <Pressable
-                style={[styles.modalBtn, { backgroundColor: COLORS.border }]}
+                style={[styles.modalBtn, { backgroundColor: theme.border }]}
                 onPress={() => setShowRegister(false)}
               >
                 <Text style={styles.modalBtnText}>Cancel</Text>
               </Pressable>
               <Pressable
-                style={[styles.modalBtn, { backgroundColor: COLORS.accent }]}
+                style={[styles.modalBtn, { backgroundColor: theme.accent }]}
                 onPress={handleRegister}
                 disabled={registering}
               >
@@ -313,18 +311,18 @@ export default function TerminalManagementScreen() {
               value={newName}
               onChangeText={setNewName}
               placeholder="New name"
-              placeholderTextColor={COLORS.textSecondary}
+              placeholderTextColor={theme.textSecondary}
               autoFocus
             />
             <View style={styles.modalActions}>
               <Pressable
-                style={[styles.modalBtn, { backgroundColor: COLORS.border }]}
+                style={[styles.modalBtn, { backgroundColor: theme.border }]}
                 onPress={() => setShowRename(false)}
               >
                 <Text style={styles.modalBtnText}>Cancel</Text>
               </Pressable>
               <Pressable
-                style={[styles.modalBtn, { backgroundColor: COLORS.accent }]}
+                style={[styles.modalBtn, { backgroundColor: theme.accent }]}
                 onPress={handleRename}
               >
                 <Text style={styles.modalBtnText}>Save</Text>
@@ -340,75 +338,75 @@ export default function TerminalManagementScreen() {
 // ---------------------------------------------------------------------------
 // Styles
 // ---------------------------------------------------------------------------
-const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: COLORS.background },
+const createStyles = (theme: any) => StyleSheet.create({
+  container: { flex: 1, backgroundColor: theme.background },
   headerBar: {
     flexDirection: 'row', alignItems: 'center', paddingHorizontal: 16,
-    paddingVertical: 12, borderBottomWidth: 1, borderBottomColor: COLORS.border,
+    paddingVertical: 12, borderBottomWidth: 1, borderBottomColor: theme.border,
   },
-  headerTitle: { color: COLORS.text, fontSize: 18, fontWeight: '700' },
-  leaderInfo: { color: COLORS.success, fontSize: 12, marginTop: 2 },
+  headerTitle: { color: theme.text, fontSize: 18, fontWeight: '700' },
+  leaderInfo: { color: theme.success, fontSize: 12, marginTop: 2 },
   headerBtn: {
     paddingHorizontal: 16, paddingVertical: 8, borderRadius: 10,
   },
-  headerBtnText: { color: '#fff', fontWeight: '700', fontSize: 13 },
+  headerBtnText: { color: theme.text, fontWeight: '700', fontSize: 13 },
   listContent: { padding: 12, paddingBottom: 40 },
   loadingContainer: { flex: 1, justifyContent: 'center', alignItems: 'center' },
   errorContainer: { flex: 1, justifyContent: 'center', alignItems: 'center', padding: 20 },
-  errorText: { color: COLORS.error, fontSize: 14, marginBottom: 12 },
-  retryBtn: { backgroundColor: COLORS.accent, paddingHorizontal: 20, paddingVertical: 10, borderRadius: 8 },
-  retryBtnText: { color: '#fff', fontWeight: '600' },
+  errorText: { color: theme.error, fontSize: 14, marginBottom: 12 },
+  retryBtn: { backgroundColor: theme.accent, paddingHorizontal: 20, paddingVertical: 10, borderRadius: 8 },
+  retryBtnText: { color: theme.text, fontWeight: '600' },
   terminalCard: {
-    backgroundColor: COLORS.card, borderRadius: 12, padding: 14, marginBottom: 10,
-    borderWidth: 1, borderColor: COLORS.border,
+    backgroundColor: theme.surface, borderRadius: 12, padding: 14, marginBottom: 10,
+    borderWidth: 1, borderColor: theme.border,
   },
-  thisDeviceCard: { borderColor: COLORS.accent, borderWidth: 2 },
+  thisDeviceCard: { borderColor: theme.accent, borderWidth: 2 },
   terminalHeader: { flexDirection: 'row', alignItems: 'flex-start', marginBottom: 10 },
   statusDot: { width: 10, height: 10, borderRadius: 5, marginRight: 10, marginTop: 5 },
-  terminalName: { color: COLORS.text, fontSize: 16, fontWeight: '700' },
+  terminalName: { color: theme.text, fontSize: 16, fontWeight: '700' },
   terminalCode: {
-    color: COLORS.accent, fontSize: 12, marginTop: 4,
+    color: theme.accent, fontSize: 12, marginTop: 4,
     fontFamily: Platform.OS === 'ios' ? 'Menlo' : 'monospace',
   },
-  terminalSub: { color: COLORS.textSecondary, fontSize: 12, marginTop: 2 },
+  terminalSub: { color: theme.textSecondary, fontSize: 12, marginTop: 2 },
   thisDeviceBadge: {
-    backgroundColor: COLORS.accent + '33', paddingHorizontal: 8, paddingVertical: 2, borderRadius: 6,
+    backgroundColor: theme.accent + '33', paddingHorizontal: 8, paddingVertical: 2, borderRadius: 6,
   },
-  thisDeviceText: { color: COLORS.accent, fontSize: 10, fontWeight: '700' },
+  thisDeviceText: { color: theme.accent, fontSize: 10, fontWeight: '700' },
   leaderBadge: {
-    backgroundColor: COLORS.warning + '22', paddingHorizontal: 8, paddingVertical: 2, borderRadius: 6,
+    backgroundColor: theme.warning + '22', paddingHorizontal: 8, paddingVertical: 2, borderRadius: 6,
   },
-  leaderText: { color: COLORS.warning, fontSize: 10, fontWeight: '700' },
+  leaderText: { color: theme.warning, fontSize: 10, fontWeight: '700' },
   terminalActions: { flexDirection: 'row', gap: 8 },
   terminalBtn: { paddingHorizontal: 14, paddingVertical: 6, borderRadius: 8 },
   terminalBtnText: { fontSize: 12, fontWeight: '700' },
   emptyState: { alignItems: 'center', paddingVertical: 60 },
   emptyIcon: {
-    fontSize: 28, fontWeight: '700', color: COLORS.accent,
-    backgroundColor: COLORS.accent + '22', width: 56, height: 56,
+    fontSize: 28, fontWeight: '700', color: theme.accent,
+    backgroundColor: theme.accent + '22', width: 56, height: 56,
     borderRadius: 28, textAlign: 'center', lineHeight: 56, marginBottom: 12,
   },
-  emptyTitle: { color: COLORS.text, fontSize: 18, fontWeight: '700' },
-  emptySubtitle: { color: COLORS.textSecondary, fontSize: 14, marginTop: 4 },
+  emptyTitle: { color: theme.text, fontSize: 18, fontWeight: '700' },
+  emptySubtitle: { color: theme.textSecondary, fontSize: 14, marginTop: 4 },
   // Modals
   modalOverlay: {
     flex: 1, backgroundColor: 'rgba(0,0,0,0.6)', justifyContent: 'center',
     paddingHorizontal: 24,
   },
   modalBox: {
-    backgroundColor: COLORS.card, borderRadius: 16, padding: 20,
-    borderWidth: 1, borderColor: COLORS.border,
+    backgroundColor: theme.surface, borderRadius: 16, padding: 20,
+    borderWidth: 1, borderColor: theme.border,
   },
-  modalTitle: { color: COLORS.text, fontSize: 18, fontWeight: '700', marginBottom: 8 },
-  modalDesc: { color: COLORS.textSecondary, fontSize: 13, marginBottom: 16 },
+  modalTitle: { color: theme.text, fontSize: 18, fontWeight: '700', marginBottom: 8 },
+  modalDesc: { color: theme.textSecondary, fontSize: 13, marginBottom: 16 },
   modalInput: {
-    backgroundColor: COLORS.background, color: COLORS.text, borderRadius: 10,
+    backgroundColor: theme.background, color: theme.text, borderRadius: 10,
     paddingHorizontal: 14, paddingVertical: 12, fontSize: 14,
-    borderWidth: 1, borderColor: COLORS.border, marginBottom: 16,
+    borderWidth: 1, borderColor: theme.border, marginBottom: 16,
   },
   modalActions: { flexDirection: 'row', gap: 10 },
   modalBtn: {
     flex: 1, paddingVertical: 12, borderRadius: 10, alignItems: 'center',
   },
-  modalBtnText: { color: '#fff', fontWeight: '700', fontSize: 14 },
+  modalBtnText: { color: theme.text, fontWeight: '700', fontSize: 14 },
 });

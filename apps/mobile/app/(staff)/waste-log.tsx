@@ -6,6 +6,7 @@ import {
 } from 'react-native';
 import { useApi } from '@/hooks/useApi';
 
+import { useTheme, typography, spacing, radius } from '@/lib/theme';
 // ---------------------------------------------------------------------------
 // Types
 // ---------------------------------------------------------------------------
@@ -34,11 +35,6 @@ interface StockItem {
 // ---------------------------------------------------------------------------
 // Constants
 // ---------------------------------------------------------------------------
-const COLORS = {
-  background: '#1a1a2e', card: '#16213e', accent: '#6c63ff', text: '#ffffff',
-  textSecondary: '#8888aa', success: '#00c853', warning: '#ffa726',
-  error: '#ef5350', border: '#2d2d44',
-};
 
 const REASONS = ['expired', 'spoiled', 'overproduction', 'dropped', 'damaged', 'quality', 'other'];
 
@@ -59,6 +55,8 @@ function formatTime(d: string) {
 // Component
 // ---------------------------------------------------------------------------
 export default function WasteLogScreen() {
+  const theme = useTheme();
+  const styles = createStyles(theme);
   const api = useApi();
   const [entries, setEntries] = useState<WasteEntry[]>([]);
   const [items, setItems] = useState<StockItem[]>([]);
@@ -192,7 +190,7 @@ export default function WasteLogScreen() {
   // Render entry
   // --------------------------------------------------
   const renderEntry = useCallback(({ item: entry }: { item: WasteEntry }) => {
-    const reasonColor = REASON_COLORS[entry.reason] || COLORS.textSecondary;
+    const reasonColor = REASON_COLORS[entry.reason] || theme.textSecondary;
     return (
       <Pressable style={styles.entryCard} onLongPress={() => deleteEntry(entry)}>
         <View style={styles.entryHeader}>
@@ -249,7 +247,7 @@ export default function WasteLogScreen() {
       {/* Summary */}
       <View style={styles.summaryRow}>
         <View style={[styles.summaryCard, { flex: 2 }]}>
-          <Text style={[styles.summaryValue, { color: COLORS.error }]}>${stats.totalCost.toFixed(2)}</Text>
+          <Text style={[styles.summaryValue, { color: theme.error }]}>${stats.totalCost.toFixed(2)}</Text>
           <Text style={styles.summaryLabel}>Total Waste Cost</Text>
         </View>
         <View style={styles.summaryCard}>
@@ -262,7 +260,7 @@ export default function WasteLogScreen() {
       {stats.reasonBreakdown.length > 0 && (
         <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.breakdownScroll} contentContainerStyle={styles.breakdownContent}>
           {stats.reasonBreakdown.map(r => {
-            const color = REASON_COLORS[r.reason] || COLORS.textSecondary;
+            const color = REASON_COLORS[r.reason] || theme.textSecondary;
             return (
               <View key={r.reason} style={[styles.breakdownChip, { borderColor: color + '44' }]}>
                 <View style={[styles.breakdownDot, { backgroundColor: color }]} />
@@ -285,7 +283,7 @@ export default function WasteLogScreen() {
       {/* Content */}
       {loading ? (
         <View style={styles.centered}>
-          <ActivityIndicator size="large" color={COLORS.accent} />
+          <ActivityIndicator size="large" color={theme.accent} />
           <Text style={styles.loadingText}>Loading waste log...</Text>
         </View>
       ) : (
@@ -294,7 +292,7 @@ export default function WasteLogScreen() {
           keyExtractor={item => String(item.id)}
           renderItem={renderEntry}
           contentContainerStyle={styles.listContent}
-          refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={COLORS.accent} />}
+          refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={theme.accent} />}
           ListEmptyComponent={
             <View style={styles.emptyState}>
               <Text style={styles.emptyIcon}>&#x267B;</Text>
@@ -332,7 +330,7 @@ export default function WasteLogScreen() {
                 </View>
               ) : (
                 <>
-                  <TextInput style={styles.input} value={itemSearch} onChangeText={setItemSearch} placeholder="Search items..." placeholderTextColor={COLORS.textSecondary} autoFocus />
+                  <TextInput style={styles.input} value={itemSearch} onChangeText={setItemSearch} placeholder="Search items..." placeholderTextColor={theme.textSecondary} autoFocus />
                   <View style={styles.itemPickerList}>
                     {filteredItems.map(item => (
                       <Pressable key={item.id} style={styles.itemPickerRow} onPress={() => { setForm(f => ({ ...f, item_id: String(item.id) })); setItemSearch(''); }}>
@@ -347,13 +345,13 @@ export default function WasteLogScreen() {
 
               {/* Quantity */}
               <Text style={styles.fieldLabel}>Quantity *</Text>
-              <TextInput style={styles.input} value={form.quantity} onChangeText={v => setForm(f => ({ ...f, quantity: v }))} keyboardType="decimal-pad" placeholder={`Amount in ${selectedItem?.unit || 'units'}`} placeholderTextColor={COLORS.textSecondary} />
+              <TextInput style={styles.input} value={form.quantity} onChangeText={v => setForm(f => ({ ...f, quantity: v }))} keyboardType="decimal-pad" placeholder={`Amount in ${selectedItem?.unit || 'units'}`} placeholderTextColor={theme.textSecondary} />
 
               {/* Reason */}
               <Text style={styles.fieldLabel}>Reason</Text>
               <View style={styles.reasonGrid}>
                 {REASONS.map(r => {
-                  const color = REASON_COLORS[r] || COLORS.textSecondary;
+                  const color = REASON_COLORS[r] || theme.textSecondary;
                   const isActive = form.reason === r;
                   return (
                     <Pressable key={r} style={[styles.reasonBtn, isActive && { backgroundColor: color + '22', borderColor: color }]} onPress={() => setForm(f => ({ ...f, reason: r }))}>
@@ -367,7 +365,7 @@ export default function WasteLogScreen() {
 
               {/* Notes */}
               <Text style={styles.fieldLabel}>Notes</Text>
-              <TextInput style={[styles.input, { height: 70, textAlignVertical: 'top' }]} value={form.notes} onChangeText={v => setForm(f => ({ ...f, notes: v }))} multiline placeholder="Optional notes" placeholderTextColor={COLORS.textSecondary} />
+              <TextInput style={[styles.input, { height: 70, textAlignVertical: 'top' }]} value={form.notes} onChangeText={v => setForm(f => ({ ...f, notes: v }))} multiline placeholder="Optional notes" placeholderTextColor={theme.textSecondary} />
 
               {/* Cost estimate */}
               {estimatedCost > 0 && (
@@ -387,78 +385,78 @@ export default function WasteLogScreen() {
 // ---------------------------------------------------------------------------
 // Styles
 // ---------------------------------------------------------------------------
-const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: COLORS.background },
+const createStyles = (theme: any) => StyleSheet.create({
+  container: { flex: 1, backgroundColor: theme.background },
   header: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingHorizontal: 16, paddingVertical: 10 },
-  headerTitle: { color: COLORS.text, fontSize: 24, fontWeight: 'bold' },
-  addBtn: { backgroundColor: COLORS.error, paddingHorizontal: 16, paddingVertical: 10, borderRadius: 8 },
-  addBtnText: { color: COLORS.text, fontWeight: '700', fontSize: 14 },
+  headerTitle: { color: theme.text, fontSize: 24, fontWeight: 'bold' },
+  addBtn: { backgroundColor: theme.error, paddingHorizontal: 16, paddingVertical: 10, borderRadius: 8 },
+  addBtnText: { color: theme.text, fontWeight: '700', fontSize: 14 },
 
   dateNav: { flexDirection: 'row', justifyContent: 'center', alignItems: 'center', gap: 20, paddingVertical: 8 },
-  dateNavBtn: { width: 36, height: 36, borderRadius: 18, backgroundColor: COLORS.card, justifyContent: 'center', alignItems: 'center', borderWidth: 1, borderColor: COLORS.border },
-  dateNavBtnText: { color: COLORS.text, fontSize: 20, fontWeight: 'bold' },
-  dateNavLabel: { color: COLORS.text, fontSize: 16, fontWeight: '600' },
+  dateNavBtn: { width: 36, height: 36, borderRadius: 18, backgroundColor: theme.surface, justifyContent: 'center', alignItems: 'center', borderWidth: 1, borderColor: theme.border },
+  dateNavBtnText: { color: theme.text, fontSize: 20, fontWeight: 'bold' },
+  dateNavLabel: { color: theme.text, fontSize: 16, fontWeight: '600' },
 
   summaryRow: { flexDirection: 'row', paddingHorizontal: 12, gap: 8, marginBottom: 8 },
-  summaryCard: { flex: 1, backgroundColor: COLORS.card, borderRadius: 10, padding: 12, alignItems: 'center', borderWidth: 1, borderColor: COLORS.border },
-  summaryValue: { color: COLORS.text, fontSize: 20, fontWeight: 'bold' },
-  summaryLabel: { color: COLORS.textSecondary, fontSize: 11, marginTop: 2 },
+  summaryCard: { flex: 1, backgroundColor: theme.surface, borderRadius: 10, padding: 12, alignItems: 'center', borderWidth: 1, borderColor: theme.border },
+  summaryValue: { color: theme.text, fontSize: 20, fontWeight: 'bold' },
+  summaryLabel: { color: theme.textSecondary, fontSize: 11, marginTop: 2 },
 
   breakdownScroll: { maxHeight: 36, marginBottom: 8 },
   breakdownContent: { paddingHorizontal: 12, gap: 6 },
-  breakdownChip: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 10, paddingVertical: 6, borderRadius: 8, backgroundColor: COLORS.card, borderWidth: 1, borderColor: COLORS.border },
+  breakdownChip: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 10, paddingVertical: 6, borderRadius: 8, backgroundColor: theme.surface, borderWidth: 1, borderColor: theme.border },
   breakdownDot: { width: 8, height: 8, borderRadius: 4 },
   breakdownLabel: { fontSize: 11, fontWeight: '600' },
-  breakdownValue: { color: COLORS.textSecondary, fontSize: 11 },
+  breakdownValue: { color: theme.textSecondary, fontSize: 11 },
 
-  errorBanner: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', backgroundColor: COLORS.error + '22', marginHorizontal: 12, marginBottom: 8, paddingHorizontal: 14, paddingVertical: 8, borderRadius: 8 },
-  errorText: { color: COLORS.error, fontSize: 13, flex: 1 },
-  retryText: { color: COLORS.accent, fontSize: 13, fontWeight: '700' },
+  errorBanner: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', backgroundColor: theme.error + '22', marginHorizontal: 12, marginBottom: 8, paddingHorizontal: 14, paddingVertical: 8, borderRadius: 8 },
+  errorText: { color: theme.error, fontSize: 13, flex: 1 },
+  retryText: { color: theme.accent, fontSize: 13, fontWeight: '700' },
   centered: { flex: 1, justifyContent: 'center', alignItems: 'center', gap: 12 },
-  loadingText: { color: COLORS.textSecondary, fontSize: 14 },
+  loadingText: { color: theme.textSecondary, fontSize: 14 },
   listContent: { padding: 12, gap: 10, paddingBottom: 32 },
   emptyState: { alignItems: 'center', paddingVertical: 48 },
   emptyIcon: { fontSize: 40, marginBottom: 12 },
-  emptyTitle: { color: COLORS.textSecondary, fontSize: 16, fontWeight: '600' },
+  emptyTitle: { color: theme.textSecondary, fontSize: 16, fontWeight: '600' },
   emptySub: { color: '#555', fontSize: 13, marginTop: 4 },
-  emptyHint: { color: COLORS.textSecondary, fontSize: 13, fontStyle: 'italic', padding: 8 },
+  emptyHint: { color: theme.textSecondary, fontSize: 13, fontStyle: 'italic', padding: 8 },
 
   // Entry card
-  entryCard: { backgroundColor: COLORS.card, borderRadius: 12, padding: 14, borderWidth: 1, borderColor: COLORS.border },
+  entryCard: { backgroundColor: theme.surface, borderRadius: 12, padding: 14, borderWidth: 1, borderColor: theme.border },
   entryHeader: { flexDirection: 'row', alignItems: 'flex-start' },
-  entryName: { color: COLORS.text, fontSize: 15, fontWeight: '600' },
+  entryName: { color: theme.text, fontSize: 15, fontWeight: '600' },
   reasonBadge: { paddingHorizontal: 8, paddingVertical: 2, borderRadius: 4 },
   reasonBadgeText: { fontSize: 11, fontWeight: '600' },
-  entryQty: { color: COLORS.textSecondary, fontSize: 12, alignSelf: 'center' },
-  entryCost: { color: COLORS.error, fontSize: 16, fontWeight: 'bold' },
-  entryTime: { color: COLORS.textSecondary, fontSize: 11, marginTop: 2 },
-  entryNotes: { color: COLORS.textSecondary, fontSize: 12, fontStyle: 'italic', marginTop: 6 },
-  entryLogger: { color: COLORS.textSecondary, fontSize: 11, marginTop: 4 },
+  entryQty: { color: theme.textSecondary, fontSize: 12, alignSelf: 'center' },
+  entryCost: { color: theme.error, fontSize: 16, fontWeight: 'bold' },
+  entryTime: { color: theme.textSecondary, fontSize: 11, marginTop: 2 },
+  entryNotes: { color: theme.textSecondary, fontSize: 12, fontStyle: 'italic', marginTop: 6 },
+  entryLogger: { color: theme.textSecondary, fontSize: 11, marginTop: 4 },
 
   // Modal
-  modalContainer: { flex: 1, backgroundColor: COLORS.background },
-  modalHeader: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingHorizontal: 16, paddingVertical: 12, borderBottomWidth: 1, borderBottomColor: COLORS.border },
-  modalTitle: { color: COLORS.text, fontSize: 17, fontWeight: 'bold' },
-  modalCancel: { color: COLORS.textSecondary, fontSize: 15 },
-  modalSave: { color: COLORS.accent, fontSize: 15, fontWeight: '700' },
-  fieldLabel: { color: COLORS.textSecondary, fontSize: 12, fontWeight: '600', marginBottom: 6, marginTop: 4 },
-  input: { backgroundColor: COLORS.card, borderRadius: 8, paddingHorizontal: 12, paddingVertical: 10, color: COLORS.text, fontSize: 14, borderWidth: 1, borderColor: COLORS.border, marginBottom: 12 },
+  modalContainer: { flex: 1, backgroundColor: theme.background },
+  modalHeader: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingHorizontal: 16, paddingVertical: 12, borderBottomWidth: 1, borderBottomColor: theme.border },
+  modalTitle: { color: theme.text, fontSize: 17, fontWeight: 'bold' },
+  modalCancel: { color: theme.textSecondary, fontSize: 15 },
+  modalSave: { color: theme.accent, fontSize: 15, fontWeight: '700' },
+  fieldLabel: { color: theme.textSecondary, fontSize: 12, fontWeight: '600', marginBottom: 6, marginTop: 4 },
+  input: { backgroundColor: theme.surface, borderRadius: 8, paddingHorizontal: 12, paddingVertical: 10, color: theme.text, fontSize: 14, borderWidth: 1, borderColor: theme.border, marginBottom: 12 },
 
-  selectedItemRow: { flexDirection: 'row', alignItems: 'center', gap: 8, backgroundColor: COLORS.accent + '11', borderRadius: 8, padding: 12, marginBottom: 12, borderWidth: 1, borderColor: COLORS.accent + '33' },
-  selectedItemName: { color: COLORS.text, fontSize: 15, fontWeight: '600', flex: 1 },
-  selectedItemUnit: { color: COLORS.textSecondary, fontSize: 12 },
-  clearBtn: { color: COLORS.accent, fontSize: 13, fontWeight: '600' },
+  selectedItemRow: { flexDirection: 'row', alignItems: 'center', gap: 8, backgroundColor: theme.accent + '11', borderRadius: 8, padding: 12, marginBottom: 12, borderWidth: 1, borderColor: theme.accent + '33' },
+  selectedItemName: { color: theme.text, fontSize: 15, fontWeight: '600', flex: 1 },
+  selectedItemUnit: { color: theme.textSecondary, fontSize: 12 },
+  clearBtn: { color: theme.accent, fontSize: 13, fontWeight: '600' },
 
-  itemPickerList: { maxHeight: 200, backgroundColor: COLORS.card, borderRadius: 8, borderWidth: 1, borderColor: COLORS.border, marginBottom: 12 },
-  itemPickerRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingHorizontal: 12, paddingVertical: 10, borderBottomWidth: 1, borderBottomColor: COLORS.border },
-  itemPickerName: { color: COLORS.text, fontSize: 14 },
-  itemPickerUnit: { color: COLORS.textSecondary, fontSize: 12 },
+  itemPickerList: { maxHeight: 200, backgroundColor: theme.surface, borderRadius: 8, borderWidth: 1, borderColor: theme.border, marginBottom: 12 },
+  itemPickerRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingHorizontal: 12, paddingVertical: 10, borderBottomWidth: 1, borderBottomColor: theme.border },
+  itemPickerName: { color: theme.text, fontSize: 14 },
+  itemPickerUnit: { color: theme.textSecondary, fontSize: 12 },
 
   reasonGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginBottom: 16 },
-  reasonBtn: { paddingHorizontal: 12, paddingVertical: 8, borderRadius: 6, backgroundColor: COLORS.card, borderWidth: 1, borderColor: COLORS.border },
-  reasonBtnText: { color: COLORS.textSecondary, fontSize: 12, fontWeight: '600' },
+  reasonBtn: { paddingHorizontal: 12, paddingVertical: 8, borderRadius: 6, backgroundColor: theme.surface, borderWidth: 1, borderColor: theme.border },
+  reasonBtnText: { color: theme.textSecondary, fontSize: 12, fontWeight: '600' },
 
-  costEstimate: { flexDirection: 'row', alignItems: 'center', backgroundColor: COLORS.error + '11', borderRadius: 8, padding: 10, marginTop: 4 },
-  costEstimateLabel: { color: COLORS.textSecondary, fontSize: 12 },
-  costEstimateValue: { color: COLORS.error, fontSize: 14, fontWeight: 'bold', marginLeft: 4 },
+  costEstimate: { flexDirection: 'row', alignItems: 'center', backgroundColor: theme.error + '11', borderRadius: 8, padding: 10, marginTop: 4 },
+  costEstimateLabel: { color: theme.textSecondary, fontSize: 12 },
+  costEstimateValue: { color: theme.error, fontSize: 14, fontWeight: 'bold', marginLeft: 4 },
 });

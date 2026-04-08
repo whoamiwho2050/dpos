@@ -17,6 +17,7 @@ import {
 import { useRouter } from 'expo-router';
 import { useApi } from '@/hooks/useApi';
 
+import { useTheme, typography, spacing, radius } from '@/lib/theme';
 // ---------------------------------------------------------------------------
 // Types
 // ---------------------------------------------------------------------------
@@ -46,17 +47,6 @@ type TransactionType = '' | 'received' | 'restock' | 'used' | 'sale' | 'wasted' 
 // ---------------------------------------------------------------------------
 // Constants
 // ---------------------------------------------------------------------------
-const C = {
-  bg: '#1a1a2e',
-  card: '#16213e',
-  accent: '#6c63ff',
-  text: '#ffffff',
-  textSec: '#8888aa',
-  success: '#00c853',
-  warning: '#ffa726',
-  error: '#ef5350',
-  border: '#2d2d44',
-};
 
 const TRANSACTION_TYPES: { value: TransactionType; label: string }[] = [
   { value: '', label: 'All Types' },
@@ -69,27 +59,29 @@ const TRANSACTION_TYPES: { value: TransactionType; label: string }[] = [
   { value: 'initial', label: 'Initial' },
 ];
 
-function getTypeBadgeColor(type: string): string {
-  switch (type) {
-    case 'restock':
-    case 'received':
-      return C.success;
-    case 'sale':
-    case 'used':
-      return C.error;
-    case 'wasted':
-      return C.warning;
-    case 'adjustment':
-      return C.accent;
-    default:
-      return C.textSec;
-  }
-}
-
 // ---------------------------------------------------------------------------
 // Component
 // ---------------------------------------------------------------------------
 export default function StockTransactionsScreen() {
+  const theme = useTheme();
+  const s = createS(theme);
+
+  function getTypeBadgeColor(type: string): string {
+    switch (type) {
+      case 'restock':
+      case 'received':
+        return theme.success;
+      case 'sale':
+      case 'used':
+        return theme.error;
+      case 'wasted':
+        return theme.warning;
+      case 'adjustment':
+        return theme.accent;
+      default:
+        return theme.textSecondary;
+    }
+  }
   const api = useApi();
   const router = useRouter();
 
@@ -195,7 +187,7 @@ export default function StockTransactionsScreen() {
     return (
       <SafeAreaView style={s.container}>
         <View style={s.center}>
-          <ActivityIndicator size="large" color={C.accent} />
+          <ActivityIndicator size="large" color={theme.accent} />
           <Text style={[s.emptyText, { marginTop: 12 }]}>Loading transactions...</Text>
         </View>
       </SafeAreaView>
@@ -206,9 +198,9 @@ export default function StockTransactionsScreen() {
     return (
       <SafeAreaView style={s.container}>
         <View style={s.center}>
-          <Text style={{ color: C.error, fontSize: 16, marginBottom: 12 }}>{error}</Text>
+          <Text style={{ color: theme.error, fontSize: 16, marginBottom: 12 }}>{error}</Text>
           <Pressable style={s.retryBtn} onPress={fetchTransactions}>
-            <Text style={{ color: '#fff', fontWeight: '600' }}>Retry</Text>
+            <Text style={{ color: theme.text, fontWeight: '600' }}>Retry</Text>
           </Pressable>
         </View>
       </SafeAreaView>
@@ -236,7 +228,7 @@ export default function StockTransactionsScreen() {
               </Text>
             </View>
           </View>
-          <Text style={[s.txnChange, { color: isPositive ? C.success : C.error }]}>
+          <Text style={[s.txnChange, { color: isPositive ? theme.success : theme.error }]}>
             {isPositive ? '+' : ''}
             {txn.quantity_change}
           </Text>
@@ -282,7 +274,7 @@ export default function StockTransactionsScreen() {
       {/* Header */}
       <View style={s.header}>
         <Pressable onPress={() => router.back()}>
-          <Text style={{ color: C.accent, fontSize: 16 }}>← Back</Text>
+          <Text style={{ color: theme.accent, fontSize: 16 }}>← Back</Text>
         </Pressable>
         <Text style={s.headerTitle}>Transactions</Text>
         <View style={s.headerActions}>
@@ -290,10 +282,10 @@ export default function StockTransactionsScreen() {
             <Text style={s.headerBtnText}>Export</Text>
           </Pressable>
           <Pressable
-            style={[s.headerBtn, hasActiveFilters && { backgroundColor: C.accent + '33', borderColor: C.accent }]}
+            style={[s.headerBtn, hasActiveFilters && { backgroundColor: theme.accent + '33', borderColor: theme.accent }]}
             onPress={() => setShowFilterModal(true)}
           >
-            <Text style={[s.headerBtnText, hasActiveFilters && { color: C.accent }]}>
+            <Text style={[s.headerBtnText, hasActiveFilters && { color: theme.accent }]}>
               Filter{hasActiveFilters ? ' *' : ''}
             </Text>
           </Pressable>
@@ -368,11 +360,11 @@ export default function StockTransactionsScreen() {
         </Text>
         <Text style={s.summaryText}>
           In:{' '}
-          <Text style={{ color: C.success }}>
+          <Text style={{ color: theme.success }}>
             +{transactions.filter((t) => t.quantity_change > 0).reduce((sum, t) => sum + t.quantity_change, 0)}
           </Text>
           {'  '}Out:{' '}
-          <Text style={{ color: C.error }}>
+          <Text style={{ color: theme.error }}>
             {transactions.filter((t) => t.quantity_change < 0).reduce((sum, t) => sum + t.quantity_change, 0)}
           </Text>
         </Text>
@@ -385,7 +377,7 @@ export default function StockTransactionsScreen() {
         renderItem={renderTransaction}
         contentContainerStyle={s.listContent}
         refreshControl={
-          <RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={C.accent} />
+          <RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={theme.accent} />
         }
         ListEmptyComponent={
           <View style={s.center}>
@@ -405,7 +397,7 @@ export default function StockTransactionsScreen() {
             <View style={s.modalHeader}>
               <Text style={s.modalTitle}>Filter Transactions</Text>
               <Pressable onPress={() => setShowFilterModal(false)}>
-                <Text style={{ color: C.textSec, fontSize: 16 }}>✕</Text>
+                <Text style={{ color: theme.textSecondary, fontSize: 16 }}>✕</Text>
               </Pressable>
             </View>
             <ScrollView contentContainerStyle={s.modalBody}>
@@ -415,7 +407,7 @@ export default function StockTransactionsScreen() {
                 <Text style={selectedStock ? s.pickerText : s.pickerPlaceholder}>
                   {selectedStock?.name || 'All Items'}
                 </Text>
-                <Text style={{ color: C.textSec }}>▾</Text>
+                <Text style={{ color: theme.textSecondary }}>▾</Text>
               </Pressable>
 
               {/* Transaction type */}
@@ -441,7 +433,7 @@ export default function StockTransactionsScreen() {
                 value={startDate}
                 onChangeText={setStartDate}
                 placeholder="YYYY-MM-DD"
-                placeholderTextColor={C.textSec}
+                placeholderTextColor={theme.textSecondary}
               />
 
               <Text style={s.label}>End Date</Text>
@@ -450,18 +442,18 @@ export default function StockTransactionsScreen() {
                 value={endDate}
                 onChangeText={setEndDate}
                 placeholder="YYYY-MM-DD"
-                placeholderTextColor={C.textSec}
+                placeholderTextColor={theme.textSecondary}
               />
 
               <View style={s.filterActions}>
                 <Pressable
-                  style={[s.filterBtn, { backgroundColor: C.border }]}
+                  style={[s.filterBtn, { backgroundColor: theme.border }]}
                   onPress={clearFilters}
                 >
                   <Text style={s.filterBtnText}>Clear All</Text>
                 </Pressable>
                 <Pressable
-                  style={[s.filterBtn, { backgroundColor: C.accent }]}
+                  style={[s.filterBtn, { backgroundColor: theme.accent }]}
                   onPress={() => {
                     setShowFilterModal(false);
                     fetchTransactions();
@@ -482,7 +474,7 @@ export default function StockTransactionsScreen() {
             <View style={s.modalHeader}>
               <Text style={s.modalTitle}>Select Stock Item</Text>
               <Pressable onPress={() => setShowItemPicker(false)}>
-                <Text style={{ color: C.accent, fontSize: 16 }}>Done</Text>
+                <Text style={{ color: theme.accent, fontSize: 16 }}>Done</Text>
               </Pressable>
             </View>
             <Pressable
@@ -492,7 +484,7 @@ export default function StockTransactionsScreen() {
                 setShowItemPicker(false);
               }}
             >
-              <Text style={[s.pickerOptionText, !filterStockId && { color: C.accent }]}>
+              <Text style={[s.pickerOptionText, !filterStockId && { color: theme.accent }]}>
                 All Items
               </Text>
             </Pressable>
@@ -513,7 +505,7 @@ export default function StockTransactionsScreen() {
                   <Text
                     style={[
                       s.pickerOptionText,
-                      filterStockId === String(item.id) && { color: C.accent },
+                      filterStockId === String(item.id) && { color: theme.accent },
                     ]}
                   >
                     {item.name}
@@ -531,8 +523,8 @@ export default function StockTransactionsScreen() {
 // ---------------------------------------------------------------------------
 // Styles
 // ---------------------------------------------------------------------------
-const s = StyleSheet.create({
-  container: { flex: 1, backgroundColor: C.bg },
+const createS = (theme: any) => StyleSheet.create({
+  container: { flex: 1, backgroundColor: theme.background },
   center: { flex: 1, justifyContent: 'center', alignItems: 'center', padding: 32 },
   header: {
     flexDirection: 'row',
@@ -542,40 +534,40 @@ const s = StyleSheet.create({
     paddingBottom: 8,
     gap: 12,
   },
-  headerTitle: { color: C.text, fontSize: 20, fontWeight: 'bold', flex: 1 },
+  headerTitle: { color: theme.text, fontSize: 20, fontWeight: 'bold', flex: 1 },
   headerActions: { flexDirection: 'row', gap: 8 },
   headerBtn: {
     paddingHorizontal: 12,
     paddingVertical: 6,
     borderRadius: 8,
-    backgroundColor: C.card,
+    backgroundColor: theme.surface,
     borderWidth: 1,
-    borderColor: C.border,
+    borderColor: theme.border,
   },
-  headerBtnText: { color: C.textSec, fontSize: 13, fontWeight: '600' },
+  headerBtnText: { color: theme.textSecondary, fontSize: 13, fontWeight: '600' },
 
   // Active filters
   activeFilters: { maxHeight: 40, paddingHorizontal: 16, marginBottom: 4 },
   activeChip: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: C.accent + '22',
+    backgroundColor: theme.accent + '22',
     paddingHorizontal: 10,
     paddingVertical: 5,
     borderRadius: 16,
     marginRight: 8,
     gap: 6,
   },
-  activeChipText: { color: C.accent, fontSize: 12, fontWeight: '500', textTransform: 'capitalize' },
-  activeChipX: { color: C.accent, fontSize: 12 },
+  activeChipText: { color: theme.accent, fontSize: 12, fontWeight: '500', textTransform: 'capitalize' },
+  activeChipX: { color: theme.accent, fontSize: 12 },
   clearChip: {
     paddingHorizontal: 10,
     paddingVertical: 5,
     borderRadius: 16,
-    backgroundColor: C.error + '22',
+    backgroundColor: theme.error + '22',
     marginRight: 8,
   },
-  clearChipText: { color: C.error, fontSize: 12, fontWeight: '500' },
+  clearChipText: { color: theme.error, fontSize: 12, fontWeight: '500' },
 
   // Pills
   pillScroll: { maxHeight: 44, marginBottom: 4 },
@@ -584,13 +576,13 @@ const s = StyleSheet.create({
     paddingHorizontal: 14,
     paddingVertical: 7,
     borderRadius: 20,
-    backgroundColor: C.card,
+    backgroundColor: theme.surface,
     borderWidth: 1,
-    borderColor: C.border,
+    borderColor: theme.border,
   },
-  pillActive: { backgroundColor: C.accent, borderColor: C.accent },
-  pillText: { color: C.textSec, fontSize: 13, fontWeight: '600' },
-  pillTextActive: { color: '#fff' },
+  pillActive: { backgroundColor: theme.accent, borderColor: theme.accent },
+  pillText: { color: theme.textSecondary, fontSize: 13, fontWeight: '600' },
+  pillTextActive: { color: theme.text },
 
   // Summary
   summaryBar: {
@@ -599,26 +591,26 @@ const s = StyleSheet.create({
     paddingHorizontal: 16,
     paddingVertical: 8,
   },
-  summaryText: { color: C.textSec, fontSize: 13 },
+  summaryText: { color: theme.textSecondary, fontSize: 13 },
 
   // List
   listContent: { padding: 16, paddingBottom: 40 },
 
   // Transaction card
   txnCard: {
-    backgroundColor: C.card,
+    backgroundColor: theme.surface,
     borderRadius: 12,
     marginBottom: 10,
     padding: 14,
     borderWidth: 1,
-    borderColor: C.border,
+    borderColor: theme.border,
   },
   txnHeader: { flexDirection: 'row', alignItems: 'flex-start' },
-  txnItemName: { color: C.text, fontSize: 15, fontWeight: '600' },
+  txnItemName: { color: theme.text, fontSize: 15, fontWeight: '600' },
   txnMeta: { flexDirection: 'row', alignItems: 'center', marginTop: 4, gap: 8 },
   typeBadge: { paddingHorizontal: 8, paddingVertical: 2, borderRadius: 6 },
   typeBadgeText: { fontSize: 11, fontWeight: '700', textTransform: 'capitalize' },
-  txnDate: { color: C.textSec, fontSize: 11 },
+  txnDate: { color: theme.textSecondary, fontSize: 11 },
   txnChange: { fontSize: 20, fontWeight: '800', marginLeft: 12 },
 
   txnDetails: {
@@ -628,19 +620,19 @@ const s = StyleSheet.create({
     marginTop: 8,
     paddingTop: 8,
     borderTopWidth: 1,
-    borderTopColor: C.border + '66',
+    borderTopColor: theme.border + '66',
   },
-  txnDetailText: { color: C.textSec, fontSize: 12 },
+  txnDetailText: { color: theme.textSecondary, fontSize: 12 },
 
   txnNotes: {
     marginTop: 6,
     padding: 8,
-    backgroundColor: C.bg,
+    backgroundColor: theme.background,
     borderRadius: 6,
   },
-  txnReasonText: { color: C.warning, fontSize: 12, fontWeight: '500', textTransform: 'capitalize' },
-  txnNotesText: { color: C.textSec, fontSize: 12, marginTop: 2 },
-  txnRef: { color: C.textSec, fontSize: 11, marginTop: 4 },
+  txnReasonText: { color: theme.warning, fontSize: 12, fontWeight: '500', textTransform: 'capitalize' },
+  txnNotesText: { color: theme.textSecondary, fontSize: 12, marginTop: 2 },
+  txnRef: { color: theme.textSecondary, fontSize: 11, marginTop: 4 },
 
   // Modal
   modalOverlay: {
@@ -649,7 +641,7 @@ const s = StyleSheet.create({
     justifyContent: 'flex-end',
   },
   modalContent: {
-    backgroundColor: C.bg,
+    backgroundColor: theme.background,
     borderTopLeftRadius: 20,
     borderTopRightRadius: 20,
     maxHeight: '70%',
@@ -661,47 +653,47 @@ const s = StyleSheet.create({
     alignItems: 'center',
     padding: 16,
     borderBottomWidth: 1,
-    borderBottomColor: C.border,
+    borderBottomColor: theme.border,
   },
-  modalTitle: { color: C.text, fontSize: 17, fontWeight: '700' },
+  modalTitle: { color: theme.text, fontSize: 17, fontWeight: '700' },
   modalBody: { padding: 16 },
 
   // Filter form
-  label: { color: C.textSec, fontSize: 13, fontWeight: '600', marginBottom: 6, marginTop: 12 },
+  label: { color: theme.textSecondary, fontSize: 13, fontWeight: '600', marginBottom: 6, marginTop: 12 },
   input: {
-    backgroundColor: C.card,
+    backgroundColor: theme.surface,
     borderRadius: 10,
     padding: 12,
-    color: C.text,
+    color: theme.text,
     fontSize: 15,
     borderWidth: 1,
-    borderColor: C.border,
+    borderColor: theme.border,
   },
   pickerBtn: {
-    backgroundColor: C.card,
+    backgroundColor: theme.surface,
     borderRadius: 10,
     padding: 12,
     borderWidth: 1,
-    borderColor: C.border,
+    borderColor: theme.border,
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
   },
-  pickerText: { color: C.text, fontSize: 15 },
-  pickerPlaceholder: { color: C.textSec, fontSize: 15 },
+  pickerText: { color: theme.text, fontSize: 15 },
+  pickerPlaceholder: { color: theme.textSecondary, fontSize: 15 },
 
   chipContainer: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   chip: {
     paddingHorizontal: 12,
     paddingVertical: 7,
     borderRadius: 20,
-    backgroundColor: C.card,
+    backgroundColor: theme.surface,
     borderWidth: 1,
-    borderColor: C.border,
+    borderColor: theme.border,
   },
-  chipActive: { backgroundColor: C.accent + '33', borderColor: C.accent },
-  chipText: { color: C.textSec, fontSize: 12, fontWeight: '500' },
-  chipTextActive: { color: C.accent },
+  chipActive: { backgroundColor: theme.accent + '33', borderColor: theme.accent },
+  chipText: { color: theme.textSecondary, fontSize: 12, fontWeight: '500' },
+  chipTextActive: { color: theme.accent },
 
   filterActions: {
     flexDirection: 'row',
@@ -714,23 +706,23 @@ const s = StyleSheet.create({
     borderRadius: 12,
     alignItems: 'center',
   },
-  filterBtnText: { color: '#fff', fontSize: 15, fontWeight: '600' },
+  filterBtnText: { color: theme.text, fontSize: 15, fontWeight: '600' },
 
   // Picker option
   pickerOption: {
     padding: 14,
     paddingHorizontal: 16,
     borderBottomWidth: 1,
-    borderBottomColor: C.border,
+    borderBottomColor: theme.border,
   },
-  pickerOptionActive: { backgroundColor: C.accent + '15' },
-  pickerOptionText: { color: C.text, fontSize: 15 },
+  pickerOptionActive: { backgroundColor: theme.accent + '15' },
+  pickerOptionText: { color: theme.text, fontSize: 15 },
 
   retryBtn: {
-    backgroundColor: C.accent,
+    backgroundColor: theme.accent,
     paddingHorizontal: 20,
     paddingVertical: 10,
     borderRadius: 8,
   },
-  emptyText: { color: C.textSec, fontSize: 15, textAlign: 'center' },
+  emptyText: { color: theme.textSecondary, fontSize: 15, textAlign: 'center' },
 });

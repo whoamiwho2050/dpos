@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { View, Text, Pressable, Modal, StyleSheet, ActivityIndicator } from 'react-native';
 
+import { useTheme, typography, spacing, radius } from '@/lib/theme';
 type PaymentMethod = 'cash' | 'card' | 'mobile';
 
 interface PaymentSheetProps {
@@ -17,6 +18,8 @@ const METHODS: { key: PaymentMethod; label: string; icon: string }[] = [
 ];
 
 export function PaymentSheet({ visible, total, onClose, onPayment }: PaymentSheetProps) {
+  const theme = useTheme();
+  const styles = createStyles(theme);
   const [processing, setProcessing] = useState(false);
   const [selectedMethod, setSelectedMethod] = useState<PaymentMethod | null>(null);
 
@@ -64,7 +67,7 @@ export function PaymentSheet({ visible, total, onClose, onPayment }: PaymentShee
               disabled={processing}
             >
               {processing && selectedMethod === key ? (
-                <ActivityIndicator color="#6c63ff" size="large" />
+                <ActivityIndicator color={theme.accent} size="large" />
               ) : (
                 <>
                   <View style={styles.methodIcon}>
@@ -85,10 +88,10 @@ export function PaymentSheet({ visible, total, onClose, onPayment }: PaymentShee
   );
 }
 
-const styles = StyleSheet.create({
+const createStyles = (theme: any) => StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: '#1a1a2e',
+    backgroundColor: theme.background,
     padding: 24,
   },
   header: {
@@ -98,12 +101,12 @@ const styles = StyleSheet.create({
     marginBottom: 32,
   },
   title: {
-    color: '#fff',
+    color: theme.text,
     fontSize: 24,
     fontWeight: 'bold',
   },
   closeText: {
-    color: '#ef5350',
+    color: theme.error,
     fontSize: 16,
     fontWeight: '600',
   },
@@ -112,11 +115,11 @@ const styles = StyleSheet.create({
     marginBottom: 40,
   },
   totalLabel: {
-    color: '#8888aa',
+    color: theme.textSecondary,
     fontSize: 16,
   },
   totalAmount: {
-    color: '#fff',
+    color: theme.text,
     fontSize: 48,
     fontWeight: 'bold',
     marginTop: 8,
@@ -128,43 +131,43 @@ const styles = StyleSheet.create({
   },
   methodCard: {
     flex: 1,
-    backgroundColor: '#16213e',
+    backgroundColor: theme.surface,
     borderRadius: 16,
     padding: 24,
     alignItems: 'center',
     borderWidth: 2,
-    borderColor: '#2d2d44',
+    borderColor: theme.border,
     minHeight: 120,
     justifyContent: 'center',
   },
   methodCardPressed: {
-    borderColor: '#6c63ff',
+    borderColor: theme.accent,
   },
   methodCardSelected: {
-    borderColor: '#6c63ff',
-    backgroundColor: '#1e2d4f',
+    borderColor: theme.accent,
+    backgroundColor: theme.surfaceLight,
   },
   methodIcon: {
     width: 48,
     height: 48,
     borderRadius: 24,
-    backgroundColor: '#2d2d44',
+    backgroundColor: theme.border,
     justifyContent: 'center',
     alignItems: 'center',
     marginBottom: 12,
   },
   methodIconText: {
-    color: '#6c63ff',
+    color: theme.accent,
     fontSize: 20,
     fontWeight: 'bold',
   },
   methodLabel: {
-    color: '#fff',
+    color: theme.text,
     fontSize: 16,
     fontWeight: '600',
   },
   processingText: {
-    color: '#8888aa',
+    color: theme.textSecondary,
     textAlign: 'center',
     marginTop: 24,
     fontSize: 14,

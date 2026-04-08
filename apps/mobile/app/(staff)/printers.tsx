@@ -6,6 +6,7 @@ import {
 } from 'react-native';
 import { useApi } from '@/hooks/useApi';
 
+import { useTheme, typography, spacing, radius } from '@/lib/theme';
 // ---------------------------------------------------------------------------
 // Types
 // ---------------------------------------------------------------------------
@@ -36,11 +37,6 @@ interface DiscoveredDevice {
 // ---------------------------------------------------------------------------
 // Constants
 // ---------------------------------------------------------------------------
-const COLORS = {
-  background: '#1a1a2e', card: '#16213e', accent: '#6c63ff', text: '#ffffff',
-  textSecondary: '#8888aa', success: '#00c853', warning: '#ffa726',
-  error: '#ef5350', border: '#2d2d44',
-};
 
 const PRINTER_TYPES = [
   { value: 'receipt', label: 'Receipt' },
@@ -58,6 +54,8 @@ const CONNECTION_TYPES = [
 // Main Component
 // ---------------------------------------------------------------------------
 export default function PrinterSetupScreen() {
+  const theme = useTheme();
+  const styles = createStyles(theme);
   const api = useApi();
   const [printers, setPrinters] = useState<Printer[]>([]);
   const [loading, setLoading] = useState(true);
@@ -217,8 +215,8 @@ export default function PrinterSetupScreen() {
   // Render
   // --------------------------------------------------
   const renderPrinter = ({ item }: { item: Printer }) => {
-    const statusColor = item.status === 'online' ? COLORS.success
-      : item.status === 'error' ? COLORS.error : COLORS.textSecondary;
+    const statusColor = item.status === 'online' ? theme.success
+      : item.status === 'error' ? theme.error : theme.textSecondary;
 
     return (
       <View style={styles.printerCard}>
@@ -256,33 +254,33 @@ export default function PrinterSetupScreen() {
 
         <View style={styles.printerActions}>
           <Pressable
-            style={[styles.printerBtn, { backgroundColor: COLORS.accent + '22' }]}
+            style={[styles.printerBtn, { backgroundColor: theme.accent + '22' }]}
             onPress={() => testPrint(item.id)}
             disabled={testingId === item.id}
           >
-            <Text style={[styles.printerBtnText, { color: COLORS.accent }]}>
+            <Text style={[styles.printerBtnText, { color: theme.accent }]}>
               {testingId === item.id ? 'Printing...' : 'Test'}
             </Text>
           </Pressable>
           {!item.is_default && (
             <Pressable
-              style={[styles.printerBtn, { backgroundColor: COLORS.success + '22' }]}
+              style={[styles.printerBtn, { backgroundColor: theme.success + '22' }]}
               onPress={() => setDefault(item.id)}
             >
-              <Text style={[styles.printerBtnText, { color: COLORS.success }]}>Set Default</Text>
+              <Text style={[styles.printerBtnText, { color: theme.success }]}>Set Default</Text>
             </Pressable>
           )}
           <Pressable
-            style={[styles.printerBtn, { backgroundColor: COLORS.warning + '22' }]}
+            style={[styles.printerBtn, { backgroundColor: theme.warning + '22' }]}
             onPress={() => openForm(item)}
           >
-            <Text style={[styles.printerBtnText, { color: COLORS.warning }]}>Edit</Text>
+            <Text style={[styles.printerBtnText, { color: theme.warning }]}>Edit</Text>
           </Pressable>
           <Pressable
-            style={[styles.printerBtn, { backgroundColor: COLORS.error + '22' }]}
+            style={[styles.printerBtn, { backgroundColor: theme.error + '22' }]}
             onPress={() => deletePrinter(item.id)}
           >
-            <Text style={[styles.printerBtnText, { color: COLORS.error }]}>Delete</Text>
+            <Text style={[styles.printerBtnText, { color: theme.error }]}>Delete</Text>
           </Pressable>
         </View>
       </View>
@@ -293,11 +291,11 @@ export default function PrinterSetupScreen() {
     <SafeAreaView style={styles.container}>
       {/* Header Actions */}
       <View style={styles.headerBar}>
-        <Pressable style={[styles.headerBtn, { backgroundColor: COLORS.accent }]} onPress={() => openForm()}>
+        <Pressable style={[styles.headerBtn, { backgroundColor: theme.accent }]} onPress={() => openForm()}>
           <Text style={styles.headerBtnText}>+ Add Printer</Text>
         </Pressable>
         <Pressable
-          style={[styles.headerBtn, { backgroundColor: COLORS.border }]}
+          style={[styles.headerBtn, { backgroundColor: theme.border }]}
           onPress={scanBluetooth}
           disabled={scanning}
         >
@@ -334,7 +332,7 @@ export default function PrinterSetupScreen() {
       {/* Printers List */}
       {loading ? (
         <View style={styles.loadingContainer}>
-          <ActivityIndicator size="large" color={COLORS.accent} />
+          <ActivityIndicator size="large" color={theme.accent} />
         </View>
       ) : error ? (
         <View style={styles.errorContainer}>
@@ -350,7 +348,7 @@ export default function PrinterSetupScreen() {
           renderItem={renderPrinter}
           contentContainerStyle={styles.listContent}
           refreshControl={
-            <RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={COLORS.accent} />
+            <RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={theme.accent} />
           }
           ListEmptyComponent={
             <View style={styles.emptyState}>
@@ -395,7 +393,7 @@ export default function PrinterSetupScreen() {
                 {editingPrinter ? 'Edit Printer' : 'Add Printer'}
               </Text>
               <Pressable onPress={handleSave} disabled={saving}>
-                <Text style={[styles.modalClose, { color: COLORS.accent }]}>
+                <Text style={[styles.modalClose, { color: theme.accent }]}>
                   {saving ? 'Saving...' : 'Save'}
                 </Text>
               </Pressable>
@@ -408,7 +406,7 @@ export default function PrinterSetupScreen() {
                 value={form.name}
                 onChangeText={(v) => setForm((p) => ({ ...p, name: v }))}
                 placeholder="e.g. Kitchen Printer 1"
-                placeholderTextColor={COLORS.textSecondary}
+                placeholderTextColor={theme.textSecondary}
               />
 
               <Text style={styles.formLabel}>Type</Text>
@@ -449,7 +447,7 @@ export default function PrinterSetupScreen() {
                     value={form.address}
                     onChangeText={(v) => setForm((p) => ({ ...p, address: v }))}
                     placeholder="192.168.1.100"
-                    placeholderTextColor={COLORS.textSecondary}
+                    placeholderTextColor={theme.textSecondary}
                     keyboardType="numeric"
                   />
                   <Text style={styles.formLabel}>Port</Text>
@@ -458,7 +456,7 @@ export default function PrinterSetupScreen() {
                     value={form.port}
                     onChangeText={(v) => setForm((p) => ({ ...p, port: v }))}
                     placeholder="9100"
-                    placeholderTextColor={COLORS.textSecondary}
+                    placeholderTextColor={theme.textSecondary}
                     keyboardType="number-pad"
                   />
                 </>
@@ -472,7 +470,7 @@ export default function PrinterSetupScreen() {
                     value={form.address}
                     onChangeText={(v) => setForm((p) => ({ ...p, address: v }))}
                     placeholder="AA:BB:CC:DD:EE:FF"
-                    placeholderTextColor={COLORS.textSecondary}
+                    placeholderTextColor={theme.textSecondary}
                   />
                 </>
               )}
@@ -483,7 +481,7 @@ export default function PrinterSetupScreen() {
                 value={form.categories}
                 onChangeText={(v) => setForm((p) => ({ ...p, categories: v }))}
                 placeholder="e.g. Mains, Desserts, Drinks"
-                placeholderTextColor={COLORS.textSecondary}
+                placeholderTextColor={theme.textSecondary}
               />
               <Text style={styles.formHint}>
                 Assign menu categories that print to this printer
@@ -499,95 +497,95 @@ export default function PrinterSetupScreen() {
 // ---------------------------------------------------------------------------
 // Styles
 // ---------------------------------------------------------------------------
-const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: COLORS.background },
+const createStyles = (theme: any) => StyleSheet.create({
+  container: { flex: 1, backgroundColor: theme.background },
   headerBar: { flexDirection: 'row', paddingHorizontal: 12, paddingVertical: 8, gap: 8 },
   headerBtn: {
     flex: 1, paddingVertical: 10, borderRadius: 10, alignItems: 'center',
   },
-  headerBtnText: { color: '#fff', fontWeight: '700', fontSize: 13 },
+  headerBtnText: { color: theme.text, fontWeight: '700', fontSize: 13 },
   discoveredSection: { paddingHorizontal: 12, marginBottom: 8 },
   sectionTitle: {
-    color: COLORS.textSecondary, fontSize: 12, fontWeight: '700',
+    color: theme.textSecondary, fontSize: 12, fontWeight: '700',
     textTransform: 'uppercase', letterSpacing: 1, marginBottom: 8,
   },
   discoveredCard: {
-    backgroundColor: COLORS.card, borderRadius: 10, padding: 12, marginBottom: 6,
+    backgroundColor: theme.surface, borderRadius: 10, padding: 12, marginBottom: 6,
     flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center',
-    borderWidth: 1, borderColor: COLORS.accent + '44',
+    borderWidth: 1, borderColor: theme.accent + '44',
   },
-  discoveredName: { color: COLORS.text, fontSize: 14, fontWeight: '600' },
-  discoveredAddr: { color: COLORS.textSecondary, fontSize: 12 },
+  discoveredName: { color: theme.text, fontSize: 14, fontWeight: '600' },
+  discoveredAddr: { color: theme.textSecondary, fontSize: 12 },
   listContent: { padding: 12, paddingBottom: 40 },
   loadingContainer: { flex: 1, justifyContent: 'center', alignItems: 'center' },
   errorContainer: { flex: 1, justifyContent: 'center', alignItems: 'center', padding: 20 },
-  errorText: { color: COLORS.error, fontSize: 14, marginBottom: 12 },
-  retryBtn: { backgroundColor: COLORS.accent, paddingHorizontal: 20, paddingVertical: 10, borderRadius: 8 },
-  retryBtnText: { color: '#fff', fontWeight: '600' },
+  errorText: { color: theme.error, fontSize: 14, marginBottom: 12 },
+  retryBtn: { backgroundColor: theme.accent, paddingHorizontal: 20, paddingVertical: 10, borderRadius: 8 },
+  retryBtnText: { color: theme.text, fontWeight: '600' },
   printerCard: {
-    backgroundColor: COLORS.card, borderRadius: 12, padding: 14, marginBottom: 10,
-    borderWidth: 1, borderColor: COLORS.border,
+    backgroundColor: theme.surface, borderRadius: 12, padding: 14, marginBottom: 10,
+    borderWidth: 1, borderColor: theme.border,
   },
   printerHeader: { flexDirection: 'row', alignItems: 'flex-start', marginBottom: 10 },
   statusDot: { width: 10, height: 10, borderRadius: 5, marginRight: 10, marginTop: 5 },
-  printerName: { color: COLORS.text, fontSize: 16, fontWeight: '700' },
-  printerSub: { color: COLORS.textSecondary, fontSize: 12, marginTop: 2, textTransform: 'capitalize' },
-  printerAddress: { color: COLORS.textSecondary, fontSize: 11, marginTop: 2, fontFamily: Platform.OS === 'ios' ? 'Menlo' : 'monospace' },
-  printerStation: { color: COLORS.accent, fontSize: 12, marginTop: 4 },
+  printerName: { color: theme.text, fontSize: 16, fontWeight: '700' },
+  printerSub: { color: theme.textSecondary, fontSize: 12, marginTop: 2, textTransform: 'capitalize' },
+  printerAddress: { color: theme.textSecondary, fontSize: 11, marginTop: 2, fontFamily: Platform.OS === 'ios' ? 'Menlo' : 'monospace' },
+  printerStation: { color: theme.accent, fontSize: 12, marginTop: 4 },
   defaultBadge: {
-    backgroundColor: COLORS.success + '22', paddingHorizontal: 8, paddingVertical: 2, borderRadius: 6,
+    backgroundColor: theme.success + '22', paddingHorizontal: 8, paddingVertical: 2, borderRadius: 6,
   },
-  defaultText: { color: COLORS.success, fontSize: 10, fontWeight: '700' },
+  defaultText: { color: theme.success, fontSize: 10, fontWeight: '700' },
   categoriesRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginTop: 8 },
   categoryChip: {
-    backgroundColor: COLORS.accent + '22', paddingHorizontal: 8, paddingVertical: 3, borderRadius: 6,
+    backgroundColor: theme.accent + '22', paddingHorizontal: 8, paddingVertical: 3, borderRadius: 6,
   },
-  categoryText: { color: COLORS.accent, fontSize: 11, fontWeight: '600' },
+  categoryText: { color: theme.accent, fontSize: 11, fontWeight: '600' },
   printerActions: { flexDirection: 'row', gap: 6, flexWrap: 'wrap' },
   printerBtn: { paddingHorizontal: 12, paddingVertical: 6, borderRadius: 8 },
   printerBtnText: { fontSize: 12, fontWeight: '700' },
   emptyState: { alignItems: 'center', paddingVertical: 60 },
   emptyIcon: {
-    fontSize: 28, fontWeight: '700', color: COLORS.accent,
-    backgroundColor: COLORS.accent + '22', width: 56, height: 56,
+    fontSize: 28, fontWeight: '700', color: theme.accent,
+    backgroundColor: theme.accent + '22', width: 56, height: 56,
     borderRadius: 28, textAlign: 'center', lineHeight: 56, marginBottom: 12,
   },
-  emptyTitle: { color: COLORS.text, fontSize: 18, fontWeight: '700' },
-  emptySubtitle: { color: COLORS.textSecondary, fontSize: 14, marginTop: 4, textAlign: 'center' },
+  emptyTitle: { color: theme.text, fontSize: 18, fontWeight: '700' },
+  emptySubtitle: { color: theme.textSecondary, fontSize: 14, marginTop: 4, textAlign: 'center' },
   receiptPreview: { paddingHorizontal: 12, marginBottom: 16 },
   receiptPreviewTitle: {
-    color: COLORS.textSecondary, fontSize: 12, fontWeight: '700',
+    color: theme.textSecondary, fontSize: 12, fontWeight: '700',
     textTransform: 'uppercase', marginBottom: 8,
   },
   receiptBox: {
-    backgroundColor: '#fff', borderRadius: 8, padding: 16, alignItems: 'center',
+    backgroundColor: theme.text, borderRadius: 8, padding: 16, alignItems: 'center',
   },
   receiptLine: { color: '#000', fontSize: 12, fontFamily: Platform.OS === 'ios' ? 'Courier' : 'monospace', lineHeight: 18 },
   // Modal
   modalHeader: {
     flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between',
     paddingHorizontal: 16, paddingVertical: 12,
-    borderBottomWidth: 1, borderBottomColor: COLORS.border,
+    borderBottomWidth: 1, borderBottomColor: theme.border,
   },
-  modalClose: { color: COLORS.error, fontSize: 15, fontWeight: '600' },
-  modalTitle: { color: COLORS.text, fontSize: 16, fontWeight: '700' },
+  modalClose: { color: theme.error, fontSize: 15, fontWeight: '600' },
+  modalTitle: { color: theme.text, fontSize: 16, fontWeight: '700' },
   formContent: { padding: 16, paddingBottom: 40 },
   formLabel: {
-    color: COLORS.textSecondary, fontSize: 12, fontWeight: '700',
+    color: theme.textSecondary, fontSize: 12, fontWeight: '700',
     textTransform: 'uppercase', marginTop: 16, marginBottom: 6,
   },
   formInput: {
-    backgroundColor: COLORS.card, color: COLORS.text, borderRadius: 8,
+    backgroundColor: theme.surface, color: theme.text, borderRadius: 8,
     paddingHorizontal: 12, paddingVertical: 10, fontSize: 14,
-    borderWidth: 1, borderColor: COLORS.border,
+    borderWidth: 1, borderColor: theme.border,
   },
-  formHint: { color: COLORS.textSecondary, fontSize: 11, marginTop: 4 },
+  formHint: { color: theme.textSecondary, fontSize: 11, marginTop: 4 },
   chipRow: { flexDirection: 'row', gap: 8 },
   chip: {
     paddingHorizontal: 14, paddingVertical: 8, borderRadius: 10,
-    backgroundColor: COLORS.card, borderWidth: 1, borderColor: COLORS.border,
+    backgroundColor: theme.surface, borderWidth: 1, borderColor: theme.border,
   },
-  chipActive: { backgroundColor: COLORS.accent, borderColor: COLORS.accent },
-  chipText: { color: COLORS.textSecondary, fontSize: 13, fontWeight: '600' },
-  chipTextActive: { color: '#fff' },
+  chipActive: { backgroundColor: theme.accent, borderColor: theme.accent },
+  chipText: { color: theme.textSecondary, fontSize: 13, fontWeight: '600' },
+  chipTextActive: { color: theme.text },
 });
