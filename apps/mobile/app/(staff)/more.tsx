@@ -86,23 +86,23 @@ export default function MoreScreen() {
       <ScrollView contentContainerStyle={styles.scrollContent}>
         {/* User Info */}
         <View style={[styles.userCard, { backgroundColor: theme.surface, borderColor: theme.border }]}>
-          <View style={styles.avatar}>
-            <Text style={styles.avatarText}>
+          <View style={[styles.avatar, { backgroundColor: theme.accent }]}>
+            <Text style={[styles.avatarText, { color: theme.background }]}>
               {user?.full_name?.charAt(0) || user?.username?.charAt(0) || '?'}
             </Text>
           </View>
           <View style={styles.userInfo}>
-            <Text style={styles.userName}>
+            <Text style={[styles.userName, { color: theme.text }]}>
               {user?.full_name || user?.username}
             </Text>
-            <Text style={styles.userRole}>{user?.role}</Text>
+            <Text style={[styles.userRole, { color: theme.textMuted }]}>{user?.role}</Text>
           </View>
           <View style={styles.userActions}>
-            <Pressable style={styles.lockButton} onPress={lockScreen}>
-              <Text style={styles.lockButtonText}>Lock</Text>
+            <Pressable style={[styles.lockButton, { backgroundColor: theme.surfaceLight }]} onPress={lockScreen}>
+              <Text style={[styles.lockButtonText, { color: theme.warning }]}>Lock</Text>
             </Pressable>
-            <Pressable style={styles.logoutButton} onPress={logout}>
-              <Text style={styles.logoutButtonText}>Logout</Text>
+            <Pressable style={[styles.logoutButton, { backgroundColor: theme.surfaceLight }]} onPress={logout}>
+              <Text style={[styles.logoutButtonText, { color: theme.error }]}>Logout</Text>
             </Pressable>
           </View>
         </View>
@@ -136,7 +136,7 @@ export default function MoreScreen() {
         {/* Feature Grid by Category */}
         {categories.map((category) => (
           <View key={category} style={styles.section}>
-            <Text style={styles.sectionTitle}>{category}</Text>
+            <Text style={[styles.sectionTitle, { color: theme.textMuted }]}>{category}</Text>
             <View style={styles.grid}>
               {MORE_ITEMS.filter((item) => item.category === category).map(
                 (item) => (
@@ -144,7 +144,8 @@ export default function MoreScreen() {
                     key={item.label}
                     style={({ pressed }) => [
                       styles.tile,
-                      pressed && styles.tilePressed,
+                      { backgroundColor: theme.surface, borderColor: theme.border },
+                      pressed && { opacity: 0.7, borderColor: theme.accent },
                     ]}
                     onPress={() => router.push(item.route as any)}
                   >
@@ -158,7 +159,7 @@ export default function MoreScreen() {
                         {item.icon}
                       </Text>
                     </View>
-                    <Text style={styles.tileLabel}>{item.label}</Text>
+                    <Text style={[styles.tileLabel, { color: theme.text }]}>{item.label}</Text>
                   </Pressable>
                 )
               )}
@@ -173,7 +174,7 @@ export default function MoreScreen() {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: '#1a1a2e',
+    backgroundColor: '#09090b',
   },
   scrollContent: {
     padding: 16,
@@ -182,12 +183,10 @@ const styles = StyleSheet.create({
   userCard: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: '#16213e',
     borderRadius: 12,
     padding: 16,
     marginBottom: 20,
     borderWidth: 1,
-    borderColor: '#2d2d44',
   },
   avatar: {
     width: 48,
@@ -260,12 +259,10 @@ const styles = StyleSheet.create({
   },
   tile: {
     width: '31%',
-    backgroundColor: '#16213e',
     borderRadius: 12,
     padding: 14,
     alignItems: 'center',
     borderWidth: 1,
-    borderColor: '#2d2d44',
   },
   tilePressed: {
     opacity: 0.7,
