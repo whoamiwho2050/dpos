@@ -15,22 +15,7 @@ import { useRouter } from 'expo-router';
 import axios from 'axios';
 import { config } from '@/lib/config';
 import { useCustomerAuth } from '@/contexts/CustomerAuthContext';
-
-// ─── Theme ───────────────────────────────────────────────────────────────────
-
-const T = {
-  bg: '#0f0f23',
-  surface: '#1a1a3e',
-  card: '#1e1e42',
-  accent: '#6c63ff',
-  border: '#2a2a52',
-  text: '#ffffff',
-  textSecondary: '#b0b0cc',
-  textMuted: '#8888aa',
-  success: '#00c853',
-  error: '#ff4757',
-  warning: '#ffb300',
-};
+import { useTheme, typography, spacing, radius } from '@/lib/theme';
 
 // ─── Types ───────────────────────────────────────────────────────────────────
 
@@ -53,6 +38,7 @@ interface LoyaltyInfo {
 export default function CustomerProfileScreen() {
   const router = useRouter();
   const { isAuthenticated, customer, token, logout, updateProfile, refreshProfile } = useCustomerAuth();
+  const theme = useTheme();
 
   // Edit mode
   const [editing, setEditing] = useState(false);
@@ -77,6 +63,8 @@ export default function CustomerProfileScreen() {
   const [notifOrders, setNotifOrders] = useState(true);
   const [notifPromos, setNotifPromos] = useState(true);
   const [notifLoyalty, setNotifLoyalty] = useState(true);
+
+  const styles = createStyles(theme);
 
   // ─── Load Data ────────────────────────────────────────────────────────
 
@@ -253,14 +241,14 @@ export default function CustomerProfileScreen() {
               <TextInput
                 style={styles.input}
                 placeholder="Name"
-                placeholderTextColor={T.textMuted}
+                placeholderTextColor={theme.textMuted}
                 value={editName}
                 onChangeText={setEditName}
               />
               <TextInput
                 style={styles.input}
                 placeholder="Email"
-                placeholderTextColor={T.textMuted}
+                placeholderTextColor={theme.textMuted}
                 value={editEmail}
                 onChangeText={setEditEmail}
                 keyboardType="email-address"
@@ -269,7 +257,7 @@ export default function CustomerProfileScreen() {
               <TextInput
                 style={styles.input}
                 placeholder="Phone"
-                placeholderTextColor={T.textMuted}
+                placeholderTextColor={theme.textMuted}
                 value={editPhone}
                 onChangeText={setEditPhone}
                 keyboardType="phone-pad"
@@ -314,8 +302,8 @@ export default function CustomerProfileScreen() {
                   <Text style={styles.loyaltyLabel}>Points</Text>
                 </View>
                 {loyalty.tier && (
-                  <View style={[styles.tierBadge, { backgroundColor: (tierColors[loyalty.tier.toLowerCase()] || T.accent) + '30' }]}>
-                    <Text style={[styles.tierText, { color: tierColors[loyalty.tier.toLowerCase()] || T.accent }]}>
+                  <View style={[styles.tierBadge, { backgroundColor: (tierColors[loyalty.tier.toLowerCase()] || theme.accent) + '30' }]}>
+                    <Text style={[styles.tierText, { color: tierColors[loyalty.tier.toLowerCase()] || theme.accent }]}>
                       {loyalty.tier}
                     </Text>
                   </View>
@@ -347,7 +335,7 @@ export default function CustomerProfileScreen() {
                           {new Date(entry.created_at).toLocaleDateString()}
                         </Text>
                       </View>
-                      <Text style={[styles.historyPoints, entry.points > 0 && { color: T.success }]}>
+                      <Text style={[styles.historyPoints, entry.points > 0 && { color: theme.success }]}>
                         {entry.points > 0 ? '+' : ''}{entry.points}
                       </Text>
                     </View>
@@ -372,14 +360,14 @@ export default function CustomerProfileScreen() {
               <TextInput
                 style={styles.input}
                 placeholder="Label (e.g., Home, Work)"
-                placeholderTextColor={T.textMuted}
+                placeholderTextColor={theme.textMuted}
                 value={newAddressLabel}
                 onChangeText={setNewAddressLabel}
               />
               <TextInput
                 style={styles.input}
                 placeholder="Address"
-                placeholderTextColor={T.textMuted}
+                placeholderTextColor={theme.textMuted}
                 value={newAddress}
                 onChangeText={setNewAddress}
               />
@@ -441,8 +429,8 @@ export default function CustomerProfileScreen() {
               <Switch
                 value={notifOrders}
                 onValueChange={setNotifOrders}
-                trackColor={{ false: T.border, true: T.accent + '80' }}
-                thumbColor={notifOrders ? T.accent : T.textMuted}
+                trackColor={{ false: theme.border, true: theme.accent + '80' }}
+                thumbColor={notifOrders ? theme.accent : theme.textMuted}
               />
             </View>
             <View style={styles.toggleRow}>
@@ -450,8 +438,8 @@ export default function CustomerProfileScreen() {
               <Switch
                 value={notifPromos}
                 onValueChange={setNotifPromos}
-                trackColor={{ false: T.border, true: T.accent + '80' }}
-                thumbColor={notifPromos ? T.accent : T.textMuted}
+                trackColor={{ false: theme.border, true: theme.accent + '80' }}
+                thumbColor={notifPromos ? theme.accent : theme.textMuted}
               />
             </View>
             <View style={[styles.toggleRow, { borderBottomWidth: 0 }]}>
@@ -459,8 +447,8 @@ export default function CustomerProfileScreen() {
               <Switch
                 value={notifLoyalty}
                 onValueChange={setNotifLoyalty}
-                trackColor={{ false: T.border, true: T.accent + '80' }}
-                thumbColor={notifLoyalty ? T.accent : T.textMuted}
+                trackColor={{ false: theme.border, true: theme.accent + '80' }}
+                thumbColor={notifLoyalty ? theme.accent : theme.textMuted}
               />
             </View>
           </View>
@@ -482,163 +470,163 @@ export default function CustomerProfileScreen() {
 
 // ─── Styles ──────────────────────────────────────────────────────────────────
 
-const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: T.bg },
+const createStyles = (theme: ReturnType<typeof useTheme>) => StyleSheet.create({
+  container: { flex: 1, backgroundColor: theme.background },
   content: { padding: 16, paddingBottom: 60 },
 
   // Avatar
   avatarSection: { alignItems: 'center', marginBottom: 24, paddingTop: 12 },
   avatar: {
-    width: 80, height: 80, borderRadius: 40, backgroundColor: T.surface,
+    width: 80, height: 80, borderRadius: 40, backgroundColor: theme.surface,
     justifyContent: 'center', alignItems: 'center', marginBottom: 12,
-    borderWidth: 2, borderColor: T.border,
+    borderWidth: 2, borderColor: theme.border,
   },
-  avatarText: { color: T.textMuted, fontSize: 32 },
+  avatarText: { color: theme.textMuted, fontSize: 32 },
   avatarAuth: {
-    width: 80, height: 80, borderRadius: 40, backgroundColor: T.accent,
+    width: 80, height: 80, borderRadius: 40, backgroundColor: theme.accent,
     justifyContent: 'center', alignItems: 'center', marginBottom: 12,
   },
   avatarAuthText: { color: '#fff', fontSize: 32, fontWeight: '800' },
 
-  guestName: { color: T.text, fontSize: 22, fontWeight: '800' },
-  guestSubtitle: { color: T.textMuted, fontSize: 14, marginTop: 4 },
+  guestName: { color: theme.text, fontSize: 22, fontWeight: '800' },
+  guestSubtitle: { color: theme.textMuted, fontSize: 14, marginTop: 4 },
 
-  profileName: { color: T.text, fontSize: 22, fontWeight: '800' },
-  profileEmail: { color: T.textSecondary, fontSize: 14, marginTop: 4 },
-  profilePhone: { color: T.textMuted, fontSize: 13, marginTop: 2 },
+  profileName: { color: theme.text, fontSize: 22, fontWeight: '800' },
+  profileEmail: { color: theme.textSecondary, fontSize: 14, marginTop: 4 },
+  profilePhone: { color: theme.textMuted, fontSize: 13, marginTop: 2 },
 
   editBtn: {
     marginTop: 12, paddingHorizontal: 20, paddingVertical: 8,
-    backgroundColor: T.surface, borderRadius: 10, borderWidth: 1, borderColor: T.border,
+    backgroundColor: theme.surface, borderRadius: 10, borderWidth: 1, borderColor: theme.border,
   },
-  editBtnText: { color: T.accent, fontSize: 14, fontWeight: '600' },
+  editBtnText: { color: theme.accent, fontSize: 14, fontWeight: '600' },
 
   // Edit Form
   editForm: { width: '100%', gap: 10, marginTop: 12 },
   input: {
-    backgroundColor: T.surface, borderRadius: 10, padding: 14,
-    color: T.text, fontSize: 15, borderWidth: 1, borderColor: T.border,
+    backgroundColor: theme.surface, borderRadius: 10, padding: 14,
+    color: theme.text, fontSize: 15, borderWidth: 1, borderColor: theme.border,
   },
   editActions: { flexDirection: 'row', gap: 10, justifyContent: 'center' },
   cancelBtn: {
-    paddingHorizontal: 20, paddingVertical: 10, backgroundColor: T.surface,
-    borderRadius: 10, borderWidth: 1, borderColor: T.border,
+    paddingHorizontal: 20, paddingVertical: 10, backgroundColor: theme.surface,
+    borderRadius: 10, borderWidth: 1, borderColor: theme.border,
   },
-  cancelBtnText: { color: T.textMuted, fontSize: 14, fontWeight: '600' },
+  cancelBtnText: { color: theme.textMuted, fontSize: 14, fontWeight: '600' },
   saveBtn: {
-    paddingHorizontal: 24, paddingVertical: 10, backgroundColor: T.accent,
+    paddingHorizontal: 24, paddingVertical: 10, backgroundColor: theme.accent,
     borderRadius: 10,
   },
   saveBtnText: { color: '#fff', fontSize: 14, fontWeight: '700' },
 
   // Buttons
   primaryBtn: {
-    backgroundColor: T.accent, borderRadius: 12, paddingVertical: 16,
+    backgroundColor: theme.accent, borderRadius: 12, paddingVertical: 16,
     alignItems: 'center', marginBottom: 10,
   },
   primaryBtnText: { color: '#fff', fontSize: 16, fontWeight: '700' },
   secondaryBtn: {
-    backgroundColor: T.surface, borderRadius: 12, paddingVertical: 16,
-    alignItems: 'center', marginBottom: 24, borderWidth: 1, borderColor: T.border,
+    backgroundColor: theme.surface, borderRadius: 12, paddingVertical: 16,
+    alignItems: 'center', marginBottom: 24, borderWidth: 1, borderColor: theme.border,
   },
-  secondaryBtnText: { color: T.accent, fontSize: 16, fontWeight: '700' },
+  secondaryBtnText: { color: theme.accent, fontSize: 16, fontWeight: '700' },
 
   // Menu Items (guest)
   menuSection: { borderRadius: 12, overflow: 'hidden' },
   menuItem: {
     flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center',
-    backgroundColor: T.card, padding: 16, borderBottomWidth: 1, borderBottomColor: T.border,
+    backgroundColor: theme.surfaceLight, padding: 16, borderBottomWidth: 1, borderBottomColor: theme.border,
   },
-  menuItemText: { color: T.text, fontSize: 15 },
-  menuItemArrow: { color: T.textMuted, fontSize: 20 },
+  menuItemText: { color: theme.text, fontSize: 15 },
+  menuItemArrow: { color: theme.textMuted, fontSize: 20 },
 
   // Sections
   section: { marginBottom: 24 },
   sectionHeader: {
     flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 10,
   },
-  sectionTitle: { color: T.text, fontSize: 17, fontWeight: '700', marginBottom: 10 },
-  addLink: { color: T.accent, fontSize: 14, fontWeight: '600' },
+  sectionTitle: { color: theme.text, fontSize: 17, fontWeight: '700', marginBottom: 10 },
+  addLink: { color: theme.accent, fontSize: 14, fontWeight: '600' },
 
   // Loyalty
   loyaltyCard: {
-    backgroundColor: T.card, borderRadius: 14, padding: 18, borderWidth: 1, borderColor: T.border,
+    backgroundColor: theme.surfaceLight, borderRadius: 14, padding: 18, borderWidth: 1, borderColor: theme.border,
   },
   loyaltyHeader: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
-  loyaltyPoints: { color: T.accent, fontSize: 36, fontWeight: '800' },
-  loyaltyLabel: { color: T.textMuted, fontSize: 13 },
+  loyaltyPoints: { color: theme.accent, fontSize: 36, fontWeight: '800' },
+  loyaltyLabel: { color: theme.textMuted, fontSize: 13 },
   tierBadge: { paddingHorizontal: 14, paddingVertical: 6, borderRadius: 10 },
   tierText: { fontSize: 14, fontWeight: '800', textTransform: 'capitalize' },
 
-  rewardsSection: { marginTop: 16, paddingTop: 12, borderTopWidth: 1, borderTopColor: T.border },
-  rewardsTitle: { color: T.text, fontSize: 14, fontWeight: '700', marginBottom: 8 },
+  rewardsSection: { marginTop: 16, paddingTop: 12, borderTopWidth: 1, borderTopColor: theme.border },
+  rewardsTitle: { color: theme.text, fontSize: 14, fontWeight: '700', marginBottom: 8 },
   rewardRow: {
     flexDirection: 'row', justifyContent: 'space-between', paddingVertical: 6,
   },
-  rewardName: { color: T.textSecondary, fontSize: 14 },
-  rewardCost: { color: T.accent, fontSize: 14, fontWeight: '600' },
+  rewardName: { color: theme.textSecondary, fontSize: 14 },
+  rewardCost: { color: theme.accent, fontSize: 14, fontWeight: '600' },
 
-  historySection: { marginTop: 16, paddingTop: 12, borderTopWidth: 1, borderTopColor: T.border },
-  historyTitle: { color: T.text, fontSize: 14, fontWeight: '700', marginBottom: 8 },
+  historySection: { marginTop: 16, paddingTop: 12, borderTopWidth: 1, borderTopColor: theme.border },
+  historyTitle: { color: theme.text, fontSize: 14, fontWeight: '700', marginBottom: 8 },
   historyRow: {
     flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingVertical: 6,
   },
-  historyDesc: { color: T.textSecondary, fontSize: 13 },
-  historyDate: { color: T.textMuted, fontSize: 11, marginTop: 2 },
-  historyPoints: { color: T.text, fontSize: 14, fontWeight: '700' },
+  historyDesc: { color: theme.textSecondary, fontSize: 13 },
+  historyDate: { color: theme.textMuted, fontSize: 11, marginTop: 2 },
+  historyPoints: { color: theme.text, fontSize: 14, fontWeight: '700' },
 
   // Addresses
   addAddressForm: { gap: 10, marginBottom: 12 },
-  emptyText: { color: T.textMuted, fontSize: 14, fontStyle: 'italic' },
+  emptyText: { color: theme.textMuted, fontSize: 14, fontStyle: 'italic' },
   addressCard: {
-    flexDirection: 'row', backgroundColor: T.card, borderRadius: 12, padding: 14,
-    marginBottom: 8, borderWidth: 1, borderColor: T.border, alignItems: 'center',
+    flexDirection: 'row', backgroundColor: theme.surfaceLight, borderRadius: 12, padding: 14,
+    marginBottom: 8, borderWidth: 1, borderColor: theme.border, alignItems: 'center',
   },
   addressInfo: { flex: 1 },
-  addressLabel: { color: T.text, fontSize: 14, fontWeight: '700' },
-  addressText: { color: T.textSecondary, fontSize: 13, marginTop: 2 },
+  addressLabel: { color: theme.text, fontSize: 14, fontWeight: '700' },
+  addressText: { color: theme.textSecondary, fontSize: 13, marginTop: 2 },
   defaultBadge: {
-    backgroundColor: T.accent + '30', paddingHorizontal: 8, paddingVertical: 2,
+    backgroundColor: theme.accent + '30', paddingHorizontal: 8, paddingVertical: 2,
     borderRadius: 6, alignSelf: 'flex-start', marginTop: 4,
   },
-  defaultBadgeText: { color: T.accent, fontSize: 10, fontWeight: '700' },
+  defaultBadgeText: { color: theme.accent, fontSize: 10, fontWeight: '700' },
   deleteLink: { fontSize: 18, padding: 8 },
 
   // Favorites
   favoriteItem: {
     flexDirection: 'row', justifyContent: 'space-between',
-    backgroundColor: T.card, borderRadius: 10, padding: 14, marginBottom: 6,
-    borderWidth: 1, borderColor: T.border,
+    backgroundColor: theme.surfaceLight, borderRadius: 10, padding: 14, marginBottom: 6,
+    borderWidth: 1, borderColor: theme.border,
   },
-  favoriteName: { color: T.text, fontSize: 14, fontWeight: '600' },
-  favoritePrice: { color: T.accent, fontSize: 14, fontWeight: '700' },
+  favoriteName: { color: theme.text, fontSize: 14, fontWeight: '600' },
+  favoritePrice: { color: theme.accent, fontSize: 14, fontWeight: '700' },
 
   // Placeholder
   placeholderCard: {
-    backgroundColor: T.surface, borderRadius: 12, padding: 24,
-    alignItems: 'center', borderWidth: 1, borderColor: T.border, borderStyle: 'dashed',
+    backgroundColor: theme.surface, borderRadius: 12, padding: 24,
+    alignItems: 'center', borderWidth: 1, borderColor: theme.border, borderStyle: 'dashed',
   },
-  placeholderText: { color: T.textMuted, fontSize: 14 },
+  placeholderText: { color: theme.textMuted, fontSize: 14 },
 
   // Toggles
   toggleCard: {
-    backgroundColor: T.card, borderRadius: 14, overflow: 'hidden',
-    borderWidth: 1, borderColor: T.border,
+    backgroundColor: theme.surfaceLight, borderRadius: 14, overflow: 'hidden',
+    borderWidth: 1, borderColor: theme.border,
   },
   toggleRow: {
     flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center',
-    padding: 16, borderBottomWidth: 1, borderBottomColor: T.border,
+    padding: 16, borderBottomWidth: 1, borderBottomColor: theme.border,
   },
-  toggleLabel: { color: T.text, fontSize: 15 },
+  toggleLabel: { color: theme.text, fontSize: 15 },
 
   // Logout
   logoutBtn: {
-    backgroundColor: T.surface, borderRadius: 12, paddingVertical: 16,
-    alignItems: 'center', borderWidth: 1, borderColor: T.border, marginBottom: 12,
+    backgroundColor: theme.surface, borderRadius: 12, paddingVertical: 16,
+    alignItems: 'center', borderWidth: 1, borderColor: theme.border, marginBottom: 12,
   },
-  logoutBtnText: { color: T.error, fontSize: 16, fontWeight: '700' },
+  logoutBtnText: { color: theme.error, fontSize: 16, fontWeight: '700' },
 
   // Delete Account
   deleteAccountBtn: { paddingVertical: 12, alignItems: 'center' },
-  deleteAccountBtnText: { color: T.textMuted, fontSize: 13, textDecorationLine: 'underline' },
+  deleteAccountBtnText: { color: theme.textMuted, fontSize: 13, textDecorationLine: 'underline' },
 });

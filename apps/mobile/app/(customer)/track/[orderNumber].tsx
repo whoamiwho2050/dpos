@@ -15,22 +15,7 @@ import { useLocalSearchParams, useRouter } from 'expo-router';
 import axios from 'axios';
 import { io, type Socket } from 'socket.io-client';
 import { config } from '@/lib/config';
-
-// ─── Theme ───────────────────────────────────────────────────────────────────
-
-const T = {
-  bg: '#0f0f23',
-  surface: '#1a1a3e',
-  card: '#1e1e42',
-  accent: '#6c63ff',
-  border: '#2a2a52',
-  text: '#ffffff',
-  textSecondary: '#b0b0cc',
-  textMuted: '#8888aa',
-  success: '#00c853',
-  error: '#ff4757',
-  warning: '#ffb300',
-};
+import { useTheme, typography, spacing, radius } from '@/lib/theme';
 
 // ─── Types ───────────────────────────────────────────────────────────────────
 
@@ -62,27 +47,28 @@ interface OrderData {
   };
 }
 
-const STATUS_STEPS = [
-  { key: 'pending', label: 'Confirmed', icon: '\u23F0', color: T.warning },
-  { key: 'preparing', label: 'Preparing', icon: '\uD83D\uDC68\u200D\uD83C\uDF73', color: '#4fc3f7' },
-  { key: 'ready', label: 'Ready', icon: '\uD83D\uDCE6', color: T.success },
-  { key: 'out_for_delivery', label: 'On the Way', icon: '\uD83D\uDE97', color: '#ff9800' },
-  { key: 'completed', label: 'Delivered', icon: '\u2713', color: T.success },
-];
-
-const PICKUP_STEPS = [
-  { key: 'pending', label: 'Confirmed', icon: '\u23F0', color: T.warning },
-  { key: 'preparing', label: 'Preparing', icon: '\uD83D\uDC68\u200D\uD83C\uDF73', color: '#4fc3f7' },
-  { key: 'ready', label: 'Pickup Ready', icon: '\uD83D\uDCE6', color: T.success },
-  { key: 'completed', label: 'Complete', icon: '\u2713', color: T.success },
-];
-
 // ─── Component ───────────────────────────────────────────────────────────────
 
 export default function OrderTrackingScreen() {
   const { orderNumber } = useLocalSearchParams<{ orderNumber: string }>();
   const router = useRouter();
   const socketRef = useRef<Socket | null>(null);
+  const theme = useTheme();
+
+  const STATUS_STEPS = [
+    { key: 'pending', label: 'Confirmed', icon: '\u23F0', color: theme.warning },
+    { key: 'preparing', label: 'Preparing', icon: '\uD83D\uDC68\u200D\uD83C\uDF73', color: '#4fc3f7' },
+    { key: 'ready', label: 'Ready', icon: '\uD83D\uDCE6', color: theme.success },
+    { key: 'out_for_delivery', label: 'On the Way', icon: '\uD83D\uDE97', color: '#ff9800' },
+    { key: 'completed', label: 'Delivered', icon: '\u2713', color: theme.success },
+  ];
+
+  const PICKUP_STEPS = [
+    { key: 'pending', label: 'Confirmed', icon: '\u23F0', color: theme.warning },
+    { key: 'preparing', label: 'Preparing', icon: '\uD83D\uDC68\u200D\uD83C\uDF73', color: '#4fc3f7' },
+    { key: 'ready', label: 'Pickup Ready', icon: '\uD83D\uDCE6', color: theme.success },
+    { key: 'completed', label: 'Complete', icon: '\u2713', color: theme.success },
+  ];
 
   const [data, setData] = useState<OrderData | null>(null);
   const [loading, setLoading] = useState(true);
@@ -90,6 +76,8 @@ export default function OrderTrackingScreen() {
   const [countdown, setCountdown] = useState<number | null>(null);
 
   const pulseAnim = useRef(new Animated.Value(1)).current;
+
+  const styles = createStyles(theme);
 
   // Pulse animation for current step
   useEffect(() => {
@@ -197,7 +185,7 @@ export default function OrderTrackingScreen() {
     return (
       <SafeAreaView style={styles.container}>
         <View style={styles.center}>
-          <ActivityIndicator size="large" color={T.accent} />
+          <ActivityIndicator size="large" color={theme.accent} />
           <Text style={styles.loadingText}>Loading order...</Text>
         </View>
       </SafeAreaView>
@@ -436,64 +424,64 @@ export default function OrderTrackingScreen() {
 
 // ─── Styles ──────────────────────────────────────────────────────────────────
 
-const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: T.bg },
+const createStyles = (theme: ReturnType<typeof useTheme>) => StyleSheet.create({
+  container: { flex: 1, backgroundColor: theme.background },
   content: { padding: 16, paddingBottom: 40 },
   center: { flex: 1, justifyContent: 'center', alignItems: 'center', padding: 32 },
-  loadingText: { color: T.textMuted, fontSize: 15, marginTop: 12 },
+  loadingText: { color: theme.textMuted, fontSize: 15, marginTop: 12 },
 
   // Error
   errorIcon: { fontSize: 48, marginBottom: 12 },
-  errorText: { color: T.textSecondary, fontSize: 16, marginBottom: 16 },
+  errorText: { color: theme.textSecondary, fontSize: 16, marginBottom: 16 },
   retryBtn: {
-    backgroundColor: T.accent, paddingHorizontal: 24, paddingVertical: 12, borderRadius: 10,
+    backgroundColor: theme.accent, paddingHorizontal: 24, paddingVertical: 12, borderRadius: 10,
   },
   retryBtnText: { color: '#fff', fontSize: 15, fontWeight: '700' },
-  backLink: { color: T.accent, fontSize: 14, fontWeight: '600', marginTop: 16 },
+  backLink: { color: theme.accent, fontSize: 14, fontWeight: '600', marginTop: 16 },
 
   // Header
   headerRow: {
     flexDirection: 'row', justifyContent: 'space-between',
     alignItems: 'center', marginBottom: 16,
   },
-  backArrow: { color: T.accent, fontSize: 28, fontWeight: '700' },
-  title: { color: T.text, fontSize: 20, fontWeight: '800' },
+  backArrow: { color: theme.accent, fontSize: 28, fontWeight: '700' },
+  title: { color: theme.text, fontSize: 20, fontWeight: '800' },
 
   // Order Card
   orderCard: {
-    backgroundColor: T.card, borderRadius: 16, padding: 20,
-    alignItems: 'center', marginBottom: 16, borderWidth: 1, borderColor: T.border,
+    backgroundColor: theme.surfaceLight, borderRadius: 16, padding: 20,
+    alignItems: 'center', marginBottom: 16, borderWidth: 1, borderColor: theme.border,
   },
-  orderLabel: { color: T.textMuted, fontSize: 12, fontWeight: '700', letterSpacing: 2 },
-  orderNumber: { color: T.text, fontSize: 28, fontWeight: '800', marginTop: 4 },
-  customerName: { color: T.textSecondary, fontSize: 15, marginTop: 6 },
-  orderDate: { color: T.textMuted, fontSize: 12, marginTop: 4 },
+  orderLabel: { color: theme.textMuted, fontSize: 12, fontWeight: '700', letterSpacing: 2 },
+  orderNumber: { color: theme.text, fontSize: 28, fontWeight: '800', marginTop: 4 },
+  customerName: { color: theme.textSecondary, fontSize: 15, marginTop: 6 },
+  orderDate: { color: theme.textMuted, fontSize: 12, marginTop: 4 },
 
   // Countdown
   countdownCard: {
-    backgroundColor: T.surface, borderRadius: 16, padding: 20,
-    alignItems: 'center', marginBottom: 16, borderWidth: 1, borderColor: T.border,
+    backgroundColor: theme.surface, borderRadius: 16, padding: 20,
+    alignItems: 'center', marginBottom: 16, borderWidth: 1, borderColor: theme.border,
   },
-  countdownLabel: { color: T.textMuted, fontSize: 13, fontWeight: '600' },
-  countdownTime: { color: T.accent, fontSize: 42, fontWeight: '800', marginTop: 4 },
-  overdueText: { color: T.warning, fontSize: 13, fontWeight: '600', marginTop: 6 },
+  countdownLabel: { color: theme.textMuted, fontSize: 13, fontWeight: '600' },
+  countdownTime: { color: theme.accent, fontSize: 42, fontWeight: '800', marginTop: 4 },
+  overdueText: { color: theme.warning, fontSize: 13, fontWeight: '600', marginTop: 6 },
 
   // Cancelled
   cancelledCard: {
-    backgroundColor: '#3a1a1a', borderRadius: 16, padding: 20,
-    alignItems: 'center', marginBottom: 16, borderWidth: 1, borderColor: '#5a2a2a',
+    backgroundColor: theme.errorBg, borderRadius: 16, padding: 20,
+    alignItems: 'center', marginBottom: 16, borderWidth: 1, borderColor: theme.error + '40',
   },
-  cancelledIcon: { color: T.error, fontSize: 32, fontWeight: '800' },
-  cancelledText: { color: T.error, fontSize: 18, fontWeight: '700', marginTop: 8 },
+  cancelledIcon: { color: theme.error, fontSize: 32, fontWeight: '800' },
+  cancelledText: { color: theme.error, fontSize: 18, fontWeight: '700', marginTop: 8 },
 
   // Stepper
   stepper: { marginBottom: 20 },
   stepRow: { flexDirection: 'row', minHeight: 72 },
   stepIndicator: { alignItems: 'center', width: 44 },
   stepDot: {
-    width: 40, height: 40, borderRadius: 20, backgroundColor: T.surface,
+    width: 40, height: 40, borderRadius: 20, backgroundColor: theme.surface,
     justifyContent: 'center', alignItems: 'center',
-    borderWidth: 2, borderColor: T.border,
+    borderWidth: 2, borderColor: theme.border,
   },
   stepDotCurrent: {
     borderWidth: 0,
@@ -501,76 +489,76 @@ const styles = StyleSheet.create({
     shadowOpacity: 0.3, shadowRadius: 6, elevation: 4,
   },
   stepDotIcon: { fontSize: 18 },
-  stepDotInactive: { color: T.textMuted, fontSize: 14, fontWeight: '700' },
+  stepDotInactive: { color: theme.textMuted, fontSize: 14, fontWeight: '700' },
   stepLine: {
-    width: 2, flex: 1, backgroundColor: T.border, marginVertical: 4,
+    width: 2, flex: 1, backgroundColor: theme.border, marginVertical: 4,
   },
   stepContent: { flex: 1, paddingLeft: 14, paddingTop: 8 },
-  stepLabel: { color: T.textMuted, fontSize: 16, fontWeight: '600' },
-  stepLabelActive: { color: T.text },
-  stepDescription: { color: T.textSecondary, fontSize: 13, marginTop: 4 },
+  stepLabel: { color: theme.textMuted, fontSize: 16, fontWeight: '600' },
+  stepLabelActive: { color: theme.text },
+  stepDescription: { color: theme.textSecondary, fontSize: 13, marginTop: 4 },
 
   // Delivery
   deliveryCard: {
-    backgroundColor: T.card, borderRadius: 14, padding: 16, marginBottom: 16,
-    borderWidth: 1, borderColor: T.border,
+    backgroundColor: theme.surfaceLight, borderRadius: 14, padding: 16, marginBottom: 16,
+    borderWidth: 1, borderColor: theme.border,
   },
-  deliveryTitle: { color: T.text, fontSize: 16, fontWeight: '700', marginBottom: 6 },
-  deliveryText: { color: T.textSecondary, fontSize: 14, marginBottom: 12 },
+  deliveryTitle: { color: theme.text, fontSize: 16, fontWeight: '700', marginBottom: 6 },
+  deliveryText: { color: theme.textSecondary, fontSize: 14, marginBottom: 12 },
   mapPlaceholder: {
-    backgroundColor: T.surface, borderRadius: 12, padding: 32,
-    alignItems: 'center', borderWidth: 1, borderColor: T.border, borderStyle: 'dashed',
+    backgroundColor: theme.surface, borderRadius: 12, padding: 32,
+    alignItems: 'center', borderWidth: 1, borderColor: theme.border, borderStyle: 'dashed',
   },
-  mapPlaceholderText: { color: T.textMuted, fontSize: 18 },
-  mapPlaceholderSubtext: { color: T.textMuted, fontSize: 12, marginTop: 4 },
+  mapPlaceholderText: { color: theme.textMuted, fontSize: 18 },
+  mapPlaceholderSubtext: { color: theme.textMuted, fontSize: 12, marginTop: 4 },
 
   // Items
   itemsCard: {
-    backgroundColor: T.card, borderRadius: 14, padding: 16, marginBottom: 16,
-    borderWidth: 1, borderColor: T.border,
+    backgroundColor: theme.surfaceLight, borderRadius: 14, padding: 16, marginBottom: 16,
+    borderWidth: 1, borderColor: theme.border,
   },
-  itemsTitle: { color: T.text, fontSize: 16, fontWeight: '700', marginBottom: 12 },
+  itemsTitle: { color: theme.text, fontSize: 16, fontWeight: '700', marginBottom: 12 },
   itemRow: {
     flexDirection: 'row', alignItems: 'center', paddingVertical: 8,
-    borderBottomWidth: 1, borderBottomColor: T.border,
+    borderBottomWidth: 1, borderBottomColor: theme.border,
   },
   itemQty: {
-    width: 28, height: 28, borderRadius: 8, backgroundColor: T.surface,
+    width: 28, height: 28, borderRadius: 8, backgroundColor: theme.surface,
     justifyContent: 'center', alignItems: 'center', marginRight: 10,
   },
-  itemQtyText: { color: T.text, fontSize: 13, fontWeight: '800' },
-  itemName: { flex: 1, color: T.textSecondary, fontSize: 14 },
-  itemPrice: { color: T.text, fontSize: 14, fontWeight: '600' },
+  itemQtyText: { color: theme.text, fontSize: 13, fontWeight: '800' },
+  itemName: { flex: 1, color: theme.textSecondary, fontSize: 14 },
+  itemPrice: { color: theme.text, fontSize: 14, fontWeight: '600' },
   totalRow: {
     flexDirection: 'row', justifyContent: 'space-between', paddingTop: 12, marginTop: 4,
   },
-  totalLabel: { color: T.text, fontSize: 17, fontWeight: '800' },
-  totalValue: { color: T.accent, fontSize: 18, fontWeight: '800' },
+  totalLabel: { color: theme.text, fontSize: 17, fontWeight: '800' },
+  totalValue: { color: theme.accent, fontSize: 18, fontWeight: '800' },
 
   // Restaurant
   restaurantCard: {
-    backgroundColor: T.card, borderRadius: 14, padding: 16, marginBottom: 16,
-    borderWidth: 1, borderColor: T.border,
+    backgroundColor: theme.surfaceLight, borderRadius: 14, padding: 16, marginBottom: 16,
+    borderWidth: 1, borderColor: theme.border,
     flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center',
   },
-  restaurantName: { color: T.text, fontSize: 15, fontWeight: '700', flex: 1 },
+  restaurantName: { color: theme.text, fontSize: 15, fontWeight: '700', flex: 1 },
   callBtn: {
-    backgroundColor: T.surface, paddingHorizontal: 14, paddingVertical: 8,
-    borderRadius: 10, borderWidth: 1, borderColor: T.border,
+    backgroundColor: theme.surface, paddingHorizontal: 14, paddingVertical: 8,
+    borderRadius: 10, borderWidth: 1, borderColor: theme.border,
   },
-  callBtnText: { color: T.accent, fontSize: 13, fontWeight: '600' },
+  callBtnText: { color: theme.accent, fontSize: 13, fontWeight: '600' },
 
   // Cancel
   cancelBtn: {
     backgroundColor: 'transparent', borderRadius: 12, paddingVertical: 14,
-    alignItems: 'center', borderWidth: 1.5, borderColor: T.error,
+    alignItems: 'center', borderWidth: 1.5, borderColor: theme.error,
   },
-  cancelBtnText: { color: T.error, fontSize: 15, fontWeight: '700' },
+  cancelBtnText: { color: theme.error, fontSize: 15, fontWeight: '700' },
 
   // Reorder
   reorderBtn: {
-    backgroundColor: T.surface, borderRadius: 12, paddingVertical: 14,
-    alignItems: 'center', borderWidth: 1, borderColor: T.border,
+    backgroundColor: theme.surface, borderRadius: 12, paddingVertical: 14,
+    alignItems: 'center', borderWidth: 1, borderColor: theme.border,
   },
-  reorderBtnText: { color: T.text, fontSize: 15, fontWeight: '600' },
+  reorderBtnText: { color: theme.text, fontSize: 15, fontWeight: '600' },
 });

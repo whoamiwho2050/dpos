@@ -14,22 +14,7 @@ import axios from 'axios';
 import { config } from '@/lib/config';
 import { useCustomerAuth } from '@/contexts/CustomerAuthContext';
 import { useCart } from '@/contexts/CustomerCartContext';
-
-// ─── Theme ───────────────────────────────────────────────────────────────────
-
-const T = {
-  bg: '#0f0f23',
-  surface: '#1a1a3e',
-  card: '#1e1e42',
-  accent: '#6c63ff',
-  border: '#2a2a52',
-  text: '#ffffff',
-  textSecondary: '#b0b0cc',
-  textMuted: '#8888aa',
-  success: '#00c853',
-  error: '#ff4757',
-  warning: '#ffb300',
-};
+import { useTheme, typography, spacing, radius } from '@/lib/theme';
 
 // ─── Types ───────────────────────────────────────────────────────────────────
 
@@ -54,26 +39,20 @@ const DATE_FILTERS: Array<{ key: DateFilter; label: string }> = [
   { key: '3months', label: '3 Months' },
 ];
 
-const STATUS_COLORS: Record<string, string> = {
-  pending: T.warning,
-  preparing: '#4fc3f7',
-  ready: T.success,
-  completed: T.success,
-  cancelled: T.error,
-  out_for_delivery: '#ff9800',
-};
-
 // ─── Star Rating ─────────────────────────────────────────────────────────────
 
 function StarRating({
   rating,
   onChange,
   disabled,
+  theme,
 }: {
   rating: number;
   onChange: (val: number) => void;
   disabled?: boolean;
+  theme: ReturnType<typeof useTheme>;
 }) {
+  const styles = createStyles(theme);
   return (
     <View style={styles.starRow}>
       {[1, 2, 3, 4, 5].map(star => (
@@ -98,6 +77,7 @@ export default function OrderHistoryScreen() {
   const router = useRouter();
   const { isAuthenticated, token } = useCustomerAuth();
   const { addItem } = useCart();
+  const theme = useTheme();
 
   const [orders, setOrders] = useState<Order[]>([]);
   const [loading, setLoading] = useState(true);
@@ -108,6 +88,17 @@ export default function OrderHistoryScreen() {
   const [ratingOrder, setRatingOrder] = useState<number | null>(null);
   const [ratingValue, setRatingValue] = useState(0);
   const [submittingRating, setSubmittingRating] = useState(false);
+
+  const styles = createStyles(theme);
+
+  const STATUS_COLORS: Record<string, string> = {
+    pending: theme.warning,
+    preparing: '#4fc3f7',
+    ready: theme.success,
+    completed: theme.success,
+    cancelled: theme.error,
+    out_for_delivery: '#ff9800',
+  };
 
   const fetchOrders = useCallback(async () => {
     if (!isAuthenticated || !token) {
@@ -264,7 +255,7 @@ export default function OrderHistoryScreen() {
           <Text style={styles.title}>Order History</Text>
         </View>
         <View style={styles.center}>
-          <ActivityIndicator size="large" color={T.accent} />
+          <ActivityIndicator size="large" color={theme.accent} />
         </View>
       </SafeAreaView>
     );
@@ -321,11 +312,11 @@ export default function OrderHistoryScreen() {
             <RefreshControl
               refreshing={refreshing}
               onRefresh={onRefresh}
-              tintColor={T.accent}
+              tintColor={theme.accent}
             />
           }
           renderItem={({ item: order }) => {
-            const statusColor = STATUS_COLORS[order.status] || T.textMuted;
+            const statusColor = STATUS_COLORS[order.status] || theme.textMuted;
             const isExpanded = expandedOrder === order.id;
             const isRating = ratingOrder === order.id;
 
@@ -374,7 +365,7 @@ export default function OrderHistoryScreen() {
                 {/* Existing Rating */}
                 {order.feedback_rating && (
                   <View style={styles.existingRating}>
-                    <StarRating rating={order.feedback_rating} onChange={() => {}} disabled />
+                    <StarRating rating={order.feedback_rating} onChange={() => {}} disabled theme={theme} />
                   </View>
                 )}
 
@@ -431,7 +422,7 @@ export default function OrderHistoryScreen() {
                 {isRating && (
                   <View style={styles.ratingSection}>
                     <Text style={styles.ratingLabel}>How was your order?</Text>
-                    <StarRating rating={ratingValue} onChange={setRatingValue} />
+                    <StarRating rating={ratingValue} onChange={setRatingValue} theme={theme} />
                     {ratingValue > 0 && (
                       <Pressable
                         style={[styles.submitRatingBtn, submittingRating && { opacity: 0.6 }]}
@@ -456,36 +447,36 @@ export default function OrderHistoryScreen() {
 
 // ─── Styles ──────────────────────────────────────────────────────────────────
 
-const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: T.bg },
+const createStyles = (theme: ReturnType<typeof useTheme>) => StyleSheet.create({
+  container: { flex: 1, backgroundColor: theme.background },
   center: { flex: 1, justifyContent: 'center', alignItems: 'center' },
 
   header: { paddingHorizontal: 16, paddingTop: 16, paddingBottom: 8 },
-  title: { color: T.text, fontSize: 26, fontWeight: '800' },
+  title: { color: theme.text, fontSize: 26, fontWeight: '800' },
 
   // Filters
   filterRow: { flexDirection: 'row', paddingHorizontal: 16, gap: 8, marginBottom: 8 },
   filterBtn: {
     paddingHorizontal: 14, paddingVertical: 7, borderRadius: 18,
-    backgroundColor: T.surface, borderWidth: 1, borderColor: T.border,
+    backgroundColor: theme.surface, borderWidth: 1, borderColor: theme.border,
   },
-  filterBtnActive: { backgroundColor: T.accent, borderColor: T.accent },
-  filterText: { color: T.textMuted, fontSize: 13, fontWeight: '600' },
+  filterBtnActive: { backgroundColor: theme.accent, borderColor: theme.accent },
+  filterText: { color: theme.textMuted, fontSize: 13, fontWeight: '600' },
   filterTextActive: { color: '#fff' },
 
   // Error
   errorCard: { margin: 16, alignItems: 'center' },
-  errorText: { color: T.error, fontSize: 14, marginBottom: 10 },
-  retryBtn: { backgroundColor: T.accent, paddingHorizontal: 20, paddingVertical: 10, borderRadius: 10 },
+  errorText: { color: theme.error, fontSize: 14, marginBottom: 10 },
+  retryBtn: { backgroundColor: theme.accent, paddingHorizontal: 20, paddingVertical: 10, borderRadius: 10 },
   retryBtnText: { color: '#fff', fontSize: 14, fontWeight: '700' },
 
   // Empty
   emptyState: { flex: 1, justifyContent: 'center', alignItems: 'center', padding: 32 },
   emptyIcon: { fontSize: 56, marginBottom: 16 },
-  emptyTitle: { color: T.text, fontSize: 20, fontWeight: '800' },
-  emptySubtext: { color: T.textMuted, fontSize: 15, marginTop: 8, textAlign: 'center' },
+  emptyTitle: { color: theme.text, fontSize: 20, fontWeight: '800' },
+  emptySubtext: { color: theme.textMuted, fontSize: 15, marginTop: 8, textAlign: 'center' },
   signInBtn: {
-    backgroundColor: T.accent, paddingHorizontal: 28, paddingVertical: 14, borderRadius: 12, marginTop: 20,
+    backgroundColor: theme.accent, paddingHorizontal: 28, paddingVertical: 14, borderRadius: 12, marginTop: 20,
   },
   signInBtnText: { color: '#fff', fontSize: 16, fontWeight: '700' },
 
@@ -494,55 +485,55 @@ const styles = StyleSheet.create({
 
   // Order Card
   orderCard: {
-    backgroundColor: T.card, borderRadius: 14, padding: 16,
-    borderWidth: 1, borderColor: T.border,
+    backgroundColor: theme.surfaceLight, borderRadius: 14, padding: 16,
+    borderWidth: 1, borderColor: theme.border,
   },
   orderHeader: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-start' },
-  orderNumber: { color: T.text, fontSize: 16, fontWeight: '700' },
-  orderDate: { color: T.textMuted, fontSize: 12, marginTop: 2 },
+  orderNumber: { color: theme.text, fontSize: 16, fontWeight: '700' },
+  orderDate: { color: theme.textMuted, fontSize: 12, marginTop: 2 },
   orderHeaderRight: { alignItems: 'flex-end' },
   statusBadge: { paddingHorizontal: 10, paddingVertical: 3, borderRadius: 8 },
   statusText: { fontSize: 11, fontWeight: '700', textTransform: 'capitalize' },
-  orderTotal: { color: T.accent, fontSize: 18, fontWeight: '800', marginTop: 4 },
+  orderTotal: { color: theme.accent, fontSize: 18, fontWeight: '800', marginTop: 4 },
 
   orderSummary: { flexDirection: 'row', gap: 12, marginTop: 8 },
-  orderItemCount: { color: T.textSecondary, fontSize: 13 },
-  orderType: { color: T.textSecondary, fontSize: 13 },
+  orderItemCount: { color: theme.textSecondary, fontSize: 13 },
+  orderType: { color: theme.textSecondary, fontSize: 13 },
 
   existingRating: { marginTop: 8 },
 
   // Expanded Items
   expandedItems: {
-    marginTop: 12, paddingTop: 12, borderTopWidth: 1, borderTopColor: T.border,
+    marginTop: 12, paddingTop: 12, borderTopWidth: 1, borderTopColor: theme.border,
   },
   expandedItem: { flexDirection: 'row', alignItems: 'center', paddingVertical: 4 },
-  expandedItemQty: { color: T.textMuted, fontSize: 13, fontWeight: '700', width: 30 },
-  expandedItemName: { flex: 1, color: T.textSecondary, fontSize: 13 },
-  expandedItemPrice: { color: T.text, fontSize: 13, fontWeight: '600' },
+  expandedItemQty: { color: theme.textMuted, fontSize: 13, fontWeight: '700', width: 30 },
+  expandedItemName: { flex: 1, color: theme.textSecondary, fontSize: 13 },
+  expandedItemPrice: { color: theme.text, fontSize: 13, fontWeight: '600' },
 
   // Actions
   orderActions: {
     flexDirection: 'row', gap: 8, marginTop: 12, paddingTop: 12,
-    borderTopWidth: 1, borderTopColor: T.border,
+    borderTopWidth: 1, borderTopColor: theme.border,
   },
   actionBtn: {
-    paddingHorizontal: 14, paddingVertical: 8, backgroundColor: T.surface,
-    borderRadius: 10, borderWidth: 1, borderColor: T.border,
+    paddingHorizontal: 14, paddingVertical: 8, backgroundColor: theme.surface,
+    borderRadius: 10, borderWidth: 1, borderColor: theme.border,
   },
-  actionBtnText: { color: T.accent, fontSize: 13, fontWeight: '600' },
+  actionBtnText: { color: theme.accent, fontSize: 13, fontWeight: '600' },
 
   // Rating
   ratingSection: {
-    marginTop: 12, paddingTop: 12, borderTopWidth: 1, borderTopColor: T.border,
+    marginTop: 12, paddingTop: 12, borderTopWidth: 1, borderTopColor: theme.border,
     alignItems: 'center',
   },
-  ratingLabel: { color: T.textSecondary, fontSize: 14, fontWeight: '600', marginBottom: 8 },
+  ratingLabel: { color: theme.textSecondary, fontSize: 14, fontWeight: '600', marginBottom: 8 },
   starRow: { flexDirection: 'row', gap: 4 },
   starBtn: { padding: 4 },
-  starText: { fontSize: 28, color: T.border },
-  starTextActive: { color: T.warning },
+  starText: { fontSize: 28, color: theme.border },
+  starTextActive: { color: theme.warning },
   submitRatingBtn: {
-    backgroundColor: T.accent, paddingHorizontal: 20, paddingVertical: 10,
+    backgroundColor: theme.accent, paddingHorizontal: 20, paddingVertical: 10,
     borderRadius: 10, marginTop: 10,
   },
   submitRatingText: { color: '#fff', fontSize: 14, fontWeight: '700' },

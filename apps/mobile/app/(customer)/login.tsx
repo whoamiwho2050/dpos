@@ -13,31 +13,21 @@ import {
 } from 'react-native';
 import { useRouter } from 'expo-router';
 import { useCustomerAuth } from '@/contexts/CustomerAuthContext';
-
-// ─── Theme ───────────────────────────────────────────────────────────────────
-
-const T = {
-  bg: '#0f0f23',
-  surface: '#1a1a3e',
-  card: '#1e1e42',
-  accent: '#6c63ff',
-  border: '#2a2a52',
-  text: '#ffffff',
-  textSecondary: '#b0b0cc',
-  textMuted: '#8888aa',
-  error: '#ff4757',
-};
+import { useTheme, typography, spacing, radius } from '@/lib/theme';
 
 // ─── Component ───────────────────────────────────────────────────────────────
 
 export default function CustomerLoginScreen() {
   const router = useRouter();
   const { login, isLoading, error, clearError } = useCustomerAuth();
+  const theme = useTheme();
 
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [localError, setLocalError] = useState('');
+
+  const styles = createStyles(theme);
 
   const handleLogin = useCallback(async () => {
     setLocalError('');
@@ -89,7 +79,7 @@ export default function CustomerLoginScreen() {
               <TextInput
                 style={styles.input}
                 placeholder="your@email.com"
-                placeholderTextColor={T.textMuted}
+                placeholderTextColor={theme.textMuted}
                 value={email}
                 onChangeText={setEmail}
                 keyboardType="email-address"
@@ -105,7 +95,7 @@ export default function CustomerLoginScreen() {
                 <TextInput
                   style={[styles.input, styles.passwordInput]}
                   placeholder="Enter your password"
-                  placeholderTextColor={T.textMuted}
+                  placeholderTextColor={theme.textMuted}
                   value={password}
                   onChangeText={setPassword}
                   secureTextEntry={!showPassword}
@@ -179,24 +169,24 @@ export default function CustomerLoginScreen() {
 
 // ─── Styles ──────────────────────────────────────────────────────────────────
 
-const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: T.bg },
+const createStyles = (theme: ReturnType<typeof useTheme>) => StyleSheet.create({
+  container: { flex: 1, backgroundColor: theme.background },
   content: { padding: 24, paddingBottom: 40 },
 
   headerRow: { marginBottom: 8 },
-  backArrow: { color: T.accent, fontSize: 28, fontWeight: '700' },
+  backArrow: { color: theme.accent, fontSize: 28, fontWeight: '700' },
 
   hero: { alignItems: 'center', marginBottom: 32, marginTop: 16 },
   heroIcon: { fontSize: 48, marginBottom: 12 },
-  heroTitle: { color: T.text, fontSize: 28, fontWeight: '800' },
-  heroSubtitle: { color: T.textSecondary, fontSize: 16, marginTop: 4 },
+  heroTitle: { color: theme.text, fontSize: 28, fontWeight: '800' },
+  heroSubtitle: { color: theme.textSecondary, fontSize: 16, marginTop: 4 },
 
   form: { gap: 16 },
   inputGroup: { gap: 6 },
-  label: { color: T.textSecondary, fontSize: 14, fontWeight: '600' },
+  label: { color: theme.textSecondary, fontSize: 14, fontWeight: '600' },
   input: {
-    backgroundColor: T.surface, borderRadius: 12, padding: 16,
-    color: T.text, fontSize: 16, borderWidth: 1, borderColor: T.border,
+    backgroundColor: theme.surface, borderRadius: 12, padding: 16,
+    color: theme.text, fontSize: 16, borderWidth: 1, borderColor: theme.border,
   },
   passwordRow: { position: 'relative' },
   passwordInput: { paddingRight: 50 },
@@ -206,37 +196,37 @@ const styles = StyleSheet.create({
   showPasswordText: { fontSize: 18 },
 
   forgotBtn: { alignSelf: 'flex-end' },
-  forgotText: { color: T.accent, fontSize: 14, fontWeight: '600' },
+  forgotText: { color: theme.accent, fontSize: 14, fontWeight: '600' },
 
   errorCard: {
-    backgroundColor: '#3a1a1a', borderRadius: 10, padding: 12,
-    borderWidth: 1, borderColor: '#5a2a2a',
+    backgroundColor: theme.errorBg, borderRadius: 10, padding: 12,
+    borderWidth: 1, borderColor: theme.error + '40',
   },
-  errorText: { color: T.error, fontSize: 14, textAlign: 'center' },
+  errorText: { color: theme.error, fontSize: 14, textAlign: 'center' },
 
   loginBtn: {
-    backgroundColor: T.accent, borderRadius: 14, paddingVertical: 18,
+    backgroundColor: theme.accent, borderRadius: 14, paddingVertical: 18,
     alignItems: 'center', marginTop: 8,
-    shadowColor: T.accent, shadowOffset: { width: 0, height: 4 },
+    shadowColor: theme.accent, shadowOffset: { width: 0, height: 4 },
     shadowOpacity: 0.3, shadowRadius: 10, elevation: 6,
   },
   loginBtnDisabled: { opacity: 0.6 },
   loginBtnText: { color: '#fff', fontSize: 17, fontWeight: '800' },
 
   divider: { flexDirection: 'row', alignItems: 'center', marginVertical: 28 },
-  dividerLine: { flex: 1, height: 1, backgroundColor: T.border },
-  dividerText: { color: T.textMuted, fontSize: 13, paddingHorizontal: 14 },
+  dividerLine: { flex: 1, height: 1, backgroundColor: theme.border },
+  dividerText: { color: theme.textMuted, fontSize: 13, paddingHorizontal: 14 },
 
   socialRow: { flexDirection: 'row', gap: 12, marginBottom: 32 },
   socialBtn: {
     flex: 1, flexDirection: 'row', justifyContent: 'center', alignItems: 'center', gap: 8,
-    backgroundColor: T.surface, borderRadius: 12, paddingVertical: 16,
-    borderWidth: 1, borderColor: T.border,
+    backgroundColor: theme.surface, borderRadius: 12, paddingVertical: 16,
+    borderWidth: 1, borderColor: theme.border,
   },
-  socialIcon: { fontSize: 18, color: T.text, fontWeight: '800' },
-  socialLabel: { color: T.text, fontSize: 15, fontWeight: '600' },
+  socialIcon: { fontSize: 18, color: theme.text, fontWeight: '800' },
+  socialLabel: { color: theme.text, fontSize: 15, fontWeight: '600' },
 
   registerRow: { flexDirection: 'row', justifyContent: 'center' },
-  registerText: { color: T.textMuted, fontSize: 15 },
-  registerLink: { color: T.accent, fontSize: 15, fontWeight: '700' },
+  registerText: { color: theme.textMuted, fontSize: 15 },
+  registerLink: { color: theme.accent, fontSize: 15, fontWeight: '700' },
 });

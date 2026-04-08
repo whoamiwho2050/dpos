@@ -13,27 +13,14 @@ import {
 } from 'react-native';
 import { useRouter } from 'expo-router';
 import { useCustomerAuth } from '@/contexts/CustomerAuthContext';
-
-// ─── Theme ───────────────────────────────────────────────────────────────────
-
-const T = {
-  bg: '#0f0f23',
-  surface: '#1a1a3e',
-  card: '#1e1e42',
-  accent: '#6c63ff',
-  border: '#2a2a52',
-  text: '#ffffff',
-  textSecondary: '#b0b0cc',
-  textMuted: '#8888aa',
-  error: '#ff4757',
-  success: '#00c853',
-};
+import { useTheme, typography, spacing, radius } from '@/lib/theme';
 
 // ─── Component ───────────────────────────────────────────────────────────────
 
 export default function CustomerRegisterScreen() {
   const router = useRouter();
   const { register, isLoading, clearError } = useCustomerAuth();
+  const theme = useTheme();
 
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
@@ -43,20 +30,22 @@ export default function CustomerRegisterScreen() {
   const [showPassword, setShowPassword] = useState(false);
   const [localError, setLocalError] = useState('');
 
+  const styles = createStyles(theme);
+
   // ─── Validation ───────────────────────────────────────────────────────
 
   const passwordStrength = (() => {
     if (!password) return null;
-    if (password.length < 6) return { label: 'Too short', color: T.error };
+    if (password.length < 6) return { label: 'Too short', color: theme.error };
     let score = 0;
     if (password.length >= 8) score++;
     if (/[A-Z]/.test(password)) score++;
     if (/[0-9]/.test(password)) score++;
     if (/[^A-Za-z0-9]/.test(password)) score++;
-    if (score <= 1) return { label: 'Weak', color: T.error };
+    if (score <= 1) return { label: 'Weak', color: theme.error };
     if (score === 2) return { label: 'Fair', color: '#ff9800' };
     if (score === 3) return { label: 'Good', color: '#4fc3f7' };
-    return { label: 'Strong', color: T.success };
+    return { label: 'Strong', color: theme.success };
   })();
 
   const handleRegister = useCallback(async () => {
@@ -115,7 +104,7 @@ export default function CustomerRegisterScreen() {
               <TextInput
                 style={styles.input}
                 placeholder="John Doe"
-                placeholderTextColor={T.textMuted}
+                placeholderTextColor={theme.textMuted}
                 value={name}
                 onChangeText={setName}
                 autoComplete="name"
@@ -128,7 +117,7 @@ export default function CustomerRegisterScreen() {
               <TextInput
                 style={styles.input}
                 placeholder="your@email.com"
-                placeholderTextColor={T.textMuted}
+                placeholderTextColor={theme.textMuted}
                 value={email}
                 onChangeText={setEmail}
                 keyboardType="email-address"
@@ -143,7 +132,7 @@ export default function CustomerRegisterScreen() {
               <TextInput
                 style={styles.input}
                 placeholder="+1 (555) 000-0000"
-                placeholderTextColor={T.textMuted}
+                placeholderTextColor={theme.textMuted}
                 value={phone}
                 onChangeText={setPhone}
                 keyboardType="phone-pad"
@@ -158,7 +147,7 @@ export default function CustomerRegisterScreen() {
                 <TextInput
                   style={[styles.input, styles.passwordInput]}
                   placeholder="Min 6 characters"
-                  placeholderTextColor={T.textMuted}
+                  placeholderTextColor={theme.textMuted}
                   value={password}
                   onChangeText={setPassword}
                   secureTextEntry={!showPassword}
@@ -192,7 +181,7 @@ export default function CustomerRegisterScreen() {
                   confirmPassword && password !== confirmPassword && styles.inputError,
                 ]}
                 placeholder="Re-enter password"
-                placeholderTextColor={T.textMuted}
+                placeholderTextColor={theme.textMuted}
                 value={confirmPassword}
                 onChangeText={setConfirmPassword}
                 secureTextEntry={!showPassword}
@@ -261,26 +250,26 @@ export default function CustomerRegisterScreen() {
 
 // ─── Styles ──────────────────────────────────────────────────────────────────
 
-const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: T.bg },
+const createStyles = (theme: ReturnType<typeof useTheme>) => StyleSheet.create({
+  container: { flex: 1, backgroundColor: theme.background },
   content: { padding: 24, paddingBottom: 40 },
 
   headerRow: { marginBottom: 8 },
-  backArrow: { color: T.accent, fontSize: 28, fontWeight: '700' },
+  backArrow: { color: theme.accent, fontSize: 28, fontWeight: '700' },
 
   hero: { alignItems: 'center', marginBottom: 28, marginTop: 8 },
   heroIcon: { fontSize: 48, marginBottom: 12 },
-  heroTitle: { color: T.text, fontSize: 28, fontWeight: '800' },
-  heroSubtitle: { color: T.textSecondary, fontSize: 15, marginTop: 4, textAlign: 'center' },
+  heroTitle: { color: theme.text, fontSize: 28, fontWeight: '800' },
+  heroSubtitle: { color: theme.textSecondary, fontSize: 15, marginTop: 4, textAlign: 'center' },
 
   form: { gap: 14 },
   inputGroup: { gap: 6 },
-  label: { color: T.textSecondary, fontSize: 14, fontWeight: '600' },
+  label: { color: theme.textSecondary, fontSize: 14, fontWeight: '600' },
   input: {
-    backgroundColor: T.surface, borderRadius: 12, padding: 16,
-    color: T.text, fontSize: 16, borderWidth: 1, borderColor: T.border,
+    backgroundColor: theme.surface, borderRadius: 12, padding: 16,
+    color: theme.text, fontSize: 16, borderWidth: 1, borderColor: theme.border,
   },
-  inputError: { borderColor: T.error },
+  inputError: { borderColor: theme.error },
   passwordRow: { position: 'relative' },
   passwordInput: { paddingRight: 50 },
   showPasswordBtn: {
@@ -292,44 +281,44 @@ const styles = StyleSheet.create({
     flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 4,
   },
   strengthBar: { height: 3, borderRadius: 2 },
-  strengthBarBg: { height: 3, borderRadius: 2, backgroundColor: T.border },
+  strengthBarBg: { height: 3, borderRadius: 2, backgroundColor: theme.border },
   strengthLabel: { fontSize: 12, fontWeight: '700', minWidth: 50 },
 
-  mismatchText: { color: T.error, fontSize: 12, fontWeight: '600' },
+  mismatchText: { color: theme.error, fontSize: 12, fontWeight: '600' },
 
   errorCard: {
-    backgroundColor: '#3a1a1a', borderRadius: 10, padding: 12,
-    borderWidth: 1, borderColor: '#5a2a2a',
+    backgroundColor: theme.errorBg, borderRadius: 10, padding: 12,
+    borderWidth: 1, borderColor: theme.error + '40',
   },
-  errorText: { color: T.error, fontSize: 14, textAlign: 'center' },
+  errorText: { color: theme.error, fontSize: 14, textAlign: 'center' },
 
   registerBtn: {
-    backgroundColor: T.accent, borderRadius: 14, paddingVertical: 18,
+    backgroundColor: theme.accent, borderRadius: 14, paddingVertical: 18,
     alignItems: 'center', marginTop: 8,
-    shadowColor: T.accent, shadowOffset: { width: 0, height: 4 },
+    shadowColor: theme.accent, shadowOffset: { width: 0, height: 4 },
     shadowOpacity: 0.3, shadowRadius: 10, elevation: 6,
   },
   registerBtnDisabled: { opacity: 0.6 },
   registerBtnText: { color: '#fff', fontSize: 17, fontWeight: '800' },
 
   divider: { flexDirection: 'row', alignItems: 'center', marginVertical: 24 },
-  dividerLine: { flex: 1, height: 1, backgroundColor: T.border },
-  dividerText: { color: T.textMuted, fontSize: 13, paddingHorizontal: 14 },
+  dividerLine: { flex: 1, height: 1, backgroundColor: theme.border },
+  dividerText: { color: theme.textMuted, fontSize: 13, paddingHorizontal: 14 },
 
   socialRow: { flexDirection: 'row', gap: 12, marginBottom: 24 },
   socialBtn: {
     flex: 1, flexDirection: 'row', justifyContent: 'center', alignItems: 'center', gap: 8,
-    backgroundColor: T.surface, borderRadius: 12, paddingVertical: 16,
-    borderWidth: 1, borderColor: T.border,
+    backgroundColor: theme.surface, borderRadius: 12, paddingVertical: 16,
+    borderWidth: 1, borderColor: theme.border,
   },
-  socialIcon: { fontSize: 18, color: T.text, fontWeight: '800' },
-  socialLabel: { color: T.text, fontSize: 15, fontWeight: '600' },
+  socialIcon: { fontSize: 18, color: theme.text, fontWeight: '800' },
+  socialLabel: { color: theme.text, fontSize: 15, fontWeight: '600' },
 
   loginRow: { flexDirection: 'row', justifyContent: 'center', marginBottom: 16 },
-  loginText: { color: T.textMuted, fontSize: 15 },
-  loginLink: { color: T.accent, fontSize: 15, fontWeight: '700' },
+  loginText: { color: theme.textMuted, fontSize: 15 },
+  loginLink: { color: theme.accent, fontSize: 15, fontWeight: '700' },
 
   terms: {
-    color: T.textMuted, fontSize: 12, textAlign: 'center', lineHeight: 18,
+    color: theme.textMuted, fontSize: 12, textAlign: 'center', lineHeight: 18,
   },
 });

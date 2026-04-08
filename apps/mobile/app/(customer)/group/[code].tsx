@@ -16,22 +16,7 @@ import { io, type Socket } from 'socket.io-client';
 import { config } from '@/lib/config';
 import { useCustomerAuth } from '@/contexts/CustomerAuthContext';
 import { useCart } from '@/contexts/CustomerCartContext';
-
-// ─── Theme ───────────────────────────────────────────────────────────────────
-
-const T = {
-  bg: '#0f0f23',
-  surface: '#1a1a3e',
-  card: '#1e1e42',
-  accent: '#6c63ff',
-  border: '#2a2a52',
-  text: '#ffffff',
-  textSecondary: '#b0b0cc',
-  textMuted: '#8888aa',
-  success: '#00c853',
-  error: '#ff4757',
-  warning: '#ffb300',
-};
+import { useTheme, typography, spacing, radius } from '@/lib/theme';
 
 // ─── Types ───────────────────────────────────────────────────────────────────
 
@@ -68,6 +53,7 @@ export default function GroupOrderScreen() {
   const { isAuthenticated, customer, token } = useCustomerAuth();
   const { items: cartItems, subtotal } = useCart();
   const socketRef = useRef<Socket | null>(null);
+  const theme = useTheme();
 
   const [data, setData] = useState<GroupOrderData | null>(null);
   const [loading, setLoading] = useState(true);
@@ -80,6 +66,8 @@ export default function GroupOrderScreen() {
   const isHost = data?.participants.some(p => p.is_host && p.name === customer?.name) || false;
   const myParticipant = data?.participants.find(p => p.name === customer?.name);
   const allReady = data?.participants.every(p => p.is_ready) || false;
+
+  const styles = createStyles(theme);
 
   // ─── Fetch Group Order ────────────────────────────────────────────────
 
@@ -201,7 +189,7 @@ export default function GroupOrderScreen() {
     return (
       <SafeAreaView style={styles.container}>
         <View style={styles.center}>
-          <ActivityIndicator size="large" color={T.accent} />
+          <ActivityIndicator size="large" color={theme.accent} />
           <Text style={styles.loadingText}>Loading group order...</Text>
         </View>
       </SafeAreaView>
@@ -256,8 +244,8 @@ export default function GroupOrderScreen() {
               <Text style={styles.statLabel}>Combined Total</Text>
             </View>
           </View>
-          <View style={[styles.statusBadge, { backgroundColor: data.status === 'open' ? T.success + '20' : data.status === 'locked' ? T.warning + '20' : T.accent + '20' }]}>
-            <Text style={[styles.statusText, { color: data.status === 'open' ? T.success : data.status === 'locked' ? T.warning : T.accent }]}>
+          <View style={[styles.statusBadge, { backgroundColor: data.status === 'open' ? theme.success + '20' : data.status === 'locked' ? theme.warning + '20' : theme.accent + '20' }]}>
+            <Text style={[styles.statusText, { color: data.status === 'open' ? theme.success : data.status === 'locked' ? theme.warning : theme.accent }]}>
               {data.status.toUpperCase()}
             </Text>
           </View>
@@ -405,126 +393,126 @@ export default function GroupOrderScreen() {
 
 // ─── Styles ──────────────────────────────────────────────────────────────────
 
-const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: T.bg },
+const createStyles = (theme: ReturnType<typeof useTheme>) => StyleSheet.create({
+  container: { flex: 1, backgroundColor: theme.background },
   content: { padding: 16, paddingBottom: 40 },
   center: { flex: 1, justifyContent: 'center', alignItems: 'center', padding: 32 },
-  loadingText: { color: T.textMuted, fontSize: 15, marginTop: 12 },
+  loadingText: { color: theme.textMuted, fontSize: 15, marginTop: 12 },
   errorIcon: { fontSize: 48, marginBottom: 12 },
-  errorText: { color: T.textSecondary, fontSize: 16, marginBottom: 16 },
-  retryBtn: { backgroundColor: T.accent, paddingHorizontal: 24, paddingVertical: 12, borderRadius: 10 },
+  errorText: { color: theme.textSecondary, fontSize: 16, marginBottom: 16 },
+  retryBtn: { backgroundColor: theme.accent, paddingHorizontal: 24, paddingVertical: 12, borderRadius: 10 },
   retryBtnText: { color: '#fff', fontSize: 15, fontWeight: '700' },
 
   // Header
   headerRow: {
     flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 16,
   },
-  backArrow: { color: T.accent, fontSize: 28, fontWeight: '700' },
-  title: { color: T.text, fontSize: 20, fontWeight: '800' },
+  backArrow: { color: theme.accent, fontSize: 28, fontWeight: '700' },
+  title: { color: theme.text, fontSize: 20, fontWeight: '800' },
 
   // Info Card
   infoCard: {
-    backgroundColor: T.card, borderRadius: 16, padding: 20, alignItems: 'center',
-    marginBottom: 16, borderWidth: 1, borderColor: T.border,
+    backgroundColor: theme.surfaceLight, borderRadius: 16, padding: 20, alignItems: 'center',
+    marginBottom: 16, borderWidth: 1, borderColor: theme.border,
   },
-  infoTitle: { color: T.text, fontSize: 22, fontWeight: '800' },
-  infoHost: { color: T.textSecondary, fontSize: 14, marginTop: 4 },
+  infoTitle: { color: theme.text, fontSize: 22, fontWeight: '800' },
+  infoHost: { color: theme.textSecondary, fontSize: 14, marginTop: 4 },
   infoStats: {
     flexDirection: 'row', alignItems: 'center', marginTop: 16, gap: 20,
   },
   stat: { alignItems: 'center' },
-  statValue: { color: T.accent, fontSize: 20, fontWeight: '800' },
-  statLabel: { color: T.textMuted, fontSize: 12, marginTop: 2 },
-  statDivider: { width: 1, height: 30, backgroundColor: T.border },
+  statValue: { color: theme.accent, fontSize: 20, fontWeight: '800' },
+  statLabel: { color: theme.textMuted, fontSize: 12, marginTop: 2 },
+  statDivider: { width: 1, height: 30, backgroundColor: theme.border },
   statusBadge: { paddingHorizontal: 14, paddingVertical: 5, borderRadius: 10, marginTop: 12 },
   statusText: { fontSize: 12, fontWeight: '800', letterSpacing: 1 },
 
   // Join
   joinBtn: {
-    backgroundColor: T.accent, borderRadius: 14, paddingVertical: 16,
+    backgroundColor: theme.accent, borderRadius: 14, paddingVertical: 16,
     alignItems: 'center', marginBottom: 20,
   },
   joinBtnText: { color: '#fff', fontSize: 16, fontWeight: '700' },
 
   // Section
   section: { marginBottom: 20 },
-  sectionTitle: { color: T.text, fontSize: 17, fontWeight: '700', marginBottom: 12 },
+  sectionTitle: { color: theme.text, fontSize: 17, fontWeight: '700', marginBottom: 12 },
 
   // Participant
   participantCard: {
-    backgroundColor: T.card, borderRadius: 12, padding: 14,
-    marginBottom: 8, borderWidth: 1, borderColor: T.border,
+    backgroundColor: theme.surfaceLight, borderRadius: 12, padding: 14,
+    marginBottom: 8, borderWidth: 1, borderColor: theme.border,
   },
   participantHeader: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
   participantInfo: { flexDirection: 'row', alignItems: 'center', gap: 12, flex: 1 },
   participantAvatar: {
-    width: 40, height: 40, borderRadius: 20, backgroundColor: T.accent,
+    width: 40, height: 40, borderRadius: 20, backgroundColor: theme.accent,
     justifyContent: 'center', alignItems: 'center',
   },
   participantAvatarText: { color: '#fff', fontSize: 18, fontWeight: '800' },
   participantNameRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
-  participantName: { color: T.text, fontSize: 15, fontWeight: '700' },
-  hostBadge: { backgroundColor: T.warning + '30', paddingHorizontal: 8, paddingVertical: 2, borderRadius: 6 },
-  hostBadgeText: { color: T.warning, fontSize: 10, fontWeight: '800' },
-  participantSubtotal: { color: T.textMuted, fontSize: 13, marginTop: 2 },
+  participantName: { color: theme.text, fontSize: 15, fontWeight: '700' },
+  hostBadge: { backgroundColor: theme.warning + '30', paddingHorizontal: 8, paddingVertical: 2, borderRadius: 6 },
+  hostBadgeText: { color: theme.warning, fontSize: 10, fontWeight: '800' },
+  participantSubtotal: { color: theme.textMuted, fontSize: 13, marginTop: 2 },
   readyIndicator: {
-    width: 32, height: 32, borderRadius: 16, backgroundColor: T.surface,
-    justifyContent: 'center', alignItems: 'center', borderWidth: 1, borderColor: T.border,
+    width: 32, height: 32, borderRadius: 16, backgroundColor: theme.surface,
+    justifyContent: 'center', alignItems: 'center', borderWidth: 1, borderColor: theme.border,
   },
-  readyIndicatorActive: { backgroundColor: T.success, borderColor: T.success },
+  readyIndicatorActive: { backgroundColor: theme.success, borderColor: theme.success },
   readyText: { fontSize: 16 },
 
-  participantItems: { marginTop: 10, paddingTop: 10, borderTopWidth: 1, borderTopColor: T.border },
+  participantItems: { marginTop: 10, paddingTop: 10, borderTopWidth: 1, borderTopColor: theme.border },
   participantItem: { flexDirection: 'row', alignItems: 'center', paddingVertical: 3 },
-  participantItemQty: { color: T.textMuted, fontSize: 13, fontWeight: '700', width: 28 },
-  participantItemName: { flex: 1, color: T.textSecondary, fontSize: 13 },
-  participantItemPrice: { color: T.text, fontSize: 13, fontWeight: '600' },
+  participantItemQty: { color: theme.textMuted, fontSize: 13, fontWeight: '700', width: 28 },
+  participantItemName: { flex: 1, color: theme.textSecondary, fontSize: 13 },
+  participantItemPrice: { color: theme.text, fontSize: 13, fontWeight: '600' },
 
   // Actions
   actionSection: { flexDirection: 'row', gap: 10, marginBottom: 20 },
   addItemsBtn: {
-    flex: 1, backgroundColor: T.surface, borderRadius: 12, paddingVertical: 14,
-    alignItems: 'center', borderWidth: 1, borderColor: T.border,
+    flex: 1, backgroundColor: theme.surface, borderRadius: 12, paddingVertical: 14,
+    alignItems: 'center', borderWidth: 1, borderColor: theme.border,
   },
-  addItemsBtnText: { color: T.accent, fontSize: 14, fontWeight: '700' },
+  addItemsBtnText: { color: theme.accent, fontSize: 14, fontWeight: '700' },
   readyBtn: {
-    flex: 1, backgroundColor: T.surface, borderRadius: 12, paddingVertical: 14,
-    alignItems: 'center', borderWidth: 1.5, borderColor: T.border,
+    flex: 1, backgroundColor: theme.surface, borderRadius: 12, paddingVertical: 14,
+    alignItems: 'center', borderWidth: 1.5, borderColor: theme.border,
   },
-  readyBtnActive: { backgroundColor: T.success + '20', borderColor: T.success },
-  readyBtnText: { color: T.textMuted, fontSize: 14, fontWeight: '700' },
-  readyBtnTextActive: { color: T.success },
+  readyBtnActive: { backgroundColor: theme.success + '20', borderColor: theme.success },
+  readyBtnText: { color: theme.textMuted, fontSize: 14, fontWeight: '700' },
+  readyBtnTextActive: { color: theme.success },
 
   // Split
   splitCard: {
-    backgroundColor: T.card, borderRadius: 14, padding: 16, borderWidth: 1, borderColor: T.border,
+    backgroundColor: theme.surfaceLight, borderRadius: 14, padding: 16, borderWidth: 1, borderColor: theme.border,
   },
   splitRow: {
     flexDirection: 'row', justifyContent: 'space-between', paddingVertical: 6,
   },
-  splitName: { color: T.textSecondary, fontSize: 14 },
-  splitAmount: { color: T.text, fontSize: 14, fontWeight: '600' },
-  splitTotal: { borderTopWidth: 1, borderTopColor: T.border, paddingTop: 10, marginTop: 4 },
-  splitTotalLabel: { color: T.text, fontSize: 16, fontWeight: '800' },
-  splitTotalValue: { color: T.accent, fontSize: 18, fontWeight: '800' },
+  splitName: { color: theme.textSecondary, fontSize: 14 },
+  splitAmount: { color: theme.text, fontSize: 14, fontWeight: '600' },
+  splitTotal: { borderTopWidth: 1, borderTopColor: theme.border, paddingTop: 10, marginTop: 4 },
+  splitTotalLabel: { color: theme.text, fontSize: 16, fontWeight: '800' },
+  splitTotalValue: { color: theme.accent, fontSize: 18, fontWeight: '800' },
 
   // Host Controls
   hostControls: { gap: 10, marginBottom: 20 },
   startOrderBtn: {
-    backgroundColor: T.accent, borderRadius: 14, paddingVertical: 16, alignItems: 'center',
+    backgroundColor: theme.accent, borderRadius: 14, paddingVertical: 16, alignItems: 'center',
   },
   startOrderBtnText: { color: '#fff', fontSize: 16, fontWeight: '700' },
   closeGroupBtn: {
     backgroundColor: 'transparent', borderRadius: 12, paddingVertical: 14,
-    alignItems: 'center', borderWidth: 1, borderColor: T.error,
+    alignItems: 'center', borderWidth: 1, borderColor: theme.error,
   },
-  closeGroupBtnText: { color: T.error, fontSize: 14, fontWeight: '600' },
+  closeGroupBtnText: { color: theme.error, fontSize: 14, fontWeight: '600' },
 
   // Ordered
   orderedCard: {
-    backgroundColor: T.success + '15', borderRadius: 14, padding: 24,
-    alignItems: 'center', borderWidth: 1, borderColor: T.success + '40',
+    backgroundColor: theme.success + '15', borderRadius: 14, padding: 24,
+    alignItems: 'center', borderWidth: 1, borderColor: theme.success + '40',
   },
-  orderedIcon: { color: T.success, fontSize: 36, fontWeight: '800' },
-  orderedText: { color: T.success, fontSize: 18, fontWeight: '700', marginTop: 8 },
+  orderedIcon: { color: theme.success, fontSize: 36, fontWeight: '800' },
+  orderedText: { color: theme.success, fontSize: 18, fontWeight: '700', marginTop: 8 },
 });

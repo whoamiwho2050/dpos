@@ -14,21 +14,7 @@ import axios from 'axios';
 import { config } from '@/lib/config';
 import { useCart } from '@/contexts/CustomerCartContext';
 import { useCustomerAuth } from '@/contexts/CustomerAuthContext';
-
-// ─── Theme ───────────────────────────────────────────────────────────────────
-
-const T = {
-  bg: '#0f0f23',
-  surface: '#1a1a3e',
-  card: '#1e1e42',
-  accent: '#6c63ff',
-  border: '#2a2a52',
-  text: '#ffffff',
-  textSecondary: '#b0b0cc',
-  textMuted: '#8888aa',
-  success: '#00c853',
-  error: '#ff4757',
-};
+import { useTheme, typography, spacing, radius } from '@/lib/theme';
 
 type PaymentMethod = 'card' | 'cash';
 
@@ -61,6 +47,7 @@ export default function CheckoutScreen() {
     clearCart,
   } = useCart();
   const { isAuthenticated, customer, token } = useCustomerAuth();
+  const theme = useTheme();
 
   const [paymentMethod, setPaymentMethod] = useState<PaymentMethod>('card');
   const [savedCards] = useState<SavedCard[]>([]);
@@ -77,6 +64,8 @@ export default function CheckoutScreen() {
   const [guestEmail, setGuestEmail] = useState('');
 
   const sym = '$';
+
+  const styles = createStyles(theme);
 
   const placeOrder = useCallback(async () => {
     setProcessing(true);
@@ -239,14 +228,14 @@ export default function CheckoutScreen() {
               <TextInput
                 style={styles.input}
                 placeholder="Name *"
-                placeholderTextColor={T.textMuted}
+                placeholderTextColor={theme.textMuted}
                 value={guestName}
                 onChangeText={setGuestName}
               />
               <TextInput
                 style={styles.input}
                 placeholder="Phone *"
-                placeholderTextColor={T.textMuted}
+                placeholderTextColor={theme.textMuted}
                 value={guestPhone}
                 onChangeText={setGuestPhone}
                 keyboardType="phone-pad"
@@ -254,7 +243,7 @@ export default function CheckoutScreen() {
               <TextInput
                 style={styles.input}
                 placeholder="Email (for receipt)"
-                placeholderTextColor={T.textMuted}
+                placeholderTextColor={theme.textMuted}
                 value={guestEmail}
                 onChangeText={setGuestEmail}
                 keyboardType="email-address"
@@ -337,7 +326,7 @@ export default function CheckoutScreen() {
           {promoDiscount > 0 && (
             <View style={styles.priceRow}>
               <Text style={styles.priceLabel}>Discount</Text>
-              <Text style={[styles.priceValue, { color: T.success }]}>-{sym}{promoDiscount.toFixed(2)}</Text>
+              <Text style={[styles.priceValue, { color: theme.success }]}>-{sym}{promoDiscount.toFixed(2)}</Text>
             </View>
           )}
           {tipAmount > 0 && (
@@ -383,8 +372,8 @@ export default function CheckoutScreen() {
 
 // ─── Styles ──────────────────────────────────────────────────────────────────
 
-const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: T.bg },
+const createStyles = (theme: ReturnType<typeof useTheme>) => StyleSheet.create({
+  container: { flex: 1, backgroundColor: theme.background },
   content: { padding: 16, paddingBottom: 40 },
 
   // Header
@@ -392,100 +381,100 @@ const styles = StyleSheet.create({
     flexDirection: 'row', justifyContent: 'space-between',
     alignItems: 'center', marginBottom: 20,
   },
-  backArrow: { color: T.accent, fontSize: 28, fontWeight: '700' },
-  title: { color: T.text, fontSize: 22, fontWeight: '800' },
+  backArrow: { color: theme.accent, fontSize: 28, fontWeight: '700' },
+  title: { color: theme.text, fontSize: 22, fontWeight: '800' },
 
   // Sections
   section: { marginBottom: 24 },
-  sectionTitle: { color: T.text, fontSize: 17, fontWeight: '700', marginBottom: 12 },
+  sectionTitle: { color: theme.text, fontSize: 17, fontWeight: '700', marginBottom: 12 },
 
   // Order Summary
   summaryCard: {
-    backgroundColor: T.card, borderRadius: 14, padding: 14,
-    borderWidth: 1, borderColor: T.border,
+    backgroundColor: theme.surfaceLight, borderRadius: 14, padding: 14,
+    borderWidth: 1, borderColor: theme.border,
   },
   summaryItem: {
     flexDirection: 'row', justifyContent: 'space-between',
     alignItems: 'center', paddingVertical: 8,
-    borderBottomWidth: 1, borderBottomColor: T.border,
+    borderBottomWidth: 1, borderBottomColor: theme.border,
   },
   summaryItemLeft: { flexDirection: 'row', alignItems: 'center', flex: 1, gap: 10 },
   qtyBadge: {
-    width: 28, height: 28, borderRadius: 8, backgroundColor: T.accent,
+    width: 28, height: 28, borderRadius: 8, backgroundColor: theme.accent,
     justifyContent: 'center', alignItems: 'center',
   },
   qtyBadgeText: { color: '#fff', fontSize: 13, fontWeight: '800' },
-  summaryItemName: { color: T.text, fontSize: 14, fontWeight: '600' },
-  summaryItemMods: { color: T.textMuted, fontSize: 12, marginTop: 2 },
-  summaryItemPrice: { color: T.text, fontSize: 14, fontWeight: '700' },
+  summaryItemName: { color: theme.text, fontSize: 14, fontWeight: '600' },
+  summaryItemMods: { color: theme.textMuted, fontSize: 12, marginTop: 2 },
+  summaryItemPrice: { color: theme.text, fontSize: 14, fontWeight: '700' },
 
   // Guest Form
   formCard: {
-    backgroundColor: T.card, borderRadius: 14, padding: 14, gap: 10,
-    borderWidth: 1, borderColor: T.border,
+    backgroundColor: theme.surfaceLight, borderRadius: 14, padding: 14, gap: 10,
+    borderWidth: 1, borderColor: theme.border,
   },
   input: {
-    backgroundColor: T.surface, borderRadius: 10, padding: 14,
-    color: T.text, fontSize: 15, borderWidth: 1, borderColor: T.border,
+    backgroundColor: theme.surface, borderRadius: 10, padding: 14,
+    color: theme.text, fontSize: 15, borderWidth: 1, borderColor: theme.border,
   },
 
   // Payment
   paymentOptions: { flexDirection: 'row', gap: 10 },
   paymentOption: {
-    flex: 1, paddingVertical: 16, backgroundColor: T.surface,
-    borderRadius: 12, alignItems: 'center', borderWidth: 1.5, borderColor: T.border,
+    flex: 1, paddingVertical: 16, backgroundColor: theme.surface,
+    borderRadius: 12, alignItems: 'center', borderWidth: 1.5, borderColor: theme.border,
   },
-  paymentOptionActive: { borderColor: T.accent, backgroundColor: '#1a1a4a' },
+  paymentOptionActive: { borderColor: theme.accent, backgroundColor: theme.accentBg },
   paymentIcon: { fontSize: 28, marginBottom: 6 },
-  paymentLabel: { color: T.textMuted, fontSize: 13, fontWeight: '600' },
-  paymentLabelActive: { color: T.accent },
+  paymentLabel: { color: theme.textMuted, fontSize: 13, fontWeight: '600' },
+  paymentLabelActive: { color: theme.accent },
 
   savedCards: { marginTop: 14 },
-  savedCardsTitle: { color: T.textSecondary, fontSize: 14, fontWeight: '600', marginBottom: 8 },
+  savedCardsTitle: { color: theme.textSecondary, fontSize: 14, fontWeight: '600', marginBottom: 8 },
   savedCard: {
     flexDirection: 'row', alignItems: 'center', gap: 12,
-    backgroundColor: T.surface, borderRadius: 10, padding: 14, marginBottom: 8,
-    borderWidth: 1, borderColor: T.border,
+    backgroundColor: theme.surface, borderRadius: 10, padding: 14, marginBottom: 8,
+    borderWidth: 1, borderColor: theme.border,
   },
-  savedCardActive: { borderColor: T.accent },
-  savedCardBrand: { color: T.text, fontSize: 12, fontWeight: '800' },
-  savedCardNumber: { color: T.textSecondary, fontSize: 14, flex: 1 },
-  savedCardExp: { color: T.textMuted, fontSize: 12 },
+  savedCardActive: { borderColor: theme.accent },
+  savedCardBrand: { color: theme.text, fontSize: 12, fontWeight: '800' },
+  savedCardNumber: { color: theme.textSecondary, fontSize: 14, flex: 1 },
+  savedCardExp: { color: theme.textMuted, fontSize: 12 },
 
   addCardPlaceholder: {
-    marginTop: 14, backgroundColor: T.surface, borderRadius: 12, padding: 18,
+    marginTop: 14, backgroundColor: theme.surface, borderRadius: 12, padding: 18,
     flexDirection: 'row', alignItems: 'center', gap: 12,
-    borderWidth: 1, borderColor: T.border, borderStyle: 'dashed',
+    borderWidth: 1, borderColor: theme.border, borderStyle: 'dashed',
   },
   addCardIcon: { fontSize: 24 },
-  addCardText: { color: T.textSecondary, fontSize: 13, flex: 1, lineHeight: 18 },
+  addCardText: { color: theme.textSecondary, fontSize: 13, flex: 1, lineHeight: 18 },
 
   // Price Breakdown
   priceBreakdown: {
-    backgroundColor: T.card, borderRadius: 14, padding: 18, marginBottom: 20,
-    borderWidth: 1, borderColor: T.border,
+    backgroundColor: theme.surfaceLight, borderRadius: 14, padding: 18, marginBottom: 20,
+    borderWidth: 1, borderColor: theme.border,
   },
   priceRow: { flexDirection: 'row', justifyContent: 'space-between', marginBottom: 8 },
-  priceLabel: { color: T.textSecondary, fontSize: 14 },
-  priceValue: { color: T.text, fontSize: 14, fontWeight: '600' },
+  priceLabel: { color: theme.textSecondary, fontSize: 14 },
+  priceValue: { color: theme.text, fontSize: 14, fontWeight: '600' },
   totalRow: {
-    borderTopWidth: 1, borderTopColor: T.border, paddingTop: 10, marginTop: 4, marginBottom: 0,
+    borderTopWidth: 1, borderTopColor: theme.border, paddingTop: 10, marginTop: 4, marginBottom: 0,
   },
-  totalLabel: { color: T.text, fontSize: 18, fontWeight: '800' },
-  totalValue: { color: T.accent, fontSize: 20, fontWeight: '800' },
+  totalLabel: { color: theme.text, fontSize: 18, fontWeight: '800' },
+  totalValue: { color: theme.accent, fontSize: 20, fontWeight: '800' },
 
   // Error
   errorCard: {
-    backgroundColor: '#3a1a1a', borderRadius: 10, padding: 14, marginBottom: 16,
-    borderWidth: 1, borderColor: '#5a2a2a',
+    backgroundColor: theme.errorBg, borderRadius: 10, padding: 14, marginBottom: 16,
+    borderWidth: 1, borderColor: theme.error + '40',
   },
-  errorText: { color: T.error, fontSize: 14, textAlign: 'center' },
+  errorText: { color: theme.error, fontSize: 14, textAlign: 'center' },
 
   // Place Order
   placeOrderBtn: {
-    backgroundColor: T.accent, borderRadius: 14, paddingVertical: 18,
+    backgroundColor: theme.accent, borderRadius: 14, paddingVertical: 18,
     alignItems: 'center',
-    shadowColor: T.accent, shadowOffset: { width: 0, height: 4 },
+    shadowColor: theme.accent, shadowOffset: { width: 0, height: 4 },
     shadowOpacity: 0.3, shadowRadius: 10, elevation: 6,
   },
   placeOrderBtnDisabled: { opacity: 0.6 },
@@ -495,29 +484,29 @@ const styles = StyleSheet.create({
   // Success
   successContainer: { flex: 1, justifyContent: 'center', alignItems: 'center', padding: 32 },
   successIcon: {
-    width: 80, height: 80, borderRadius: 40, backgroundColor: T.success,
+    width: 80, height: 80, borderRadius: 40, backgroundColor: theme.success,
     justifyContent: 'center', alignItems: 'center', marginBottom: 20,
   },
   successIconText: { color: '#fff', fontSize: 40, fontWeight: '800' },
-  successTitle: { color: T.text, fontSize: 28, fontWeight: '800' },
-  successSubtitle: { color: T.textSecondary, fontSize: 16, textAlign: 'center', marginTop: 8 },
+  successTitle: { color: theme.text, fontSize: 28, fontWeight: '800' },
+  successSubtitle: { color: theme.textSecondary, fontSize: 16, textAlign: 'center', marginTop: 8 },
   timeCard: {
-    backgroundColor: T.surface, borderRadius: 14, padding: 18,
-    alignItems: 'center', marginTop: 20, borderWidth: 1, borderColor: T.border,
+    backgroundColor: theme.surface, borderRadius: 14, padding: 18,
+    alignItems: 'center', marginTop: 20, borderWidth: 1, borderColor: theme.border,
   },
-  timeLabel: { color: T.textMuted, fontSize: 13, fontWeight: '600' },
-  timeValue: { color: T.accent, fontSize: 24, fontWeight: '800', marginTop: 4 },
+  timeLabel: { color: theme.textMuted, fontSize: 13, fontWeight: '600' },
+  timeValue: { color: theme.accent, fontSize: 24, fontWeight: '800', marginTop: 4 },
   trackBtn: {
-    backgroundColor: T.accent, borderRadius: 14, paddingVertical: 16,
+    backgroundColor: theme.accent, borderRadius: 14, paddingVertical: 16,
     paddingHorizontal: 40, marginTop: 24,
   },
   trackBtnText: { color: '#fff', fontSize: 16, fontWeight: '700' },
   backMenuBtn: {
     paddingVertical: 12, paddingHorizontal: 28, marginTop: 12,
   },
-  backMenuBtnText: { color: T.accent, fontSize: 15, fontWeight: '600' },
+  backMenuBtnText: { color: theme.accent, fontSize: 15, fontWeight: '600' },
 
   // Empty
   emptyContainer: { flex: 1, justifyContent: 'center', alignItems: 'center', padding: 32 },
-  emptyTitle: { color: T.text, fontSize: 18, fontWeight: '700', marginBottom: 16 },
+  emptyTitle: { color: theme.text, fontSize: 18, fontWeight: '700', marginBottom: 16 },
 });
