@@ -297,14 +297,14 @@ export default function OrdersScreen() {
 
           {/* Items summary */}
           <View style={styles.itemsList}>
-            {(order.items || []).slice(0, 3).map((item, idx) => (
+            {Array.isArray(order.items) && order.items.slice(0, 3).map((item, idx) => (
               <Text key={idx} style={[styles.itemLine, { color: theme.textSecondary }]}>
                 {item.quantity}x {item.menu_item_name || (item as any).name}
               </Text>
             ))}
-            {(order.item_count || (order.items?.length || 0)) > 3 && (
+            {(order.item_count || (Array.isArray(order.items) ? order.items.length : 0)) > 3 && (
               <Text style={[styles.moreItems, { color: theme.textSecondary }]}>
-                +{(order.item_count || order.items!.length) - 3} more items
+                +{(order.item_count || (Array.isArray(order.items) ? order.items.length : 0)) - 3} more items
               </Text>
             )}
           </View>
