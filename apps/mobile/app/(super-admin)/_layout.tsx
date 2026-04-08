@@ -19,7 +19,6 @@ export default function SuperAdminLayout() {
         tabBarStyle: { position: 'absolute', elevation: 0, borderTopWidth: 0 },
       }}
       tabBar={(props) => <FloatingTabBar {...props} tabConfig={TAB_CONFIG} />}
-      sceneContainerStyle={{ backgroundColor: darkColors.background }}
     >
       <Tabs.Screen name="index" options={{ title: 'Dashboard' }} />
       <Tabs.Screen name="tenants" options={{ title: 'Tenants' }} />

@@ -29,7 +29,6 @@ function CustomerTabs() {
       tabBar={(props) => (
         <FloatingTabBar {...props} tabConfig={TAB_CONFIG} badgeCounts={badgeCounts} />
       )}
-      sceneContainerStyle={{ backgroundColor: theme.background }}
     >
       <Tabs.Screen name="menu" options={{ title: 'Menu' }} />
       <Tabs.Screen name="cart" options={{ title: 'Cart' }} />

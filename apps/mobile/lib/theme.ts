@@ -67,7 +67,9 @@ export const lightColors = {
   glassBorder: 'rgba(0,0,0,0.06)',
 } as const;
 
-export type ThemeColors = typeof darkColors;
+export type ThemeColors = {
+  [K in keyof typeof darkColors]: string;
+};
 
 // ─── Typography ──────────────────────────────────────────────────────────────
 

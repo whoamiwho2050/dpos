@@ -1,8 +1,55 @@
 import React from 'react';
 import { useTheme } from '@/lib/theme';
-import { icons } from 'lucide-react-native';
+import {
+  Monitor,
+  ClipboardList,
+  LayoutGrid,
+  TrendingUp,
+  MoreHorizontal,
+  UtensilsCrossed,
+  ShoppingCart,
+  Clock,
+  User,
+  LayoutDashboard,
+  Building2,
+  CreditCard,
+  Activity,
+  Search,
+  AlertCircle,
+  Plus,
+  ChefHat,
+  ShoppingBag,
+  Trash2,
+  PenLine,
+  Check,
+  type LucideProps,
+} from 'lucide-react-native';
 
-export type IconName = keyof typeof icons;
+const ICON_MAP = {
+  Monitor,
+  ClipboardList,
+  LayoutGrid,
+  TrendingUp,
+  MoreHorizontal,
+  UtensilsCrossed,
+  ShoppingCart,
+  Clock,
+  User,
+  LayoutDashboard,
+  Building2,
+  CreditCard,
+  Activity,
+  Search,
+  AlertCircle,
+  Plus,
+  ChefHat,
+  ShoppingBag,
+  Trash2,
+  PenLine,
+  Check,
+} as const;
+
+export type IconName = keyof typeof ICON_MAP;
 
 interface IconProps {
   name: IconName;
@@ -13,7 +60,7 @@ interface IconProps {
 
 export function Icon({ name, size = 20, color, strokeWidth = 2 }: IconProps) {
   const theme = useTheme();
-  const LucideIcon = icons[name];
+  const LucideIcon = ICON_MAP[name];
 
   if (!LucideIcon) return null;
 

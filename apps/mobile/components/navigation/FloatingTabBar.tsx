@@ -26,8 +26,7 @@ export function FloatingTabBar({
   const isDark = useIsDark();
 
   const visibleRoutes = state.routes.filter((route) => {
-    const options = descriptors[route.key]?.options;
-    return options?.href !== null;
+    return tabConfig[route.name] !== undefined;
   });
 
   const inner = (

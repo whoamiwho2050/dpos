@@ -1,11 +1,11 @@
 import React, { type ReactNode } from 'react';
-import { View, Platform, type ViewStyle } from 'react-native';
+import { View, Platform, StyleSheet, type ViewStyle, type StyleProp } from 'react-native';
 import { BlurView } from 'expo-blur';
 import { useTheme, useIsDark, spacing, radius, glassBlur } from '@/lib/theme';
 
 interface GlassCardProps {
   children: ReactNode;
-  style?: ViewStyle;
+  style?: StyleProp<ViewStyle>;
   intensity?: 'low' | 'medium' | 'high';
   noBorder?: boolean;
   noPadding?: boolean;

@@ -19,7 +19,6 @@ export default function StaffLayout() {
         tabBarStyle: { position: 'absolute', elevation: 0, borderTopWidth: 0 },
       }}
       tabBar={(props) => <FloatingTabBar {...props} tabConfig={TAB_CONFIG} />}
-      sceneContainerStyle={{ backgroundColor: darkColors.background }}
     >
       <Tabs.Screen name="pos" options={{ title: 'POS' }} />
       <Tabs.Screen name="orders" options={{ title: 'Orders' }} />

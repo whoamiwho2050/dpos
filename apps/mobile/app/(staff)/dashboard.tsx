@@ -255,10 +255,10 @@ export default function DashboardScreen() {
           ].map((stat) => (
             <GlassCard
               key={stat.label}
-              style={[
-                styles.statCard,
-                stat.highlight && { borderColor: theme.accent },
-              ]}
+              style={stat.highlight
+                ? { ...styles.statCard, borderColor: theme.accent }
+                : styles.statCard
+              }
             >
               <Text style={[typography.headingMedium, { color: theme.text }]}>{stat.value}</Text>
               <Text style={[typography.caption, { color: theme.textSecondary, marginTop: 3 }]}>{stat.label}</Text>
