@@ -143,4 +143,58 @@ describe('Inventory Robustness', () => {
       expect(res.body.quantity_on_hand).toBeLessThan(0);
     });
   });
+
+  describe('Reconciliation', () => {
+    test('should create a count session and snapshot quantities', async () => {
+      const res = await request(app)
+        .post('/api/inventory-counts')
+        .set('Authorization', `Bearer ${authToken}`)
+        .send({ scope_type: 'all' });
+
+      expect(res.status).toBe(201);
+      expect(res.body.status).toBe('in_progress');
+
+      const detailRes = await request(app)
+        .get(`/api/inventory-counts/${res.body.id}`)
+        .set('Authorization', `Bearer ${authToken}`);
+
+      expect(detailRes.status).toBe(200);
+      expect(detailRes.body.lines.length).toBeGreaterThan(0);
+      detailRes.body.lines.forEach(line => {
+        expect(line.system_quantity).toBeDefined();
+      });
+    });
+
+    test('should submit counted quantities and approve', async () => {
+      const createRes = await request(app)
+        .post('/api/inventory-counts')
+        .set('Authorization', `Bearer ${authToken}`)
+        .send({ scope_type: 'all' });
+      const countId = createRes.body.id;
+
+      const detailRes = await request(app)
+        .get(`/api/inventory-counts/${countId}`)
+        .set('Authorization', `Bearer ${authToken}`);
+
+      const lines = detailRes.body.lines.map(l => ({
+        kitchen_item_id: l.kitchen_item_id,
+        counted_quantity: l.system_quantity + 1,
+        notes: 'test count',
+      }));
+
+      const submitRes = await request(app)
+        .put(`/api/inventory-counts/${countId}/lines`)
+        .set('Authorization', `Bearer ${authToken}`)
+        .send({ lines });
+
+      expect(submitRes.status).toBe(200);
+
+      const approveRes = await request(app)
+        .post(`/api/inventory-counts/${countId}/approve`)
+        .set('Authorization', `Bearer ${authToken}`);
+
+      expect(approveRes.status).toBe(200);
+      expect(approveRes.body.adjustedCount).toBeGreaterThan(0);
+    });
+  });
 });

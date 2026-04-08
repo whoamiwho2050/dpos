@@ -588,6 +588,9 @@ app.use('/', stockRoutes);
 const kitchenItemRoutes = require('./routes/kitchenItems')(db, { authenticateToken, requirePermission, emitUpdate });
 app.use('/', kitchenItemRoutes);
 
+const inventoryCountRoutes = require('./routes/inventoryCounts')(db, { authenticateToken, requirePermission, emitUpdate });
+app.use('/', inventoryCountRoutes);
+
 const purchasingRoutes = require('./routes/purchasing')(db, { authenticateToken, requirePermission, emitUpdate });
 app.use('/', purchasingRoutes);
 
