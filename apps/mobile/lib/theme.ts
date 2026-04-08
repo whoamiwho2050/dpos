@@ -1,5 +1,7 @@
 import { useColorScheme } from 'react-native';
-import { createContext, useContext } from 'react';
+import { createContext, useContext, useState, useEffect, useCallback, type ReactNode } from 'react';
+import { Platform } from 'react-native';
+import * as SecureStore from 'expo-secure-store';
 
 // ─── Color Themes ────────────────────────────────────────────────────────────
 
@@ -121,22 +123,97 @@ export const glassBlur = 12;
 
 // ─── Theme Context ───────────────────────────────────────────────────────────
 
+export type ThemePreference = 'light' | 'dark' | 'system';
 type ThemeMode = 'dark' | 'adaptive';
 
+const STORAGE_KEY = 'tkawa_theme_preference';
+
+// Legacy context for layout-level overrides (staff=dark, customer=adaptive)
 export const ThemeModeContext = createContext<ThemeMode>('dark');
 
+// User preference context
+interface ThemePreferenceContextValue {
+  preference: ThemePreference;
+  setPreference: (pref: ThemePreference) => void;
+}
+
+export const ThemePreferenceContext = createContext<ThemePreferenceContextValue>({
+  preference: 'system',
+  setPreference: () => {},
+});
+
+export function useThemePreference() {
+  return useContext(ThemePreferenceContext);
+}
+
 export function useTheme(): ThemeColors {
-  const mode = useContext(ThemeModeContext);
+  const layoutMode = useContext(ThemeModeContext);
+  const { preference } = useContext(ThemePreferenceContext);
   const systemScheme = useColorScheme();
 
-  if (mode === 'dark') return darkColors;
+  // User preference takes priority over layout mode
+  if (preference === 'dark') return darkColors;
+  if (preference === 'light') return lightColors;
+
+  // preference === 'system': fall back to layout mode behavior
+  if (layoutMode === 'dark') return darkColors;
   return systemScheme === 'light' ? lightColors : darkColors;
 }
 
 export function useIsDark(): boolean {
-  const mode = useContext(ThemeModeContext);
+  const layoutMode = useContext(ThemeModeContext);
+  const { preference } = useContext(ThemePreferenceContext);
   const systemScheme = useColorScheme();
 
-  if (mode === 'dark') return true;
+  if (preference === 'dark') return true;
+  if (preference === 'light') return false;
+
+  if (layoutMode === 'dark') return true;
   return systemScheme !== 'light';
+}
+
+// ─── Storage helpers ─────────────────────────────────────────────────────────
+
+async function loadPreference(): Promise<ThemePreference> {
+  try {
+    let value: string | null = null;
+    if (Platform.OS === 'web') {
+      value = localStorage.getItem(STORAGE_KEY);
+    } else {
+      value = await SecureStore.getItemAsync(STORAGE_KEY);
+    }
+    if (value === 'light' || value === 'dark' || value === 'system') return value;
+  } catch {}
+  return 'system';
+}
+
+async function savePreference(pref: ThemePreference): Promise<void> {
+  try {
+    if (Platform.OS === 'web') {
+      localStorage.setItem(STORAGE_KEY, pref);
+    } else {
+      await SecureStore.setItemAsync(STORAGE_KEY, pref);
+    }
+  } catch {}
+}
+
+// ─── Provider Component ──────────────────────────────────────────────────────
+
+export function ThemePreferenceProvider({ children }: { children: ReactNode }) {
+  const [preference, setPreferenceState] = useState<ThemePreference>('system');
+
+  useEffect(() => {
+    loadPreference().then(setPreferenceState);
+  }, []);
+
+  const setPreference = useCallback((pref: ThemePreference) => {
+    setPreferenceState(pref);
+    savePreference(pref);
+  }, []);
+
+  return (
+    <ThemePreferenceContext.Provider value={{ preference, setPreference }}>
+      {children}
+    </ThemePreferenceContext.Provider>
+  );
 }

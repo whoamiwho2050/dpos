@@ -9,6 +9,8 @@ import {
 } from 'react-native';
 import { useRouter } from 'expo-router';
 import { useAuth } from '@/contexts/AuthContext';
+import { useTheme, useThemePreference, typography, spacing, radius, type ThemePreference } from '@/lib/theme';
+import { Icon } from '@/components/ui/Icon';
 
 interface MoreItem {
   label: string;
@@ -65,17 +67,25 @@ const MORE_ITEMS: MoreItem[] = [
   { label: 'API Keys', icon: 'AK', route: '/(staff)/api-management', color: '#66bb6a', category: 'Advanced' },
 ];
 
+const THEME_OPTIONS: Array<{ key: ThemePreference; label: string; icon: string }> = [
+  { key: 'light', label: 'Light', icon: '☀' },
+  { key: 'dark', label: 'Dark', icon: '🌙' },
+  { key: 'system', label: 'System', icon: '⚙' },
+];
+
 export default function MoreScreen() {
   const router = useRouter();
   const { user, logout, lockScreen } = useAuth();
+  const theme = useTheme();
+  const { preference, setPreference } = useThemePreference();
 
   const categories = [...new Set(MORE_ITEMS.map((item) => item.category))];
 
   return (
-    <SafeAreaView style={styles.container}>
+    <SafeAreaView style={[styles.container, { backgroundColor: theme.background }]}>
       <ScrollView contentContainerStyle={styles.scrollContent}>
         {/* User Info */}
-        <View style={styles.userCard}>
+        <View style={[styles.userCard, { backgroundColor: theme.surface, borderColor: theme.border }]}>
           <View style={styles.avatar}>
             <Text style={styles.avatarText}>
               {user?.full_name?.charAt(0) || user?.username?.charAt(0) || '?'}
@@ -94,6 +104,32 @@ export default function MoreScreen() {
             <Pressable style={styles.logoutButton} onPress={logout}>
               <Text style={styles.logoutButtonText}>Logout</Text>
             </Pressable>
+          </View>
+        </View>
+
+        {/* Theme Toggle */}
+        <View style={styles.section}>
+          <Text style={[styles.sectionTitle, { color: theme.textMuted }]}>Appearance</Text>
+          <View style={[styles.themeRow, { backgroundColor: theme.surface, borderColor: theme.border }]}>
+            {THEME_OPTIONS.map((opt) => (
+              <Pressable
+                key={opt.key}
+                style={[
+                  styles.themeOption,
+                  { borderColor: theme.border },
+                  preference === opt.key && { backgroundColor: theme.accentBg, borderColor: theme.accent },
+                ]}
+                onPress={() => setPreference(opt.key)}
+              >
+                <Text style={{ fontSize: 18 }}>{opt.icon}</Text>
+                <Text style={[
+                  styles.themeOptionLabel,
+                  { color: preference === opt.key ? theme.accent : theme.textSecondary },
+                ]}>
+                  {opt.label}
+                </Text>
+              </Pressable>
+            ))}
           </View>
         </View>
 
@@ -252,5 +288,26 @@ const styles = StyleSheet.create({
     fontSize: 12,
     fontWeight: '600',
     textAlign: 'center',
+  },
+  themeRow: {
+    flexDirection: 'row',
+    gap: 8,
+    borderRadius: 12,
+    padding: 8,
+    borderWidth: 1,
+  },
+  themeOption: {
+    flex: 1,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 6,
+    paddingVertical: 10,
+    borderRadius: 8,
+    borderWidth: 1,
+  },
+  themeOptionLabel: {
+    fontSize: 13,
+    fontWeight: '600',
   },
 });
