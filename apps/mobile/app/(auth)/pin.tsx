@@ -3,11 +3,13 @@ import { View, Text, StyleSheet, Pressable } from 'react-native';
 import { useAuth } from '@/contexts/AuthContext';
 import { PinPad } from '@/components/common/PinPad';
 import * as storage from '@/lib/storage';
+import { useTheme, typography, spacing, radius } from '@/lib/theme';
 
 const PIN_LENGTH = 4;
 
 export default function PinScreen() {
   const { pinLogin, unlockWithBiometrics, isLoading, error, clearError } = useAuth();
+  const theme = useTheme();
   const [pin, setPin] = useState('');
   const [staffName, setStaffName] = useState('');
   const [hasBiometrics, setHasBiometrics] = useState(false);
@@ -65,28 +67,32 @@ export default function PinScreen() {
   }
 
   return (
-    <View style={styles.container}>
+    <View style={[styles.container, { backgroundColor: theme.background }]}>
       <View style={styles.header}>
-        <View style={styles.avatar}>
-          <Text style={styles.avatarText}>
+        <View style={[styles.avatar, { backgroundColor: theme.accent }]}>
+          <Text style={[styles.avatarText, { color: theme.text }]}>
             {staffName ? staffName.charAt(0).toUpperCase() : '?'}
           </Text>
         </View>
-        <Text style={styles.welcomeBack}>Welcome back</Text>
-        <Text style={styles.staffName}>{staffName || 'Staff'}</Text>
+        <Text style={[styles.welcomeBack, { color: theme.textSecondary }]}>Welcome back</Text>
+        <Text style={[styles.staffName, { color: theme.text }]}>{staffName || 'Staff'}</Text>
       </View>
 
       <View style={styles.pinDisplay}>
         {Array.from({ length: PIN_LENGTH }).map((_, i) => (
           <View
             key={i}
-            style={[styles.pinDot, i < pin.length && styles.pinDotFilled]}
+            style={[
+              styles.pinDot,
+              { borderColor: theme.border },
+              i < pin.length && { backgroundColor: theme.accent, borderColor: theme.accent },
+            ]}
           />
         ))}
       </View>
 
       {error && (
-        <Text style={styles.errorText}>{error}</Text>
+        <Text style={[styles.errorText, { color: theme.error }]}>{error}</Text>
       )}
 
       <PinPad
@@ -97,7 +103,7 @@ export default function PinScreen() {
       />
 
       <Pressable style={styles.switchUser}>
-        <Text style={styles.switchUserText}>Switch User</Text>
+        <Text style={[styles.switchUserText, { color: theme.accent }]}>Switch User</Text>
       </Pressable>
     </View>
   );
@@ -106,7 +112,6 @@ export default function PinScreen() {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: '#1a1a2e',
     justifyContent: 'center',
     alignItems: 'center',
     padding: 24,
@@ -119,22 +124,18 @@ const styles = StyleSheet.create({
     width: 72,
     height: 72,
     borderRadius: 36,
-    backgroundColor: '#6c63ff',
     justifyContent: 'center',
     alignItems: 'center',
     marginBottom: 12,
   },
   avatarText: {
-    color: '#fff',
     fontSize: 30,
     fontWeight: 'bold',
   },
   welcomeBack: {
-    color: '#8888aa',
     fontSize: 14,
   },
   staffName: {
-    color: '#fff',
     fontSize: 22,
     fontWeight: 'bold',
     marginTop: 4,
@@ -149,15 +150,9 @@ const styles = StyleSheet.create({
     height: 16,
     borderRadius: 8,
     borderWidth: 2,
-    borderColor: '#2d2d44',
     backgroundColor: 'transparent',
   },
-  pinDotFilled: {
-    backgroundColor: '#6c63ff',
-    borderColor: '#6c63ff',
-  },
   errorText: {
-    color: '#ef5350',
     fontSize: 14,
     marginBottom: 16,
     textAlign: 'center',
@@ -166,7 +161,6 @@ const styles = StyleSheet.create({
     marginTop: 32,
   },
   switchUserText: {
-    color: '#6c63ff',
     fontSize: 14,
     fontWeight: '600',
   },

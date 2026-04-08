@@ -13,6 +13,7 @@ import {
 import { Link, useRouter } from 'expo-router';
 import axios from 'axios';
 import { config } from '@/lib/config';
+import { useTheme, typography, spacing, radius } from '@/lib/theme';
 
 const PLANS = [
   { id: 'starter', name: 'Starter', price: 'Free', description: 'Up to 1 terminal' },
@@ -22,6 +23,7 @@ const PLANS = [
 
 export default function SignupScreen() {
   const router = useRouter();
+  const theme = useTheme();
   const [step, setStep] = useState<'info' | 'plan'>('info');
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -54,7 +56,7 @@ export default function SignupScreen() {
 
   return (
     <KeyboardAvoidingView
-      style={styles.container}
+      style={[styles.container, { backgroundColor: theme.background }]}
       behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
     >
       <ScrollView
@@ -62,63 +64,63 @@ export default function SignupScreen() {
         keyboardShouldPersistTaps="handled"
       >
         <View style={styles.header}>
-          <Text style={styles.title}>Get Started</Text>
-          <Text style={styles.subtitle}>
+          <Text style={[styles.title, { color: theme.text }]}>Get Started</Text>
+          <Text style={[styles.subtitle, { color: theme.textSecondary }]}>
             {step === 'info' ? 'Tell us about your restaurant' : 'Choose your plan'}
           </Text>
         </View>
 
         {error && (
-          <Pressable style={styles.errorBanner} onPress={() => setError(null)}>
-            <Text style={styles.errorText}>{error}</Text>
+          <Pressable style={[styles.errorBanner, { backgroundColor: theme.error }]} onPress={() => setError(null)}>
+            <Text style={[styles.errorText, { color: theme.text }]}>{error}</Text>
           </Pressable>
         )}
 
         {step === 'info' ? (
           <View style={styles.form}>
             <View style={styles.inputGroup}>
-              <Text style={styles.label}>Restaurant Name</Text>
+              <Text style={[styles.label, { color: theme.textSecondary }]}>Restaurant Name</Text>
               <TextInput
-                style={styles.input}
+                style={[styles.input, { backgroundColor: theme.surface, borderColor: theme.border, color: theme.text }]}
                 value={restaurantName}
                 onChangeText={setRestaurantName}
                 placeholder="Your restaurant name"
-                placeholderTextColor="#555"
+                placeholderTextColor={theme.textMuted}
               />
             </View>
 
             <View style={styles.inputGroup}>
-              <Text style={styles.label}>Owner Name</Text>
+              <Text style={[styles.label, { color: theme.textSecondary }]}>Owner Name</Text>
               <TextInput
-                style={styles.input}
+                style={[styles.input, { backgroundColor: theme.surface, borderColor: theme.border, color: theme.text }]}
                 value={ownerName}
                 onChangeText={setOwnerName}
                 placeholder="Full name"
-                placeholderTextColor="#555"
+                placeholderTextColor={theme.textMuted}
               />
             </View>
 
             <View style={styles.inputGroup}>
-              <Text style={styles.label}>Email</Text>
+              <Text style={[styles.label, { color: theme.textSecondary }]}>Email</Text>
               <TextInput
-                style={styles.input}
+                style={[styles.input, { backgroundColor: theme.surface, borderColor: theme.border, color: theme.text }]}
                 value={email}
                 onChangeText={setEmail}
                 placeholder="email@example.com"
-                placeholderTextColor="#555"
+                placeholderTextColor={theme.textMuted}
                 autoCapitalize="none"
                 keyboardType="email-address"
               />
             </View>
 
             <View style={styles.inputGroup}>
-              <Text style={styles.label}>Password</Text>
+              <Text style={[styles.label, { color: theme.textSecondary }]}>Password</Text>
               <TextInput
-                style={styles.input}
+                style={[styles.input, { backgroundColor: theme.surface, borderColor: theme.border, color: theme.text }]}
                 value={password}
                 onChangeText={setPassword}
                 placeholder="Create a password"
-                placeholderTextColor="#555"
+                placeholderTextColor={theme.textMuted}
                 secureTextEntry
               />
             </View>
@@ -126,12 +128,13 @@ export default function SignupScreen() {
             <Pressable
               style={({ pressed }) => [
                 styles.nextButton,
+                { backgroundColor: theme.accent },
                 pressed && styles.nextButtonPressed,
               ]}
               onPress={() => setStep('plan')}
               disabled={!restaurantName || !ownerName || !email || !password}
             >
-              <Text style={styles.nextButtonText}>Next: Choose Plan</Text>
+              <Text style={[styles.nextButtonText, { color: theme.text }]}>Next: Choose Plan</Text>
             </Pressable>
           </View>
         ) : (
@@ -141,19 +144,21 @@ export default function SignupScreen() {
                 key={plan.id}
                 style={[
                   styles.planCard,
-                  selectedPlan === plan.id && styles.planCardSelected,
+                  { backgroundColor: theme.surface, borderColor: theme.border },
+                  selectedPlan === plan.id && { borderColor: theme.accent },
                 ]}
                 onPress={() => setSelectedPlan(plan.id)}
               >
                 <View style={styles.planHeader}>
-                  <Text style={styles.planName}>{plan.name}</Text>
-                  <Text style={styles.planPrice}>{plan.price}</Text>
+                  <Text style={[styles.planName, { color: theme.text }]}>{plan.name}</Text>
+                  <Text style={[styles.planPrice, { color: theme.accent }]}>{plan.price}</Text>
                 </View>
-                <Text style={styles.planDescription}>{plan.description}</Text>
+                <Text style={[styles.planDescription, { color: theme.textSecondary }]}>{plan.description}</Text>
                 <View
                   style={[
                     styles.planRadio,
-                    selectedPlan === plan.id && styles.planRadioSelected,
+                    { borderColor: theme.border },
+                    selectedPlan === plan.id && { borderColor: theme.accent, backgroundColor: theme.accent },
                   ]}
                 />
               </Pressable>
@@ -161,15 +166,16 @@ export default function SignupScreen() {
 
             <View style={styles.buttonRow}>
               <Pressable
-                style={styles.backButton}
+                style={[styles.backButton, { borderColor: theme.border }]}
                 onPress={() => setStep('info')}
               >
-                <Text style={styles.backButtonText}>Back</Text>
+                <Text style={[styles.backButtonText, { color: theme.textSecondary }]}>Back</Text>
               </Pressable>
 
               <Pressable
                 style={({ pressed }) => [
                   styles.signupButton,
+                  { backgroundColor: theme.accent },
                   pressed && styles.signupButtonPressed,
                   isLoading && styles.signupButtonDisabled,
                 ]}
@@ -177,9 +183,9 @@ export default function SignupScreen() {
                 disabled={isLoading}
               >
                 {isLoading ? (
-                  <ActivityIndicator color="#fff" />
+                  <ActivityIndicator color={theme.text} />
                 ) : (
-                  <Text style={styles.signupButtonText}>Create Account</Text>
+                  <Text style={[styles.signupButtonText, { color: theme.text }]}>Create Account</Text>
                 )}
               </Pressable>
             </View>
@@ -188,7 +194,7 @@ export default function SignupScreen() {
 
         <Link href="/(auth)/login" asChild>
           <Pressable style={styles.loginLink}>
-            <Text style={styles.loginLinkText}>Already have an account? Log in</Text>
+            <Text style={[styles.loginLinkText, { color: theme.accent }]}>Already have an account? Log in</Text>
           </Pressable>
         </Link>
       </ScrollView>
@@ -199,7 +205,6 @@ export default function SignupScreen() {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: '#1a1a2e',
   },
   scrollContent: {
     flexGrow: 1,
@@ -210,12 +215,10 @@ const styles = StyleSheet.create({
     marginBottom: 32,
   },
   title: {
-    color: '#fff',
     fontSize: 28,
     fontWeight: 'bold',
   },
   subtitle: {
-    color: '#8888aa',
     fontSize: 15,
     marginTop: 4,
   },
@@ -223,57 +226,44 @@ const styles = StyleSheet.create({
     gap: 16,
   },
   errorBanner: {
-    backgroundColor: '#ef5350',
     borderRadius: 10,
     padding: 14,
     marginBottom: 16,
   },
   errorText: {
-    color: '#fff',
     fontSize: 14,
   },
   inputGroup: {
     gap: 6,
   },
   label: {
-    color: '#8888aa',
     fontSize: 13,
     fontWeight: '600',
   },
   input: {
-    backgroundColor: '#16213e',
     borderWidth: 1,
-    borderColor: '#2d2d44',
     borderRadius: 10,
     padding: 14,
-    color: '#fff',
     fontSize: 16,
   },
   nextButton: {
-    backgroundColor: '#6c63ff',
     borderRadius: 12,
     paddingVertical: 16,
     alignItems: 'center',
     marginTop: 8,
   },
   nextButtonPressed: {
-    backgroundColor: '#5a52e0',
+    opacity: 0.85,
   },
   nextButtonText: {
-    color: '#fff',
     fontSize: 17,
     fontWeight: 'bold',
   },
   planCard: {
-    backgroundColor: '#16213e',
     borderRadius: 12,
     padding: 18,
     borderWidth: 2,
-    borderColor: '#2d2d44',
     position: 'relative',
-  },
-  planCardSelected: {
-    borderColor: '#6c63ff',
   },
   planHeader: {
     flexDirection: 'row',
@@ -282,17 +272,14 @@ const styles = StyleSheet.create({
     marginBottom: 6,
   },
   planName: {
-    color: '#fff',
     fontSize: 18,
     fontWeight: 'bold',
   },
   planPrice: {
-    color: '#6c63ff',
     fontSize: 16,
     fontWeight: 'bold',
   },
   planDescription: {
-    color: '#8888aa',
     fontSize: 13,
   },
   planRadio: {
@@ -303,11 +290,6 @@ const styles = StyleSheet.create({
     height: 20,
     borderRadius: 10,
     borderWidth: 2,
-    borderColor: '#2d2d44',
-  },
-  planRadioSelected: {
-    borderColor: '#6c63ff',
-    backgroundColor: '#6c63ff',
   },
   buttonRow: {
     flexDirection: 'row',
@@ -320,28 +302,24 @@ const styles = StyleSheet.create({
     paddingVertical: 16,
     alignItems: 'center',
     borderWidth: 1,
-    borderColor: '#2d2d44',
   },
   backButtonText: {
-    color: '#8888aa',
     fontSize: 16,
     fontWeight: '600',
   },
   signupButton: {
     flex: 2,
-    backgroundColor: '#6c63ff',
     borderRadius: 12,
     paddingVertical: 16,
     alignItems: 'center',
   },
   signupButtonPressed: {
-    backgroundColor: '#5a52e0',
+    opacity: 0.85,
   },
   signupButtonDisabled: {
     opacity: 0.6,
   },
   signupButtonText: {
-    color: '#fff',
     fontSize: 17,
     fontWeight: 'bold',
   },
@@ -350,7 +328,6 @@ const styles = StyleSheet.create({
     marginTop: 24,
   },
   loginLinkText: {
-    color: '#6c63ff',
     fontSize: 14,
     fontWeight: '600',
   },
