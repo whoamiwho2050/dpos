@@ -176,7 +176,8 @@ module.exports = (db, { authenticateToken, requirePermission, emitUpdate }) => {
         'yield_quantity', 'yield_unit', 'yield_loss_pct', 'prep_time_mins',
         'station_id', 'shelf_life_hours', 'difficulty',
         'instructions', 'chef_notes', 'allergens', 'image_url',
-        'track_expiry', 'expiry_date', 'expiry_alert_days', 'is_active'
+        'track_expiry', 'expiry_date', 'expiry_alert_days', 'is_active',
+        'allow_negative_stock'
       ];
 
       const setClauses = [];
