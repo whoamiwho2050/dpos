@@ -1,5 +1,9 @@
 import { Tabs } from 'expo-router';
 import { FloatingTabBar } from '@/components/navigation/FloatingTabBar';
+import { AdaptiveLayout } from '@/components/navigation/AdaptiveLayout';
+import { STAFF_SIDEBAR_SECTIONS } from '@/components/navigation/TabletSidebar';
+import { useIsTablet } from '@/lib/useDeviceType';
+import { useAuth } from '@/contexts/AuthContext';
 import { darkColors } from '@/lib/theme';
 import type { IconName } from '@/components/ui/Icon';
 
@@ -12,13 +16,18 @@ const TAB_CONFIG: Record<string, { iconName: IconName; label: string }> = {
 };
 
 export default function StaffLayout() {
-  return (
+  const isTablet = useIsTablet();
+  const { user, logout, lockScreen } = useAuth();
+
+  const tabs = (
     <Tabs
       screenOptions={{
         headerShown: false,
-        tabBarStyle: { position: 'absolute', elevation: 0, borderTopWidth: 0 },
+        tabBarStyle: isTablet
+          ? { display: 'none' }
+          : { position: 'absolute', elevation: 0, borderTopWidth: 0 },
       }}
-      tabBar={(props) => <FloatingTabBar {...props} tabConfig={TAB_CONFIG} />}
+      tabBar={isTablet ? () => null : (props) => <FloatingTabBar {...props} tabConfig={TAB_CONFIG} />}
     >
       <Tabs.Screen name="pos" options={{ title: 'POS' }} />
       <Tabs.Screen name="orders" options={{ title: 'Orders' }} />
@@ -56,5 +65,18 @@ export default function StaffLayout() {
       <Tabs.Screen name="support" options={{ href: null }} />
       <Tabs.Screen name="api-management" options={{ href: null }} />
     </Tabs>
+  );
+
+  return (
+    <AdaptiveLayout
+      sidebarSections={STAFF_SIDEBAR_SECTIONS}
+      userName={user?.full_name || user?.username}
+      userRole={user?.role}
+      onLogout={logout}
+      onLock={lockScreen}
+      routePrefix="/(staff)/"
+    >
+      {tabs}
+    </AdaptiveLayout>
   );
 }
