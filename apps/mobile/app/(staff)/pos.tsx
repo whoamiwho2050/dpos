@@ -24,6 +24,7 @@ import { OfflineBanner } from '@/components/common/OfflineBanner';
 import { ModifierSelector } from '@/components/pos/ModifierSelector';
 import { PaymentSheet } from '@/components/pos/PaymentSheet';
 import { useTheme, typography, spacing, radius } from '@/lib/theme';
+import { useIsTablet } from '@/lib/useDeviceType';
 import { Icon } from '@/components/ui/Icon';
 import { GlassCard } from '@/components/ui/GlassCard';
 import { Button } from '@/components/ui/Button';
@@ -123,6 +124,7 @@ export default function POSScreen() {
   const router = useRouter();
   const { isOnline } = useSync();
   const { user } = useAuth();
+  const isTablet = useIsTablet();
 
   // Data
   const [menuItems, setMenuItems] = useState<MenuItem[]>([]);
@@ -588,287 +590,566 @@ export default function POSScreen() {
     <SafeAreaView style={{ flex: 1, backgroundColor: theme.background }}>
       {!isOnline && <OfflineBanner />}
 
-      {/* Header */}
-      <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingHorizontal: spacing.lg, paddingVertical: spacing.md }}>
-        <Text style={{ color: theme.text, fontSize: 24, fontWeight: 'bold' }}>POS</Text>
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-          {customer && (
-            <View style={{ flexDirection: 'row', alignItems: 'center', backgroundColor: theme.accentBg, paddingHorizontal: 10, paddingVertical: 4, borderRadius: radius.md, gap: 6 }}>
-              <Text style={{ color: theme.accentLight, fontSize: 12, fontWeight: '600' }}>{customer.name}</Text>
-              <Pressable onPress={() => setCustomer(null)}>
-                <Text style={{ color: theme.error, fontSize: 14, fontWeight: 'bold' }}>x</Text>
+      {isTablet ? (
+        /* ============================================================ */
+        /* TABLET SPLIT-VIEW LAYOUT                                     */
+        /* ============================================================ */
+        <View style={{ flex: 1, flexDirection: 'row' }}>
+          {/* Left: Menu (60%) */}
+          <View style={{ flex: 0.6 }}>
+            {/* Header */}
+            <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingHorizontal: spacing.lg, paddingVertical: spacing.md }}>
+              <Text style={{ color: theme.text, fontSize: 24, fontWeight: 'bold' }}>POS</Text>
+              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+                {customer && (
+                  <View style={{ flexDirection: 'row', alignItems: 'center', backgroundColor: theme.accentBg, paddingHorizontal: 10, paddingVertical: 4, borderRadius: radius.md, gap: 6 }}>
+                    <Text style={{ color: theme.accentLight, fontSize: 12, fontWeight: '600' }}>{customer.name}</Text>
+                    <Pressable onPress={() => setCustomer(null)}>
+                      <Text style={{ color: theme.error, fontSize: 14, fontWeight: 'bold' }}>x</Text>
+                    </Pressable>
+                  </View>
+                )}
+                <Pressable style={{ paddingHorizontal: 12, paddingVertical: 6, borderRadius: radius.sm, backgroundColor: theme.surface, borderWidth: 1, borderColor: theme.border }} onPress={() => setShowCustomerSearch(true)}>
+                  <Text style={{ color: theme.textSecondary, fontSize: 12, fontWeight: '600' }}>
+                    {customer ? 'Change' : 'Customer'}
+                  </Text>
+                </Pressable>
+              </View>
+            </View>
+
+            {/* Order Type Selector */}
+            <View style={{ flexDirection: 'row', paddingHorizontal: 12, gap: 8, marginBottom: 8, alignItems: 'center' }}>
+              {([
+                { key: 'dine_in' as OrderType, label: 'Dine-In', color: theme.orderDineIn },
+                { key: 'takeaway' as OrderType, label: 'Takeaway', color: theme.orderTakeaway },
+                { key: 'delivery' as OrderType, label: 'Delivery', color: theme.orderDelivery },
+              ]).map(({ key, label, color }) => (
+                <Pressable
+                  key={key}
+                  style={[
+                    {
+                      paddingHorizontal: 18,
+                      paddingVertical: 10,
+                      borderRadius: radius.md,
+                      backgroundColor: theme.glassBg,
+                      borderWidth: 1,
+                      borderColor: theme.glassBorder,
+                    },
+                    orderType === key && { backgroundColor: color, borderColor: color },
+                  ]}
+                  onPress={() => {
+                    setOrderType(key);
+                    if (key === 'dine_in' && !selectedTable) {
+                      setShowTablePicker(true);
+                    }
+                    if (key !== 'dine_in') {
+                      setSelectedTable(null);
+                    }
+                  }}
+                >
+                  <Text
+                    style={[
+                      { color: theme.textSecondary, fontSize: 13, fontWeight: '600' },
+                      orderType === key && { color: theme.text },
+                    ]}
+                  >
+                    {label}
+                  </Text>
+                </Pressable>
+              ))}
+
+              {/* Table selector for dine-in */}
+              {orderType === 'dine_in' && (
+                <Pressable
+                  style={{ marginLeft: 'auto', paddingHorizontal: 12, paddingVertical: 10, borderRadius: radius.sm, backgroundColor: theme.orderDineIn + '22', borderWidth: 1, borderColor: theme.orderDineIn }}
+                  onPress={() => setShowTablePicker(true)}
+                >
+                  <Text style={{ color: theme.orderDineIn, fontSize: 12, fontWeight: '700' }}>
+                    {selectedTable ? `T${selectedTable.table_number}` : 'Select Table'}
+                  </Text>
+                </Pressable>
+              )}
+            </View>
+
+            {/* Search Bar */}
+            <View style={{ paddingHorizontal: 12, marginBottom: 6 }}>
+              <View style={{ flexDirection: 'row', alignItems: 'center', backgroundColor: theme.surface, borderRadius: radius.md, borderWidth: 1, borderColor: theme.border, paddingHorizontal: 12 }}>
+                <Icon name="Search" size={16} color={theme.textSecondary} />
+                <TextInput
+                  style={{ flex: 1, paddingHorizontal: 10, paddingVertical: 10, color: theme.text, fontSize: 14 }}
+                  placeholder="Search menu..."
+                  placeholderTextColor={theme.textSecondary}
+                  value={searchQuery}
+                  onChangeText={setSearchQuery}
+                  returnKeyType="search"
+                />
+                {searchQuery.length > 0 && (
+                  <Pressable style={{ padding: 4 }} onPress={() => setSearchQuery('')}>
+                    <Icon name="X" size={16} color={theme.textSecondary} />
+                  </Pressable>
+                )}
+              </View>
+            </View>
+
+            {/* Category Tabs */}
+            <ScrollView
+              horizontal
+              showsHorizontalScrollIndicator={false}
+              style={{ maxHeight: 50, marginBottom: 4 }}
+              contentContainerStyle={{ paddingHorizontal: 12, gap: 8, alignItems: 'center' }}
+            >
+              {allCategories.map((cat) => {
+                const isActive = String(selectedCategory) === String(cat.id);
+                return (
+                  <Pressable
+                    key={String(cat.id)}
+                    style={[
+                      { paddingHorizontal: 16, paddingVertical: 10, borderRadius: radius.full, backgroundColor: theme.surface, borderWidth: 1, borderColor: theme.border },
+                      isActive && { backgroundColor: theme.accent, borderColor: theme.accent },
+                    ]}
+                    onPress={() => setSelectedCategory(cat.id)}
+                  >
+                    <Text style={[
+                      { color: theme.textSecondary, fontSize: 13, fontWeight: '600' },
+                      isActive && { color: theme.text },
+                    ]}>
+                      {cat.name}
+                    </Text>
+                  </Pressable>
+                );
+              })}
+            </ScrollView>
+
+            {/* Error banner */}
+            {error && (
+              <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', backgroundColor: theme.error + '22', marginHorizontal: 12, marginBottom: 6, paddingHorizontal: 14, paddingVertical: 8, borderRadius: radius.sm }}>
+                <Text style={{ color: theme.error, fontSize: 13, flex: 1 }}>{error}</Text>
+                <Pressable onPress={fetchMenu}>
+                  <Text style={{ color: theme.accent, fontSize: 13, fontWeight: '700', marginLeft: 12 }}>Retry</Text>
+                </Pressable>
+              </View>
+            )}
+
+            {/* Menu Grid — 3 columns on tablet */}
+            <FlatList
+              data={filteredItems}
+              renderItem={renderMenuItem}
+              keyExtractor={(item) => String(item.id)}
+              numColumns={3}
+              key="grid-tablet-3"
+              contentContainerStyle={{ padding: 8 }}
+              columnWrapperStyle={{ gap: 8 }}
+              showsVerticalScrollIndicator={false}
+              refreshControl={
+                <RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={theme.accent} />
+              }
+              ListEmptyComponent={
+                <View style={{ alignItems: 'center', paddingVertical: 48 }}>
+                  <Text style={{ color: theme.textSecondary, fontSize: 16, fontWeight: '600' }}>No items found</Text>
+                  <Text style={{ color: theme.textMuted, fontSize: 13, marginTop: 4 }}>Try a different category or search term</Text>
+                </View>
+              }
+            />
+          </View>
+
+          {/* Right: Cart — always visible (40%) */}
+          <View style={{ flex: 0.4, borderLeftWidth: 1, borderLeftColor: theme.border, backgroundColor: theme.surface }}>
+            {/* Cart header */}
+            <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingHorizontal: 16, paddingVertical: 12, borderBottomWidth: 1, borderBottomColor: theme.border }}>
+              <Text style={{ color: theme.text, fontSize: 16, fontWeight: 'bold' }}>
+                Current Order ({cartCount} {cartCount === 1 ? 'item' : 'items'})
+              </Text>
+              {cart.length > 0 && (
+                <Pressable onPress={clearCart}>
+                  <Text style={{ color: theme.error, fontSize: 13, fontWeight: '600' }}>Clear</Text>
+                </Pressable>
+              )}
+            </View>
+
+            {/* Cart items */}
+            {cart.length === 0 ? (
+              <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', paddingVertical: 32 }}>
+                <Text style={{ color: theme.textSecondary, fontSize: 15 }}>No items in order</Text>
+              </View>
+            ) : (
+              <View style={{ flex: 1 }}>
+                <ScrollView style={{ flex: 1, paddingHorizontal: 16 }} showsVerticalScrollIndicator={false}>
+                  {cart.map((item) => {
+                    const modPrice = item.modifiers.reduce((s, m) => s + (m.price || 0), 0);
+                    const lineTotal = (item.price + modPrice) * item.quantity;
+
+                    return (
+                      <View key={item.cartId} style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingVertical: 10, borderBottomWidth: 1, borderBottomColor: theme.border }}>
+                        <View style={{ flex: 1, marginRight: 12 }}>
+                          <Text style={{ color: theme.text, fontSize: 14, fontWeight: '600' }}>{item.name}</Text>
+                          {item.modifiers.length > 0 && (
+                            <Text style={{ color: theme.textSecondary, fontSize: 11, marginTop: 2 }}>
+                              {item.modifiers.map((m) => m.name).join(', ')}
+                            </Text>
+                          )}
+                          {item.specialInstructions ? (
+                            <Text style={{ color: theme.warning, fontSize: 11, fontStyle: 'italic', marginTop: 2 }}>{item.specialInstructions}</Text>
+                          ) : null}
+                          <TextInput
+                            style={{ color: theme.text, fontSize: 11, backgroundColor: theme.background, borderRadius: 6, paddingHorizontal: 8, paddingVertical: 4, marginTop: 4, borderWidth: 1, borderColor: theme.border }}
+                            placeholder="Special instructions..."
+                            placeholderTextColor={theme.textMuted}
+                            value={item.specialInstructions}
+                            onChangeText={(text) => updateSpecialInstructions(item.cartId, text)}
+                          />
+                          <Text style={{ color: theme.accent, fontSize: 13, fontWeight: '600', marginTop: 4 }}>${lineTotal.toFixed(2)}</Text>
+                        </View>
+                        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+                          <Pressable
+                            style={{ width: 30, height: 30, borderRadius: 15, backgroundColor: theme.surfaceLight, justifyContent: 'center', alignItems: 'center' }}
+                            onPress={() =>
+                              item.quantity === 1
+                                ? removeItem(item.cartId)
+                                : decrementItem(item.cartId)
+                            }
+                          >
+                            <Text style={{ color: theme.text, fontSize: 18, fontWeight: 'bold' }}>-</Text>
+                          </Pressable>
+                          <Text style={{ color: theme.text, fontSize: 15, fontWeight: '600', minWidth: 20, textAlign: 'center' }}>{item.quantity}</Text>
+                          <Pressable
+                            style={{ width: 30, height: 30, borderRadius: 15, backgroundColor: theme.surfaceLight, justifyContent: 'center', alignItems: 'center' }}
+                            onPress={() => incrementItem(item.cartId)}
+                          >
+                            <Text style={{ color: theme.text, fontSize: 18, fontWeight: 'bold' }}>+</Text>
+                          </Pressable>
+                        </View>
+                      </View>
+                    );
+                  })}
+                </ScrollView>
+
+                {/* Totals */}
+                <View style={{ paddingHorizontal: 16, paddingTop: 10, borderTopWidth: 1, borderTopColor: theme.border }}>
+                  <View style={{ flexDirection: 'row', justifyContent: 'space-between', marginBottom: 4 }}>
+                    <Text style={{ color: theme.textSecondary, fontSize: 13 }}>Subtotal</Text>
+                    <Text style={{ color: theme.text, fontSize: 13 }}>${subtotal.toFixed(2)}</Text>
+                  </View>
+                  {discount && (
+                    <View style={{ flexDirection: 'row', justifyContent: 'space-between', marginBottom: 4 }}>
+                      <Text style={{ color: theme.success, fontSize: 13 }}>
+                        Discount ({discount.type === 'percentage' ? `${discount.value}%` : `$${discount.value}`})
+                      </Text>
+                      <Text style={{ color: theme.success, fontSize: 13 }}>
+                        -${discountAmount.toFixed(2)}
+                      </Text>
+                    </View>
+                  )}
+                  <View style={{ flexDirection: 'row', justifyContent: 'space-between', marginBottom: 4 }}>
+                    <Text style={{ color: theme.textSecondary, fontSize: 13 }}>Tax (10%)</Text>
+                    <Text style={{ color: theme.text, fontSize: 13 }}>${tax.toFixed(2)}</Text>
+                  </View>
+                  <View style={{ flexDirection: 'row', justifyContent: 'space-between', marginTop: 6, paddingTop: 8, borderTopWidth: 1, borderTopColor: theme.border }}>
+                    <Text style={{ color: theme.text, fontSize: 18, fontWeight: 'bold' }}>Total</Text>
+                    <Text style={{ color: theme.accent, fontSize: 18, fontWeight: 'bold' }}>${grandTotal.toFixed(2)}</Text>
+                  </View>
+                </View>
+
+                {/* Action buttons */}
+                <View style={{ flexDirection: 'row', gap: 10, paddingHorizontal: 16, marginTop: 12, paddingBottom: 16 }}>
+                  <Pressable style={{ flex: 1, backgroundColor: theme.warning + '22', borderRadius: radius.lg, paddingVertical: 14, alignItems: 'center', borderWidth: 1, borderColor: theme.warning }} onPress={holdOrder}>
+                    <Text style={{ color: theme.warning, fontSize: 15, fontWeight: '700' }}>Hold Order</Text>
+                  </Pressable>
+                  <Pressable style={{ flex: 2, backgroundColor: theme.accent, borderRadius: radius.lg, paddingVertical: 14, alignItems: 'center' }} onPress={handlePay}>
+                    <Text style={{ color: theme.text, fontSize: 16, fontWeight: 'bold' }}>Pay ${grandTotal.toFixed(2)}</Text>
+                  </Pressable>
+                </View>
+              </View>
+            )}
+          </View>
+        </View>
+      ) : (
+        /* ============================================================ */
+        /* PHONE LAYOUT (existing, unchanged)                           */
+        /* ============================================================ */
+        <>
+          {/* Header */}
+          <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingHorizontal: spacing.lg, paddingVertical: spacing.md }}>
+            <Text style={{ color: theme.text, fontSize: 24, fontWeight: 'bold' }}>POS</Text>
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+              {customer && (
+                <View style={{ flexDirection: 'row', alignItems: 'center', backgroundColor: theme.accentBg, paddingHorizontal: 10, paddingVertical: 4, borderRadius: radius.md, gap: 6 }}>
+                  <Text style={{ color: theme.accentLight, fontSize: 12, fontWeight: '600' }}>{customer.name}</Text>
+                  <Pressable onPress={() => setCustomer(null)}>
+                    <Text style={{ color: theme.error, fontSize: 14, fontWeight: 'bold' }}>x</Text>
+                  </Pressable>
+                </View>
+              )}
+              <Pressable style={{ paddingHorizontal: 12, paddingVertical: 6, borderRadius: radius.sm, backgroundColor: theme.surface, borderWidth: 1, borderColor: theme.border }} onPress={() => setShowCustomerSearch(true)}>
+                <Text style={{ color: theme.textSecondary, fontSize: 12, fontWeight: '600' }}>
+                  {customer ? 'Change' : 'Customer'}
+                </Text>
               </Pressable>
             </View>
-          )}
-          <Pressable style={{ paddingHorizontal: 12, paddingVertical: 6, borderRadius: radius.sm, backgroundColor: theme.surface, borderWidth: 1, borderColor: theme.border }} onPress={() => setShowCustomerSearch(true)}>
-            <Text style={{ color: theme.textSecondary, fontSize: 12, fontWeight: '600' }}>
-              {customer ? 'Change' : 'Customer'}
-            </Text>
-          </Pressable>
-        </View>
-      </View>
-
-      {/* Order Type Selector */}
-      <View style={{ flexDirection: 'row', paddingHorizontal: 12, gap: 8, marginBottom: 8, alignItems: 'center' }}>
-        {([
-          { key: 'dine_in' as OrderType, label: 'Dine-In', color: theme.orderDineIn },
-          { key: 'takeaway' as OrderType, label: 'Takeaway', color: theme.orderTakeaway },
-          { key: 'delivery' as OrderType, label: 'Delivery', color: theme.orderDelivery },
-        ]).map(({ key, label, color }) => (
-          <Pressable
-            key={key}
-            style={[
-              {
-                paddingHorizontal: 18,
-                paddingVertical: 10,
-                borderRadius: radius.md,
-                backgroundColor: theme.glassBg,
-                borderWidth: 1,
-                borderColor: theme.glassBorder,
-              },
-              orderType === key && { backgroundColor: color, borderColor: color },
-            ]}
-            onPress={() => {
-              setOrderType(key);
-              if (key === 'dine_in' && !selectedTable) {
-                setShowTablePicker(true);
-              }
-              if (key !== 'dine_in') {
-                setSelectedTable(null);
-              }
-            }}
-          >
-            <Text
-              style={[
-                { color: theme.textSecondary, fontSize: 13, fontWeight: '600' },
-                orderType === key && { color: theme.text },
-              ]}
-            >
-              {label}
-            </Text>
-          </Pressable>
-        ))}
-
-        {/* Table selector for dine-in */}
-        {orderType === 'dine_in' && (
-          <Pressable
-            style={{ marginLeft: 'auto', paddingHorizontal: 12, paddingVertical: 10, borderRadius: radius.sm, backgroundColor: theme.orderDineIn + '22', borderWidth: 1, borderColor: theme.orderDineIn }}
-            onPress={() => setShowTablePicker(true)}
-          >
-            <Text style={{ color: theme.orderDineIn, fontSize: 12, fontWeight: '700' }}>
-              {selectedTable ? `T${selectedTable.table_number}` : 'Select Table'}
-            </Text>
-          </Pressable>
-        )}
-      </View>
-
-      {/* Search Bar */}
-      <View style={{ paddingHorizontal: 12, marginBottom: 6 }}>
-        <View style={{ flexDirection: 'row', alignItems: 'center', backgroundColor: theme.surface, borderRadius: radius.md, borderWidth: 1, borderColor: theme.border, paddingHorizontal: 12 }}>
-          <Icon name="Search" size={16} color={theme.textSecondary} />
-          <TextInput
-            style={{ flex: 1, paddingHorizontal: 10, paddingVertical: 10, color: theme.text, fontSize: 14 }}
-            placeholder="Search menu..."
-            placeholderTextColor={theme.textSecondary}
-            value={searchQuery}
-            onChangeText={setSearchQuery}
-            returnKeyType="search"
-          />
-          {searchQuery.length > 0 && (
-            <Pressable style={{ padding: 4 }} onPress={() => setSearchQuery('')}>
-              <Icon name="X" size={16} color={theme.textSecondary} />
-            </Pressable>
-          )}
-        </View>
-      </View>
-
-      {/* Category Tabs */}
-      <ScrollView
-        horizontal
-        showsHorizontalScrollIndicator={false}
-        style={{ maxHeight: 50, marginBottom: 4 }}
-        contentContainerStyle={{ paddingHorizontal: 12, gap: 8, alignItems: 'center' }}
-      >
-        {allCategories.map((cat) => {
-          const isActive = String(selectedCategory) === String(cat.id);
-          return (
-            <Pressable
-              key={String(cat.id)}
-              style={[
-                { paddingHorizontal: 16, paddingVertical: 10, borderRadius: radius.full, backgroundColor: theme.surface, borderWidth: 1, borderColor: theme.border },
-                isActive && { backgroundColor: theme.accent, borderColor: theme.accent },
-              ]}
-              onPress={() => setSelectedCategory(cat.id)}
-            >
-              <Text style={[
-                { color: theme.textSecondary, fontSize: 13, fontWeight: '600' },
-                isActive && { color: theme.text },
-              ]}>
-                {cat.name}
-              </Text>
-            </Pressable>
-          );
-        })}
-      </ScrollView>
-
-      {/* Error banner */}
-      {error && (
-        <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', backgroundColor: theme.error + '22', marginHorizontal: 12, marginBottom: 6, paddingHorizontal: 14, paddingVertical: 8, borderRadius: radius.sm }}>
-          <Text style={{ color: theme.error, fontSize: 13, flex: 1 }}>{error}</Text>
-          <Pressable onPress={fetchMenu}>
-            <Text style={{ color: theme.accent, fontSize: 13, fontWeight: '700', marginLeft: 12 }}>Retry</Text>
-          </Pressable>
-        </View>
-      )}
-
-      {/* Menu Grid */}
-      <FlatList
-        data={filteredItems}
-        renderItem={renderMenuItem}
-        keyExtractor={(item) => String(item.id)}
-        numColumns={MENU_COLUMNS}
-        key={`grid-${MENU_COLUMNS}`}
-        contentContainerStyle={{ padding: 8, paddingBottom: 80 }}
-        columnWrapperStyle={{ gap: 8 }}
-        showsVerticalScrollIndicator={false}
-        refreshControl={
-          <RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={theme.accent} />
-        }
-        ListEmptyComponent={
-          <View style={{ alignItems: 'center', paddingVertical: 48 }}>
-            <Text style={{ color: theme.textSecondary, fontSize: 16, fontWeight: '600' }}>No items found</Text>
-            <Text style={{ color: theme.textMuted, fontSize: 13, marginTop: 4 }}>Try a different category or search term</Text>
           </View>
-        }
-      />
 
-      {/* Cart Summary Bar (when cart hidden) */}
-      {cartCount > 0 && !showCart && (
-        <Pressable
-          style={{ position: 'absolute', bottom: 70, left: 12, right: 12, flexDirection: 'row', alignItems: 'center', backgroundColor: theme.accent, borderRadius: radius.lg, padding: 14, gap: 12 }}
-          onPress={() => setShowCart(true)}
-        >
-          <View style={{ backgroundColor: theme.text, width: 26, height: 26, borderRadius: 13, justifyContent: 'center', alignItems: 'center' }}>
-            <Text style={{ color: theme.accent, fontSize: 14, fontWeight: 'bold' }}>{cartCount}</Text>
-          </View>
-          <Text style={{ color: theme.text, fontSize: 16, fontWeight: '600', flex: 1 }}>View Order</Text>
-          <Text style={{ color: theme.text, fontSize: 18, fontWeight: 'bold' }}>${grandTotal.toFixed(2)}</Text>
-        </Pressable>
-      )}
+          {/* Order Type Selector */}
+          <View style={{ flexDirection: 'row', paddingHorizontal: 12, gap: 8, marginBottom: 8, alignItems: 'center' }}>
+            {([
+              { key: 'dine_in' as OrderType, label: 'Dine-In', color: theme.orderDineIn },
+              { key: 'takeaway' as OrderType, label: 'Takeaway', color: theme.orderTakeaway },
+              { key: 'delivery' as OrderType, label: 'Delivery', color: theme.orderDelivery },
+            ]).map(({ key, label, color }) => (
+              <Pressable
+                key={key}
+                style={[
+                  {
+                    paddingHorizontal: 18,
+                    paddingVertical: 10,
+                    borderRadius: radius.md,
+                    backgroundColor: theme.glassBg,
+                    borderWidth: 1,
+                    borderColor: theme.glassBorder,
+                  },
+                  orderType === key && { backgroundColor: color, borderColor: color },
+                ]}
+                onPress={() => {
+                  setOrderType(key);
+                  if (key === 'dine_in' && !selectedTable) {
+                    setShowTablePicker(true);
+                  }
+                  if (key !== 'dine_in') {
+                    setSelectedTable(null);
+                  }
+                }}
+              >
+                <Text
+                  style={[
+                    { color: theme.textSecondary, fontSize: 13, fontWeight: '600' },
+                    orderType === key && { color: theme.text },
+                  ]}
+                >
+                  {label}
+                </Text>
+              </Pressable>
+            ))}
 
-      {/* Cart Panel (Bottom Sheet) */}
-      {showCart && (
-        <View style={{ position: 'absolute', bottom: 70, left: 0, right: 0, backgroundColor: theme.surface, borderTopLeftRadius: 20, borderTopRightRadius: 20, maxHeight: '50%', borderTopWidth: 1, borderColor: theme.glassBorder, paddingBottom: 16, shadowColor: '#000', shadowOffset: { width: 0, height: -4 }, shadowOpacity: 0.3, shadowRadius: 12, elevation: 16 }}>
-          {/* Cart header */}
-          <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingHorizontal: 16, paddingVertical: 12, borderBottomWidth: 1, borderBottomColor: theme.border }}>
-            <Pressable onPress={() => setShowCart(false)}>
-              <Text style={{ color: theme.accent, fontSize: 13, fontWeight: '600' }}>Minimize</Text>
-            </Pressable>
-            <Text style={{ color: theme.text, fontSize: 16, fontWeight: 'bold' }}>
-              Current Order ({cartCount} {cartCount === 1 ? 'item' : 'items'})
-            </Text>
-            {cart.length > 0 && (
-              <Pressable onPress={clearCart}>
-                <Text style={{ color: theme.error, fontSize: 13, fontWeight: '600' }}>Clear</Text>
+            {/* Table selector for dine-in */}
+            {orderType === 'dine_in' && (
+              <Pressable
+                style={{ marginLeft: 'auto', paddingHorizontal: 12, paddingVertical: 10, borderRadius: radius.sm, backgroundColor: theme.orderDineIn + '22', borderWidth: 1, borderColor: theme.orderDineIn }}
+                onPress={() => setShowTablePicker(true)}
+              >
+                <Text style={{ color: theme.orderDineIn, fontSize: 12, fontWeight: '700' }}>
+                  {selectedTable ? `T${selectedTable.table_number}` : 'Select Table'}
+                </Text>
               </Pressable>
             )}
           </View>
 
-          {/* Cart items */}
-          {cart.length === 0 ? (
-            <View style={{ alignItems: 'center', paddingVertical: 32 }}>
-              <Text style={{ color: theme.textSecondary, fontSize: 15 }}>No items in order</Text>
+          {/* Search Bar */}
+          <View style={{ paddingHorizontal: 12, marginBottom: 6 }}>
+            <View style={{ flexDirection: 'row', alignItems: 'center', backgroundColor: theme.surface, borderRadius: radius.md, borderWidth: 1, borderColor: theme.border, paddingHorizontal: 12 }}>
+              <Icon name="Search" size={16} color={theme.textSecondary} />
+              <TextInput
+                style={{ flex: 1, paddingHorizontal: 10, paddingVertical: 10, color: theme.text, fontSize: 14 }}
+                placeholder="Search menu..."
+                placeholderTextColor={theme.textSecondary}
+                value={searchQuery}
+                onChangeText={setSearchQuery}
+                returnKeyType="search"
+              />
+              {searchQuery.length > 0 && (
+                <Pressable style={{ padding: 4 }} onPress={() => setSearchQuery('')}>
+                  <Icon name="X" size={16} color={theme.textSecondary} />
+                </Pressable>
+              )}
             </View>
-          ) : (
-            <>
-              <ScrollView style={{ maxHeight: 200, paddingHorizontal: 16 }} showsVerticalScrollIndicator={false}>
-                {cart.map((item) => {
-                  const modPrice = item.modifiers.reduce((s, m) => s + (m.price || 0), 0);
-                  const lineTotal = (item.price + modPrice) * item.quantity;
+          </View>
 
-                  return (
-                    <View key={item.cartId} style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingVertical: 10, borderBottomWidth: 1, borderBottomColor: theme.border }}>
-                      <View style={{ flex: 1, marginRight: 12 }}>
-                        <Text style={{ color: theme.text, fontSize: 14, fontWeight: '600' }}>{item.name}</Text>
-                        {item.modifiers.length > 0 && (
-                          <Text style={{ color: theme.textSecondary, fontSize: 11, marginTop: 2 }}>
-                            {item.modifiers.map((m) => m.name).join(', ')}
-                          </Text>
-                        )}
-                        {item.specialInstructions ? (
-                          <Text style={{ color: theme.warning, fontSize: 11, fontStyle: 'italic', marginTop: 2 }}>{item.specialInstructions}</Text>
-                        ) : null}
-                        <TextInput
-                          style={{ color: theme.text, fontSize: 11, backgroundColor: theme.background, borderRadius: 6, paddingHorizontal: 8, paddingVertical: 4, marginTop: 4, borderWidth: 1, borderColor: theme.border }}
-                          placeholder="Special instructions..."
-                          placeholderTextColor={theme.textMuted}
-                          value={item.specialInstructions}
-                          onChangeText={(text) => updateSpecialInstructions(item.cartId, text)}
-                        />
-                        <Text style={{ color: theme.accent, fontSize: 13, fontWeight: '600', marginTop: 4 }}>${lineTotal.toFixed(2)}</Text>
-                      </View>
-                      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
-                        <Pressable
-                          style={{ width: 30, height: 30, borderRadius: 15, backgroundColor: theme.surfaceLight, justifyContent: 'center', alignItems: 'center' }}
-                          onPress={() =>
-                            item.quantity === 1
-                              ? removeItem(item.cartId)
-                              : decrementItem(item.cartId)
-                          }
-                        >
-                          <Text style={{ color: theme.text, fontSize: 18, fontWeight: 'bold' }}>-</Text>
-                        </Pressable>
-                        <Text style={{ color: theme.text, fontSize: 15, fontWeight: '600', minWidth: 20, textAlign: 'center' }}>{item.quantity}</Text>
-                        <Pressable
-                          style={{ width: 30, height: 30, borderRadius: 15, backgroundColor: theme.surfaceLight, justifyContent: 'center', alignItems: 'center' }}
-                          onPress={() => incrementItem(item.cartId)}
-                        >
-                          <Text style={{ color: theme.text, fontSize: 18, fontWeight: 'bold' }}>+</Text>
-                        </Pressable>
-                      </View>
-                    </View>
-                  );
-                })}
-              </ScrollView>
-
-              {/* Totals */}
-              <View style={{ paddingHorizontal: 16, paddingTop: 10, borderTopWidth: 1, borderTopColor: theme.border }}>
-                <View style={{ flexDirection: 'row', justifyContent: 'space-between', marginBottom: 4 }}>
-                  <Text style={{ color: theme.textSecondary, fontSize: 13 }}>Subtotal</Text>
-                  <Text style={{ color: theme.text, fontSize: 13 }}>${subtotal.toFixed(2)}</Text>
-                </View>
-                {discount && (
-                  <View style={{ flexDirection: 'row', justifyContent: 'space-between', marginBottom: 4 }}>
-                    <Text style={{ color: theme.success, fontSize: 13 }}>
-                      Discount ({discount.type === 'percentage' ? `${discount.value}%` : `$${discount.value}`})
-                    </Text>
-                    <Text style={{ color: theme.success, fontSize: 13 }}>
-                      -${discountAmount.toFixed(2)}
-                    </Text>
-                  </View>
-                )}
-                <View style={{ flexDirection: 'row', justifyContent: 'space-between', marginBottom: 4 }}>
-                  <Text style={{ color: theme.textSecondary, fontSize: 13 }}>Tax (10%)</Text>
-                  <Text style={{ color: theme.text, fontSize: 13 }}>${tax.toFixed(2)}</Text>
-                </View>
-                <View style={{ flexDirection: 'row', justifyContent: 'space-between', marginTop: 6, paddingTop: 8, borderTopWidth: 1, borderTopColor: theme.border }}>
-                  <Text style={{ color: theme.text, fontSize: 18, fontWeight: 'bold' }}>Total</Text>
-                  <Text style={{ color: theme.accent, fontSize: 18, fontWeight: 'bold' }}>${grandTotal.toFixed(2)}</Text>
-                </View>
-              </View>
-
-              {/* Action buttons */}
-              <View style={{ flexDirection: 'row', gap: 10, paddingHorizontal: 16, marginTop: 12 }}>
-                <Pressable style={{ flex: 1, backgroundColor: theme.warning + '22', borderRadius: radius.lg, paddingVertical: 14, alignItems: 'center', borderWidth: 1, borderColor: theme.warning }} onPress={holdOrder}>
-                  <Text style={{ color: theme.warning, fontSize: 15, fontWeight: '700' }}>Hold Order</Text>
+          {/* Category Tabs */}
+          <ScrollView
+            horizontal
+            showsHorizontalScrollIndicator={false}
+            style={{ maxHeight: 50, marginBottom: 4 }}
+            contentContainerStyle={{ paddingHorizontal: 12, gap: 8, alignItems: 'center' }}
+          >
+            {allCategories.map((cat) => {
+              const isActive = String(selectedCategory) === String(cat.id);
+              return (
+                <Pressable
+                  key={String(cat.id)}
+                  style={[
+                    { paddingHorizontal: 16, paddingVertical: 10, borderRadius: radius.full, backgroundColor: theme.surface, borderWidth: 1, borderColor: theme.border },
+                    isActive && { backgroundColor: theme.accent, borderColor: theme.accent },
+                  ]}
+                  onPress={() => setSelectedCategory(cat.id)}
+                >
+                  <Text style={[
+                    { color: theme.textSecondary, fontSize: 13, fontWeight: '600' },
+                    isActive && { color: theme.text },
+                  ]}>
+                    {cat.name}
+                  </Text>
                 </Pressable>
-                <Pressable style={{ flex: 2, backgroundColor: theme.accent, borderRadius: radius.lg, paddingVertical: 14, alignItems: 'center' }} onPress={handlePay}>
-                  <Text style={{ color: theme.text, fontSize: 16, fontWeight: 'bold' }}>Pay ${grandTotal.toFixed(2)}</Text>
-                </Pressable>
-              </View>
-            </>
+              );
+            })}
+          </ScrollView>
+
+          {/* Error banner */}
+          {error && (
+            <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', backgroundColor: theme.error + '22', marginHorizontal: 12, marginBottom: 6, paddingHorizontal: 14, paddingVertical: 8, borderRadius: radius.sm }}>
+              <Text style={{ color: theme.error, fontSize: 13, flex: 1 }}>{error}</Text>
+              <Pressable onPress={fetchMenu}>
+                <Text style={{ color: theme.accent, fontSize: 13, fontWeight: '700', marginLeft: 12 }}>Retry</Text>
+              </Pressable>
+            </View>
           )}
-        </View>
+
+          {/* Menu Grid */}
+          <FlatList
+            data={filteredItems}
+            renderItem={renderMenuItem}
+            keyExtractor={(item) => String(item.id)}
+            numColumns={MENU_COLUMNS}
+            key={`grid-${MENU_COLUMNS}`}
+            contentContainerStyle={{ padding: 8, paddingBottom: 80 }}
+            columnWrapperStyle={{ gap: 8 }}
+            showsVerticalScrollIndicator={false}
+            refreshControl={
+              <RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={theme.accent} />
+            }
+            ListEmptyComponent={
+              <View style={{ alignItems: 'center', paddingVertical: 48 }}>
+                <Text style={{ color: theme.textSecondary, fontSize: 16, fontWeight: '600' }}>No items found</Text>
+                <Text style={{ color: theme.textMuted, fontSize: 13, marginTop: 4 }}>Try a different category or search term</Text>
+              </View>
+            }
+          />
+
+          {/* Cart Summary Bar (when cart hidden) */}
+          {cartCount > 0 && !showCart && (
+            <Pressable
+              style={{ position: 'absolute', bottom: 70, left: 12, right: 12, flexDirection: 'row', alignItems: 'center', backgroundColor: theme.accent, borderRadius: radius.lg, padding: 14, gap: 12 }}
+              onPress={() => setShowCart(true)}
+            >
+              <View style={{ backgroundColor: theme.text, width: 26, height: 26, borderRadius: 13, justifyContent: 'center', alignItems: 'center' }}>
+                <Text style={{ color: theme.accent, fontSize: 14, fontWeight: 'bold' }}>{cartCount}</Text>
+              </View>
+              <Text style={{ color: theme.text, fontSize: 16, fontWeight: '600', flex: 1 }}>View Order</Text>
+              <Text style={{ color: theme.text, fontSize: 18, fontWeight: 'bold' }}>${grandTotal.toFixed(2)}</Text>
+            </Pressable>
+          )}
+
+          {/* Cart Panel (Bottom Sheet) */}
+          {showCart && (
+            <View style={{ position: 'absolute', bottom: 70, left: 0, right: 0, backgroundColor: theme.surface, borderTopLeftRadius: 20, borderTopRightRadius: 20, maxHeight: '50%', borderTopWidth: 1, borderColor: theme.glassBorder, paddingBottom: 16, shadowColor: '#000', shadowOffset: { width: 0, height: -4 }, shadowOpacity: 0.3, shadowRadius: 12, elevation: 16 }}>
+              {/* Cart header */}
+              <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingHorizontal: 16, paddingVertical: 12, borderBottomWidth: 1, borderBottomColor: theme.border }}>
+                <Pressable onPress={() => setShowCart(false)}>
+                  <Text style={{ color: theme.accent, fontSize: 13, fontWeight: '600' }}>Minimize</Text>
+                </Pressable>
+                <Text style={{ color: theme.text, fontSize: 16, fontWeight: 'bold' }}>
+                  Current Order ({cartCount} {cartCount === 1 ? 'item' : 'items'})
+                </Text>
+                {cart.length > 0 && (
+                  <Pressable onPress={clearCart}>
+                    <Text style={{ color: theme.error, fontSize: 13, fontWeight: '600' }}>Clear</Text>
+                  </Pressable>
+                )}
+              </View>
+
+              {/* Cart items */}
+              {cart.length === 0 ? (
+                <View style={{ alignItems: 'center', paddingVertical: 32 }}>
+                  <Text style={{ color: theme.textSecondary, fontSize: 15 }}>No items in order</Text>
+                </View>
+              ) : (
+                <>
+                  <ScrollView style={{ maxHeight: 200, paddingHorizontal: 16 }} showsVerticalScrollIndicator={false}>
+                    {cart.map((item) => {
+                      const modPrice = item.modifiers.reduce((s, m) => s + (m.price || 0), 0);
+                      const lineTotal = (item.price + modPrice) * item.quantity;
+
+                      return (
+                        <View key={item.cartId} style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingVertical: 10, borderBottomWidth: 1, borderBottomColor: theme.border }}>
+                          <View style={{ flex: 1, marginRight: 12 }}>
+                            <Text style={{ color: theme.text, fontSize: 14, fontWeight: '600' }}>{item.name}</Text>
+                            {item.modifiers.length > 0 && (
+                              <Text style={{ color: theme.textSecondary, fontSize: 11, marginTop: 2 }}>
+                                {item.modifiers.map((m) => m.name).join(', ')}
+                              </Text>
+                            )}
+                            {item.specialInstructions ? (
+                              <Text style={{ color: theme.warning, fontSize: 11, fontStyle: 'italic', marginTop: 2 }}>{item.specialInstructions}</Text>
+                            ) : null}
+                            <TextInput
+                              style={{ color: theme.text, fontSize: 11, backgroundColor: theme.background, borderRadius: 6, paddingHorizontal: 8, paddingVertical: 4, marginTop: 4, borderWidth: 1, borderColor: theme.border }}
+                              placeholder="Special instructions..."
+                              placeholderTextColor={theme.textMuted}
+                              value={item.specialInstructions}
+                              onChangeText={(text) => updateSpecialInstructions(item.cartId, text)}
+                            />
+                            <Text style={{ color: theme.accent, fontSize: 13, fontWeight: '600', marginTop: 4 }}>${lineTotal.toFixed(2)}</Text>
+                          </View>
+                          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+                            <Pressable
+                              style={{ width: 30, height: 30, borderRadius: 15, backgroundColor: theme.surfaceLight, justifyContent: 'center', alignItems: 'center' }}
+                              onPress={() =>
+                                item.quantity === 1
+                                  ? removeItem(item.cartId)
+                                  : decrementItem(item.cartId)
+                              }
+                            >
+                              <Text style={{ color: theme.text, fontSize: 18, fontWeight: 'bold' }}>-</Text>
+                            </Pressable>
+                            <Text style={{ color: theme.text, fontSize: 15, fontWeight: '600', minWidth: 20, textAlign: 'center' }}>{item.quantity}</Text>
+                            <Pressable
+                              style={{ width: 30, height: 30, borderRadius: 15, backgroundColor: theme.surfaceLight, justifyContent: 'center', alignItems: 'center' }}
+                              onPress={() => incrementItem(item.cartId)}
+                            >
+                              <Text style={{ color: theme.text, fontSize: 18, fontWeight: 'bold' }}>+</Text>
+                            </Pressable>
+                          </View>
+                        </View>
+                      );
+                    })}
+                  </ScrollView>
+
+                  {/* Totals */}
+                  <View style={{ paddingHorizontal: 16, paddingTop: 10, borderTopWidth: 1, borderTopColor: theme.border }}>
+                    <View style={{ flexDirection: 'row', justifyContent: 'space-between', marginBottom: 4 }}>
+                      <Text style={{ color: theme.textSecondary, fontSize: 13 }}>Subtotal</Text>
+                      <Text style={{ color: theme.text, fontSize: 13 }}>${subtotal.toFixed(2)}</Text>
+                    </View>
+                    {discount && (
+                      <View style={{ flexDirection: 'row', justifyContent: 'space-between', marginBottom: 4 }}>
+                        <Text style={{ color: theme.success, fontSize: 13 }}>
+                          Discount ({discount.type === 'percentage' ? `${discount.value}%` : `$${discount.value}`})
+                        </Text>
+                        <Text style={{ color: theme.success, fontSize: 13 }}>
+                          -${discountAmount.toFixed(2)}
+                        </Text>
+                      </View>
+                    )}
+                    <View style={{ flexDirection: 'row', justifyContent: 'space-between', marginBottom: 4 }}>
+                      <Text style={{ color: theme.textSecondary, fontSize: 13 }}>Tax (10%)</Text>
+                      <Text style={{ color: theme.text, fontSize: 13 }}>${tax.toFixed(2)}</Text>
+                    </View>
+                    <View style={{ flexDirection: 'row', justifyContent: 'space-between', marginTop: 6, paddingTop: 8, borderTopWidth: 1, borderTopColor: theme.border }}>
+                      <Text style={{ color: theme.text, fontSize: 18, fontWeight: 'bold' }}>Total</Text>
+                      <Text style={{ color: theme.accent, fontSize: 18, fontWeight: 'bold' }}>${grandTotal.toFixed(2)}</Text>
+                    </View>
+                  </View>
+
+                  {/* Action buttons */}
+                  <View style={{ flexDirection: 'row', gap: 10, paddingHorizontal: 16, marginTop: 12 }}>
+                    <Pressable style={{ flex: 1, backgroundColor: theme.warning + '22', borderRadius: radius.lg, paddingVertical: 14, alignItems: 'center', borderWidth: 1, borderColor: theme.warning }} onPress={holdOrder}>
+                      <Text style={{ color: theme.warning, fontSize: 15, fontWeight: '700' }}>Hold Order</Text>
+                    </Pressable>
+                    <Pressable style={{ flex: 2, backgroundColor: theme.accent, borderRadius: radius.lg, paddingVertical: 14, alignItems: 'center' }} onPress={handlePay}>
+                      <Text style={{ color: theme.text, fontSize: 16, fontWeight: 'bold' }}>Pay ${grandTotal.toFixed(2)}</Text>
+                    </Pressable>
+                  </View>
+                </>
+              )}
+            </View>
+          )}
+        </>
       )}
 
       {/* Modifier Selector Modal */}
