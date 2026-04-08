@@ -20,6 +20,7 @@ import { useTheme, typography, spacing, radius } from '@/lib/theme';
 import { Icon } from '@/components/ui/Icon';
 import { StatusChip } from '@/components/ui/StatusChip';
 import { GlassCard } from '@/components/ui/GlassCard';
+import { useIsTablet } from '@/lib/useDeviceType';
 
 // ---------------------------------------------------------------------------
 // Types
@@ -83,6 +84,8 @@ function getTimeAgo(dateStr: string): string {
 export default function OrdersScreen() {
   const api = useApi();
   const theme = useTheme();
+  const isTablet = useIsTablet();
+  const [selectedOrder, setSelectedOrder] = useState<Order | null>(null);
   const [orders, setOrders] = useState<Order[]>([]);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
@@ -254,6 +257,19 @@ export default function OrdersScreen() {
     [expandedOrderId, loadOrderDetail]
   );
 
+  const selectOrderForTablet = useCallback(
+    async (order: Order) => {
+      setSelectedOrder(order);
+      try {
+        const res = await api.get(`/orders/${order.id}`);
+        setSelectedOrder(res.data);
+      } catch (_err: any) {
+        // Keep the summary order if detail load fails
+      }
+    },
+    [api]
+  );
+
   // --------------------------------------------------
   // Render order card
   // --------------------------------------------------
@@ -263,11 +279,16 @@ export default function OrdersScreen() {
       const action = ACTION_MAP[order.status];
       const isExpanded = expandedOrderId === order.id;
       const isUpdating = updatingOrderId === order.id;
+      const isSelected = isTablet && selectedOrder?.id === order.id;
 
       return (
         <Pressable
-          style={[styles.orderCard, { backgroundColor: theme.surface, borderColor: theme.border }]}
-          onPress={() => toggleExpand(order.id)}
+          style={[
+            styles.orderCard,
+            { backgroundColor: theme.surface, borderColor: theme.border },
+            isSelected && { borderColor: theme.accent, borderWidth: 2, backgroundColor: theme.accent + '11' },
+          ]}
+          onPress={() => isTablet ? selectOrderForTablet(order) : toggleExpand(order.id)}
         >
           {/* Header row */}
           <View style={styles.orderHeader}>
@@ -426,12 +447,332 @@ export default function OrdersScreen() {
       updateOrderStatus,
       cancelOrder,
       theme,
+      isTablet,
+      selectedOrder,
+      selectOrderForTablet,
     ]
   );
 
   // --------------------------------------------------
+  // Tablet detail panel
+  // --------------------------------------------------
+  const renderTabletDetailPanel = () => {
+    if (!selectedOrder) {
+      return (
+        <View style={{ flex: 1, justifyContent: 'center', alignItems: 'center' }}>
+          <Text style={{ fontSize: 40, marginBottom: spacing.md }}>📋</Text>
+          <Text style={{ color: theme.textSecondary, fontSize: typography.bodyLarge.fontSize }}>
+            Select an order to view details
+          </Text>
+        </View>
+      );
+    }
+
+    const order = selectedOrder;
+    const typeCfg = ORDER_TYPE_CONFIG[order.order_type || 'takeaway'] || ORDER_TYPE_CONFIG.takeaway;
+    const action = ACTION_MAP[order.status];
+    const isUpdating = updatingOrderId === order.id;
+    const subtotal = (order.items || []).reduce(
+      (sum, item) => sum + (item.voided_at ? 0 : parseFloat(String(item.price)) * item.quantity),
+      0
+    );
+    const total = parseFloat(String(order.total_amount || 0));
+    const tax = Math.max(0, total - subtotal);
+
+    return (
+      <ScrollView style={{ flex: 1 }} contentContainerStyle={{ padding: 0 }}>
+        {/* Order header */}
+        <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: spacing.md }}>
+          <Text style={{ fontSize: 22, fontWeight: 'bold', color: theme.text }}>
+            #{order.order_number}
+          </Text>
+          <StatusChip status={order.status} />
+        </View>
+
+        {/* Date */}
+        <Text style={{ color: theme.textSecondary, fontSize: typography.bodySmall.fontSize, marginBottom: spacing.md }}>
+          {new Date(order.created_at).toLocaleString()}
+        </Text>
+
+        {/* Order type & table */}
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.sm, marginBottom: spacing.md }}>
+          <View style={[styles.typeBadge, { backgroundColor: typeCfg.color + '22' }]}>
+            <Text style={[styles.typeBadgeText, { color: typeCfg.color }]}>{typeCfg.label}</Text>
+          </View>
+          {order.table_number && (
+            <View style={[styles.tableBadge, { backgroundColor: theme.border }]}>
+              <Text style={[styles.tableBadgeText, { color: theme.textSecondary }]}>Table {order.table_number}</Text>
+            </View>
+          )}
+        </View>
+
+        {/* Customer info */}
+        {(order.customer_name || order.customer_phone) && (
+          <View style={{ backgroundColor: theme.surface, borderRadius: radius.md, padding: spacing.md, marginBottom: spacing.md, borderWidth: 1, borderColor: theme.border }}>
+            <Text style={{ fontSize: typography.labelLarge.fontSize, fontWeight: '600', color: theme.textSecondary, marginBottom: spacing.xs }}>Customer</Text>
+            {order.customer_name && (
+              <Text style={{ fontSize: typography.bodyMedium.fontSize, color: theme.text, marginBottom: 2 }}>{order.customer_name}</Text>
+            )}
+            {order.customer_phone && (
+              <Text style={{ fontSize: typography.bodySmall.fontSize, color: theme.textSecondary }}>{order.customer_phone}</Text>
+            )}
+          </View>
+        )}
+
+        {/* Items list */}
+        <View style={{ backgroundColor: theme.surface, borderRadius: radius.md, padding: spacing.md, marginBottom: spacing.md, borderWidth: 1, borderColor: theme.border }}>
+          <Text style={{ fontSize: typography.labelLarge.fontSize, fontWeight: '600', color: theme.textSecondary, marginBottom: spacing.sm }}>Items</Text>
+          {(order.items || []).map((item, idx) => (
+            <View key={idx} style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-start', paddingVertical: spacing.xs + 2, borderTopWidth: idx > 0 ? 1 : 0, borderTopColor: theme.border }}>
+              <View style={{ flex: 1, marginRight: spacing.sm }}>
+                <Text
+                  style={[
+                    { fontSize: typography.bodyMedium.fontSize, fontWeight: '500', color: theme.text },
+                    item.voided_at && { textDecorationLine: 'line-through' as const, color: theme.error },
+                  ]}
+                >
+                  {item.quantity}x {item.menu_item_name}
+                  {item.voided_at ? ' [VOID]' : ''}
+                </Text>
+                {item.modifiers && item.modifiers.length > 0 && (
+                  <Text style={{ fontSize: typography.labelSmall.fontSize, color: theme.textSecondary, marginTop: 2 }}>
+                    {item.modifiers.map((m) => `${m.name}${m.price > 0 ? ` (+$${m.price.toFixed(2)})` : ''}`).join(', ')}
+                  </Text>
+                )}
+                {item.special_instructions && (
+                  <Text style={{ fontSize: typography.labelSmall.fontSize, color: theme.warning, fontStyle: 'italic', marginTop: 2 }}>
+                    {item.special_instructions}
+                  </Text>
+                )}
+              </View>
+              <Text style={{ fontSize: typography.bodyMedium.fontSize, fontWeight: '600', color: theme.text }}>
+                ${(parseFloat(String(item.price)) * item.quantity).toFixed(2)}
+              </Text>
+            </View>
+          ))}
+
+          {/* Totals */}
+          <View style={{ borderTopWidth: 1, borderTopColor: theme.border, marginTop: spacing.sm, paddingTop: spacing.sm }}>
+            <View style={{ flexDirection: 'row', justifyContent: 'space-between', marginBottom: 4 }}>
+              <Text style={{ color: theme.textSecondary, fontSize: typography.bodySmall.fontSize }}>Subtotal</Text>
+              <Text style={{ color: theme.text, fontSize: typography.bodySmall.fontSize }}>${subtotal.toFixed(2)}</Text>
+            </View>
+            {tax > 0.005 && (
+              <View style={{ flexDirection: 'row', justifyContent: 'space-between', marginBottom: 4 }}>
+                <Text style={{ color: theme.textSecondary, fontSize: typography.bodySmall.fontSize }}>Tax</Text>
+                <Text style={{ color: theme.text, fontSize: typography.bodySmall.fontSize }}>${tax.toFixed(2)}</Text>
+              </View>
+            )}
+            <View style={{ flexDirection: 'row', justifyContent: 'space-between', marginTop: spacing.xs }}>
+              <Text style={{ color: theme.text, fontSize: typography.bodyLarge.fontSize, fontWeight: 'bold' }}>Total</Text>
+              <Text style={{ color: theme.accent, fontSize: typography.bodyLarge.fontSize, fontWeight: 'bold' }}>${total.toFixed(2)}</Text>
+            </View>
+          </View>
+        </View>
+
+        {/* Payment status */}
+        {order.payment_status && (
+          <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', backgroundColor: theme.surface, borderRadius: radius.md, padding: spacing.md, marginBottom: spacing.md, borderWidth: 1, borderColor: theme.border }}>
+            <Text style={{ color: theme.textSecondary, fontSize: typography.bodySmall.fontSize }}>Payment</Text>
+            <Text style={{ fontWeight: '600', fontSize: typography.bodySmall.fontSize, color: order.payment_status === 'paid' ? theme.success : theme.warning }}>
+              {order.payment_status.charAt(0).toUpperCase() + order.payment_status.slice(1)}
+            </Text>
+          </View>
+        )}
+
+        {/* Action buttons */}
+        <View style={{ flexDirection: 'row', gap: spacing.sm, marginTop: spacing.xs }}>
+          {action && (
+            <Pressable
+              style={[styles.actionBtn, { backgroundColor: action.color }]}
+              onPress={() => {
+                updateOrderStatus(order.id, action.nextStatus);
+                setSelectedOrder({ ...order, status: action.nextStatus });
+              }}
+              disabled={isUpdating}
+            >
+              {isUpdating ? (
+                <ActivityIndicator color={theme.text} size="small" />
+              ) : (
+                <Text style={[styles.actionBtnText, { color: theme.text }]}>{action.label}</Text>
+              )}
+            </Pressable>
+          )}
+
+          {order.status !== 'completed' && order.status !== 'cancelled' && (
+            <Pressable
+              style={[styles.actionBtn, styles.cancelBtn, { borderColor: theme.error }]}
+              onPress={() => cancelOrder(order)}
+            >
+              <Text style={[styles.cancelBtnText, { color: theme.error }]}>Cancel</Text>
+            </Pressable>
+          )}
+
+          {order.status === 'ready' && order.order_type === 'dine_in' && (
+            <Pressable
+              style={[styles.actionBtn, { backgroundColor: theme.orderDineIn }]}
+              onPress={() => {
+                updateOrderStatus(order.id, 'completed');
+                setSelectedOrder({ ...order, status: 'completed' });
+              }}
+            >
+              <Text style={[styles.actionBtnText, { color: theme.text }]}>Serve</Text>
+            </Pressable>
+          )}
+        </View>
+      </ScrollView>
+    );
+  };
+
+  // --------------------------------------------------
+  // Shared sub-components for both layouts
+  // --------------------------------------------------
+  const renderFilterTabs = () => (
+    <ScrollView
+      horizontal
+      showsHorizontalScrollIndicator={false}
+      style={styles.tabBarScroll}
+      contentContainerStyle={styles.tabBarContent}
+    >
+      {TAB_CONFIG.map((tab) => {
+        const count = tabCounts[tab.key] || 0;
+        const isActive = activeTab === tab.key;
+        return (
+          <Pressable
+            key={tab.key}
+            style={[
+              styles.tab,
+              { backgroundColor: theme.surface, borderColor: theme.border },
+              isActive && { backgroundColor: theme.accent, borderColor: theme.accent },
+            ]}
+            onPress={() => setActiveTab(tab.key)}
+          >
+            <Text
+              style={[
+                styles.tabText,
+                { color: theme.textSecondary },
+                isActive && { color: theme.text },
+              ]}
+            >
+              {tab.label}
+            </Text>
+            {count > 0 && (
+              <View
+                style={[
+                  styles.tabBadge,
+                  { backgroundColor: theme.border },
+                  isActive && styles.tabBadgeActive,
+                ]}
+              >
+                <Text
+                  style={[
+                    styles.tabBadgeText,
+                    { color: theme.textSecondary },
+                    isActive && { color: theme.text },
+                  ]}
+                >
+                  {count}
+                </Text>
+              </View>
+            )}
+          </Pressable>
+        );
+      })}
+    </ScrollView>
+  );
+
+  const renderOrderList = () => {
+    if (loading && orders.length === 0) {
+      return (
+        <View style={styles.loadingContainer}>
+          <ActivityIndicator size="large" color={theme.accent} />
+          <Text style={[styles.loadingText, { color: theme.textSecondary }]}>Loading orders...</Text>
+        </View>
+      );
+    }
+
+    return (
+      <FlatList
+        data={filteredOrders}
+        keyExtractor={(item) => String(item.id)}
+        renderItem={renderOrder}
+        contentContainerStyle={[styles.listContent, isTablet && { paddingBottom: spacing.md }]}
+        refreshControl={
+          <RefreshControl
+            refreshing={refreshing}
+            onRefresh={onRefresh}
+            tintColor={theme.accent}
+          />
+        }
+        ListEmptyComponent={
+          <View style={styles.emptyState}>
+            <Text style={styles.emptyIcon}>📦</Text>
+            <Text style={[styles.emptyTitle, { color: theme.textSecondary }]}>No orders found</Text>
+            <Text style={styles.emptySub}>
+              {searchQuery ? 'Try a different search' : 'Orders will appear here once placed'}
+            </Text>
+          </View>
+        }
+      />
+    );
+  };
+
+  // --------------------------------------------------
   // Main render
   // --------------------------------------------------
+  if (isTablet) {
+    return (
+      <SafeAreaView style={[styles.container, { backgroundColor: theme.background }]}>
+        <OfflineBanner />
+
+        {/* Header */}
+        <View style={styles.header}>
+          <Text style={[styles.headerTitle, { color: theme.text }]}>Orders</Text>
+          <Text style={[styles.orderCount, { color: theme.textSecondary }]}>{filteredOrders.length} orders</Text>
+        </View>
+
+        {/* Error */}
+        {error && (
+          <View style={[styles.errorBanner, { backgroundColor: theme.error + '22' }]}>
+            <Text style={[styles.errorText, { color: theme.error }]}>{error}</Text>
+            <Pressable onPress={fetchOrders}>
+              <Text style={[styles.errorRetry, { color: theme.accent }]}>Retry</Text>
+            </Pressable>
+          </View>
+        )}
+
+        {/* Master-detail layout */}
+        <View style={{ flex: 1, flexDirection: 'row' }}>
+          {/* Left: Order list */}
+          <View style={{ flex: 0.4, borderRightWidth: 1, borderRightColor: theme.border }}>
+            {/* Search */}
+            <View style={styles.searchBar}>
+              <TextInput
+                style={[styles.searchInput, { backgroundColor: theme.surface, color: theme.text, borderColor: theme.border }]}
+                placeholder="Search order # or customer..."
+                placeholderTextColor={theme.textSecondary}
+                value={searchQuery}
+                onChangeText={setSearchQuery}
+                returnKeyType="search"
+              />
+            </View>
+
+            {/* Filter tabs */}
+            {renderFilterTabs()}
+
+            {/* Order list */}
+            {renderOrderList()}
+          </View>
+
+          {/* Right: Order detail */}
+          <View style={{ flex: 0.6, padding: 16 }}>
+            {renderTabletDetailPanel()}
+          </View>
+        </View>
+      </SafeAreaView>
+    );
+  }
+
   return (
     <SafeAreaView style={[styles.container, { backgroundColor: theme.background }]}>
       <OfflineBanner />
@@ -455,57 +796,7 @@ export default function OrdersScreen() {
       </View>
 
       {/* Tab bar with badge counts */}
-      <ScrollView
-        horizontal
-        showsHorizontalScrollIndicator={false}
-        style={styles.tabBarScroll}
-        contentContainerStyle={styles.tabBarContent}
-      >
-        {TAB_CONFIG.map((tab) => {
-          const count = tabCounts[tab.key] || 0;
-          const isActive = activeTab === tab.key;
-          return (
-            <Pressable
-              key={tab.key}
-              style={[
-                styles.tab,
-                { backgroundColor: theme.surface, borderColor: theme.border },
-                isActive && { backgroundColor: theme.accent, borderColor: theme.accent },
-              ]}
-              onPress={() => setActiveTab(tab.key)}
-            >
-              <Text
-                style={[
-                  styles.tabText,
-                  { color: theme.textSecondary },
-                  isActive && { color: theme.text },
-                ]}
-              >
-                {tab.label}
-              </Text>
-              {count > 0 && (
-                <View
-                  style={[
-                    styles.tabBadge,
-                    { backgroundColor: theme.border },
-                    isActive && styles.tabBadgeActive,
-                  ]}
-                >
-                  <Text
-                    style={[
-                      styles.tabBadgeText,
-                      { color: theme.textSecondary },
-                      isActive && { color: theme.text },
-                    ]}
-                  >
-                    {count}
-                  </Text>
-                </View>
-              )}
-            </Pressable>
-          );
-        })}
-      </ScrollView>
+      {renderFilterTabs()}
 
       {/* Error */}
       {error && (
