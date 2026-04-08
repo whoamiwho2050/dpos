@@ -17,6 +17,7 @@ import { useTheme, typography, spacing, radius } from '@/lib/theme';
 import { GlassCard } from '@/components/ui/GlassCard';
 import { Icon, type IconName } from '@/components/ui/Icon';
 import { Badge } from '@/components/ui/Badge';
+import { useIsTablet } from '@/lib/useDeviceType';
 
 // ---------------------------------------------------------------------------
 // Types
@@ -86,6 +87,7 @@ export default function DashboardScreen() {
   const api = useApi();
   const router = useRouter();
   const theme = useTheme();
+  const isTablet = useIsTablet();
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [dateRange, setDateRange] = useState<DateRange>('today');
@@ -194,7 +196,7 @@ export default function DashboardScreen() {
     <SafeAreaView style={[styles.container, { backgroundColor: theme.background }]}>
       <OfflineBanner />
       <ScrollView
-        contentContainerStyle={styles.scrollContent}
+        contentContainerStyle={[styles.scrollContent, isTablet && { paddingBottom: 16 }]}
         refreshControl={
           <RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={theme.accent} />
         }
@@ -246,7 +248,7 @@ export default function DashboardScreen() {
         </GlassCard>
 
         {/* Stats Grid */}
-        <View style={styles.statsGrid}>
+        <View style={[styles.statsGrid, isTablet && { flexWrap: 'wrap' }]}>
           {[
             { label: 'Orders', value: String(stats.orderCount), change: ordersChange },
             { label: 'Avg. Order', value: formatCurrency(stats.avgOrderValue), change: avgChange },
@@ -271,109 +273,221 @@ export default function DashboardScreen() {
           ))}
         </View>
 
-        {/* Revenue Chart */}
-        <GlassCard>
-          <Text style={[typography.headingSmall, { color: theme.text, marginBottom: spacing.lg }]}>
-            Revenue - Last 7 Days
-          </Text>
-          <View style={styles.chartContainer}>
-            {dailyRevenue.map((day, idx) => {
-              const barHeight = maxDailyRevenue > 0 ? (day.revenue / maxDailyRevenue) * 90 : 0;
-              const isToday = idx === dailyRevenue.length - 1;
-              return (
-                <View key={day.date} style={styles.chartBarWrapper}>
-                  <Text style={[typography.caption, { color: theme.textMuted }]}>
-                    {day.revenue > 0 ? `$${Math.round(day.revenue)}` : ''}
-                  </Text>
-                  <View
-                    style={[
-                      styles.chartBar,
-                      {
-                        height: Math.max(barHeight, 4),
-                        backgroundColor: isToday ? theme.accent : theme.surfaceLight,
-                        borderRadius: radius.sm,
-                      },
-                    ]}
-                  />
-                  <Text style={[typography.caption, { color: isToday ? theme.accent : theme.textMuted }]}>
-                    {day.label}
-                  </Text>
-                </View>
-              );
-            })}
-          </View>
-        </GlassCard>
-
-        {/* Hourly Sales */}
-        {hourlySales.length > 0 && (
-          <GlassCard>
-            <Text style={[typography.headingSmall, { color: theme.text, marginBottom: spacing.lg }]}>
-              Hourly Sales - Today
-            </Text>
-            <ScrollView horizontal showsHorizontalScrollIndicator={false}>
-              <View style={styles.hourlyContainer}>
-                {hourlySales.map((h) => {
-                  const barHeight = maxHourlyRevenue > 0 ? (h.revenue / maxHourlyRevenue) * 70 : 0;
+        {/* Revenue Chart & Hourly Sales */}
+        {isTablet ? (
+          <View style={{ flexDirection: 'row', gap: 14 }}>
+            <GlassCard style={{ flex: 1 }}>
+              <Text style={[typography.headingSmall, { color: theme.text, marginBottom: spacing.lg }]}>
+                Revenue - Last 7 Days
+              </Text>
+              <View style={styles.chartContainer}>
+                {dailyRevenue.map((day, idx) => {
+                  const barHeight = maxDailyRevenue > 0 ? (day.revenue / maxDailyRevenue) * 90 : 0;
+                  const isToday = idx === dailyRevenue.length - 1;
                   return (
-                    <View key={h.hour} style={styles.hourlyBarWrapper}>
+                    <View key={day.date} style={styles.chartBarWrapper}>
+                      <Text style={[typography.caption, { color: theme.textMuted }]}>
+                        {day.revenue > 0 ? `$${Math.round(day.revenue)}` : ''}
+                      </Text>
                       <View
-                        style={{
-                          width: 20,
-                          height: Math.max(barHeight, 2),
-                          borderRadius: radius.sm,
-                          backgroundColor: theme.success,
-                        }}
+                        style={[
+                          styles.chartBar,
+                          {
+                            height: Math.max(barHeight, 4),
+                            backgroundColor: isToday ? theme.accent : theme.surfaceLight,
+                            borderRadius: radius.sm,
+                          },
+                        ]}
                       />
-                      <Text style={[typography.caption, { color: theme.textMuted }]}>{h.hour}:00</Text>
+                      <Text style={[typography.caption, { color: isToday ? theme.accent : theme.textMuted }]}>
+                        {day.label}
+                      </Text>
                     </View>
                   );
                 })}
               </View>
-            </ScrollView>
-          </GlassCard>
+            </GlassCard>
+            {hourlySales.length > 0 && (
+              <GlassCard style={{ flex: 1 }}>
+                <Text style={[typography.headingSmall, { color: theme.text, marginBottom: spacing.lg }]}>
+                  Hourly Sales - Today
+                </Text>
+                <ScrollView horizontal showsHorizontalScrollIndicator={false}>
+                  <View style={styles.hourlyContainer}>
+                    {hourlySales.map((h) => {
+                      const barHeight = maxHourlyRevenue > 0 ? (h.revenue / maxHourlyRevenue) * 70 : 0;
+                      return (
+                        <View key={h.hour} style={styles.hourlyBarWrapper}>
+                          <View
+                            style={{
+                              width: 20,
+                              height: Math.max(barHeight, 2),
+                              borderRadius: radius.sm,
+                              backgroundColor: theme.success,
+                            }}
+                          />
+                          <Text style={[typography.caption, { color: theme.textMuted }]}>{h.hour}:00</Text>
+                        </View>
+                      );
+                    })}
+                  </View>
+                </ScrollView>
+              </GlassCard>
+            )}
+          </View>
+        ) : (
+          <>
+            {/* Revenue Chart */}
+            <GlassCard>
+              <Text style={[typography.headingSmall, { color: theme.text, marginBottom: spacing.lg }]}>
+                Revenue - Last 7 Days
+              </Text>
+              <View style={styles.chartContainer}>
+                {dailyRevenue.map((day, idx) => {
+                  const barHeight = maxDailyRevenue > 0 ? (day.revenue / maxDailyRevenue) * 90 : 0;
+                  const isToday = idx === dailyRevenue.length - 1;
+                  return (
+                    <View key={day.date} style={styles.chartBarWrapper}>
+                      <Text style={[typography.caption, { color: theme.textMuted }]}>
+                        {day.revenue > 0 ? `$${Math.round(day.revenue)}` : ''}
+                      </Text>
+                      <View
+                        style={[
+                          styles.chartBar,
+                          {
+                            height: Math.max(barHeight, 4),
+                            backgroundColor: isToday ? theme.accent : theme.surfaceLight,
+                            borderRadius: radius.sm,
+                          },
+                        ]}
+                      />
+                      <Text style={[typography.caption, { color: isToday ? theme.accent : theme.textMuted }]}>
+                        {day.label}
+                      </Text>
+                    </View>
+                  );
+                })}
+              </View>
+            </GlassCard>
+
+            {/* Hourly Sales */}
+            {hourlySales.length > 0 && (
+              <GlassCard>
+                <Text style={[typography.headingSmall, { color: theme.text, marginBottom: spacing.lg }]}>
+                  Hourly Sales - Today
+                </Text>
+                <ScrollView horizontal showsHorizontalScrollIndicator={false}>
+                  <View style={styles.hourlyContainer}>
+                    {hourlySales.map((h) => {
+                      const barHeight = maxHourlyRevenue > 0 ? (h.revenue / maxHourlyRevenue) * 70 : 0;
+                      return (
+                        <View key={h.hour} style={styles.hourlyBarWrapper}>
+                          <View
+                            style={{
+                              width: 20,
+                              height: Math.max(barHeight, 2),
+                              borderRadius: radius.sm,
+                              backgroundColor: theme.success,
+                            }}
+                          />
+                          <Text style={[typography.caption, { color: theme.textMuted }]}>{h.hour}:00</Text>
+                        </View>
+                      );
+                    })}
+                  </View>
+                </ScrollView>
+              </GlassCard>
+            )}
+          </>
         )}
 
-        {/* Top Selling Items */}
-        <GlassCard>
-          <Text style={[typography.headingSmall, { color: theme.text, marginBottom: spacing.md }]}>
-            Top Selling Items
-          </Text>
-          {topItems.length === 0 ? (
-            <Text style={[typography.bodyMedium, { color: theme.textMuted, textAlign: 'center', paddingVertical: spacing.lg }]}>
-              No sales data yet
-            </Text>
-          ) : (
-            topItems.map((item, idx) => (
-              <View
-                key={idx}
-                style={[styles.topItemRow, { borderBottomColor: theme.border }]}
-              >
-                <View style={[styles.topItemRank, { backgroundColor: theme.accentBg }]}>
-                  <Text style={[typography.labelLarge, { color: theme.accent }]}>{idx + 1}</Text>
-                </View>
-                <View style={{ flex: 1 }}>
-                  <Text style={[typography.headingSmall, { color: theme.text }]}>{item.name}</Text>
-                  <Text style={[typography.bodySmall, { color: theme.textSecondary, marginTop: 2 }]}>{item.quantity} sold</Text>
-                </View>
-                <Text style={[typography.headingSmall, { color: theme.success }]}>{formatCurrency(item.revenue)}</Text>
-              </View>
-            ))
-          )}
-        </GlassCard>
+        {/* Top Selling Items + Quick Stats */}
+        {isTablet ? (
+          <View style={{ flexDirection: 'row', gap: 14 }}>
+            <GlassCard style={{ flex: 1 }}>
+              <Text style={[typography.headingSmall, { color: theme.text, marginBottom: spacing.md }]}>
+                Top Selling Items
+              </Text>
+              {topItems.length === 0 ? (
+                <Text style={[typography.bodyMedium, { color: theme.textMuted, textAlign: 'center', paddingVertical: spacing.lg }]}>
+                  No sales data yet
+                </Text>
+              ) : (
+                topItems.map((item, idx) => (
+                  <View
+                    key={idx}
+                    style={[styles.topItemRow, { borderBottomColor: theme.border }]}
+                  >
+                    <View style={[styles.topItemRank, { backgroundColor: theme.accentBg }]}>
+                      <Text style={[typography.labelLarge, { color: theme.accent }]}>{idx + 1}</Text>
+                    </View>
+                    <View style={{ flex: 1 }}>
+                      <Text style={[typography.headingSmall, { color: theme.text }]}>{item.name}</Text>
+                      <Text style={[typography.bodySmall, { color: theme.textSecondary, marginTop: 2 }]}>{item.quantity} sold</Text>
+                    </View>
+                    <Text style={[typography.headingSmall, { color: theme.success }]}>{formatCurrency(item.revenue)}</Text>
+                  </View>
+                ))
+              )}
+            </GlassCard>
+            <View style={{ gap: 14 }}>
+              <GlassCard style={styles.quickStatCard}>
+                <Text style={[typography.displayMedium, { color: theme.text }]}>{stats.staffOnDuty}</Text>
+                <Text style={[typography.bodySmall, { color: theme.textSecondary, marginTop: spacing.xs }]}>Staff on Duty</Text>
+              </GlassCard>
+              <GlassCard style={styles.quickStatCard}>
+                <Text style={[typography.displayMedium, { color: theme.text }]}>
+                  {stats.tablesOccupied}/{stats.totalTables}
+                </Text>
+                <Text style={[typography.bodySmall, { color: theme.textSecondary, marginTop: spacing.xs }]}>Tables</Text>
+              </GlassCard>
+            </View>
+          </View>
+        ) : (
+          <>
+            {/* Top Selling Items */}
+            <GlassCard>
+              <Text style={[typography.headingSmall, { color: theme.text, marginBottom: spacing.md }]}>
+                Top Selling Items
+              </Text>
+              {topItems.length === 0 ? (
+                <Text style={[typography.bodyMedium, { color: theme.textMuted, textAlign: 'center', paddingVertical: spacing.lg }]}>
+                  No sales data yet
+                </Text>
+              ) : (
+                topItems.map((item, idx) => (
+                  <View
+                    key={idx}
+                    style={[styles.topItemRow, { borderBottomColor: theme.border }]}
+                  >
+                    <View style={[styles.topItemRank, { backgroundColor: theme.accentBg }]}>
+                      <Text style={[typography.labelLarge, { color: theme.accent }]}>{idx + 1}</Text>
+                    </View>
+                    <View style={{ flex: 1 }}>
+                      <Text style={[typography.headingSmall, { color: theme.text }]}>{item.name}</Text>
+                      <Text style={[typography.bodySmall, { color: theme.textSecondary, marginTop: 2 }]}>{item.quantity} sold</Text>
+                    </View>
+                    <Text style={[typography.headingSmall, { color: theme.success }]}>{formatCurrency(item.revenue)}</Text>
+                  </View>
+                ))
+              )}
+            </GlassCard>
 
-        {/* Quick Stats */}
-        <View style={styles.quickStatsRow}>
-          <GlassCard style={styles.quickStatCard}>
-            <Text style={[typography.displayMedium, { color: theme.text }]}>{stats.staffOnDuty}</Text>
-            <Text style={[typography.bodySmall, { color: theme.textSecondary, marginTop: spacing.xs }]}>Staff on Duty</Text>
-          </GlassCard>
-          <GlassCard style={styles.quickStatCard}>
-            <Text style={[typography.displayMedium, { color: theme.text }]}>
-              {stats.tablesOccupied}/{stats.totalTables}
-            </Text>
-            <Text style={[typography.bodySmall, { color: theme.textSecondary, marginTop: spacing.xs }]}>Tables</Text>
-          </GlassCard>
-        </View>
+            {/* Quick Stats */}
+            <View style={styles.quickStatsRow}>
+              <GlassCard style={styles.quickStatCard}>
+                <Text style={[typography.displayMedium, { color: theme.text }]}>{stats.staffOnDuty}</Text>
+                <Text style={[typography.bodySmall, { color: theme.textSecondary, marginTop: spacing.xs }]}>Staff on Duty</Text>
+              </GlassCard>
+              <GlassCard style={styles.quickStatCard}>
+                <Text style={[typography.displayMedium, { color: theme.text }]}>
+                  {stats.tablesOccupied}/{stats.totalTables}
+                </Text>
+                <Text style={[typography.bodySmall, { color: theme.textSecondary, marginTop: spacing.xs }]}>Tables</Text>
+              </GlassCard>
+            </View>
+          </>
+        )}
 
         {/* Low Stock Alerts */}
         {lowStockItems.length > 0 && (
@@ -409,7 +523,7 @@ export default function DashboardScreen() {
           ]).map((action) => (
             <Pressable
               key={action.label}
-              style={({ pressed }) => [{ opacity: pressed ? 0.8 : 1, width: '48%' }]}
+              style={({ pressed }) => [{ opacity: pressed ? 0.8 : 1, width: isTablet ? '23%' : '48%' }]}
               onPress={() => router.push(action.route as any)}
             >
               <GlassCard style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.md }}>

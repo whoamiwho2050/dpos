@@ -17,6 +17,7 @@ import { useApi } from '@/hooks/useApi';
 import { useSocketEvent } from '@/hooks/useSocket';
 import { OfflineBanner } from '@/components/common/OfflineBanner';
 import { useTheme, typography, spacing, radius } from '@/lib/theme';
+import { useIsTablet } from '@/lib/useDeviceType';
 
 // ---------------------------------------------------------------------------
 // Types
@@ -96,6 +97,7 @@ function formatTime(dateStr: string): string {
 // ---------------------------------------------------------------------------
 export default function TablesScreen() {
   const theme = useTheme();
+  const isTablet = useIsTablet();
   const styles = createStyles(theme);
 
   const STATUS_COLORS: Record<TableStatus, string> = {
@@ -405,7 +407,7 @@ export default function TablesScreen() {
 
       {/* Floor Plan Grid */}
       <ScrollView
-        contentContainerStyle={styles.floorPlan}
+        contentContainerStyle={[styles.floorPlan, isTablet && { paddingBottom: 12 }]}
         refreshControl={
           <RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={theme.accent} />
         }
@@ -422,6 +424,7 @@ export default function TablesScreen() {
                 style={({ pressed }) => [
                   styles.tableCell,
                   { borderColor: statusColor },
+                  isTablet && { width: '18%' },
                   pressed && !isBlocked && styles.tableCellPressed,
                   isBlocked && { opacity: 0.4 },
                 ]}
