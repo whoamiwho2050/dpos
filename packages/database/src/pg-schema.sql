@@ -832,6 +832,36 @@ CREATE TABLE IF NOT EXISTS kitchen_item_batches (
   produced_by INTEGER REFERENCES users(id)
 );
 
+CREATE TABLE IF NOT EXISTS inventory_counts (
+  id SERIAL PRIMARY KEY,
+  tenant_id INTEGER NOT NULL REFERENCES tenants(id),
+  status TEXT NOT NULL DEFAULT 'draft',
+  scope_type TEXT NOT NULL DEFAULT 'all',
+  scope_value TEXT,
+  created_by INTEGER REFERENCES users(id),
+  approved_by INTEGER REFERENCES users(id),
+  started_at TIMESTAMPTZ DEFAULT NOW(),
+  completed_at TIMESTAMPTZ,
+  notes TEXT
+);
+COMMENT ON TABLE inventory_counts IS 'Physical inventory count sessions for reconciliation';
+
+CREATE TABLE IF NOT EXISTS inventory_count_lines (
+  id SERIAL PRIMARY KEY,
+  count_id INTEGER NOT NULL REFERENCES inventory_counts(id) ON DELETE CASCADE,
+  kitchen_item_id INTEGER NOT NULL REFERENCES kitchen_items(id),
+  system_quantity DOUBLE PRECISION NOT NULL,
+  counted_quantity DOUBLE PRECISION,
+  adjustments_during_count DOUBLE PRECISION DEFAULT 0,
+  variance DOUBLE PRECISION,
+  variance_pct DOUBLE PRECISION,
+  notes TEXT,
+  counted_by INTEGER REFERENCES users(id),
+  counted_at TIMESTAMPTZ,
+  UNIQUE(count_id, kitchen_item_id)
+);
+COMMENT ON TABLE inventory_count_lines IS 'Per-item lines within a count session';
+
 CREATE TABLE IF NOT EXISTS recipes (
   id SERIAL PRIMARY KEY,
   tenant_id INTEGER NOT NULL REFERENCES tenants(id),
