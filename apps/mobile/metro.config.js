@@ -18,4 +18,16 @@ config.resolver.nodeModulesPaths = [
 // Force resolving nested packages to the root
 config.resolver.disableHierarchicalLookup = true;
 
+// In monorepo, expo/AppEntry.js resolves ../../App relative to root node_modules.
+// Redirect it to our local index.js which imports expo-router/entry.
+config.resolver.resolveRequest = (context, moduleName, platform) => {
+  if (moduleName === 'expo/AppEntry') {
+    return {
+      filePath: path.resolve(projectRoot, 'index.js'),
+      type: 'sourceFile',
+    };
+  }
+  return context.resolveRequest(context, moduleName, platform);
+};
+
 module.exports = config;
