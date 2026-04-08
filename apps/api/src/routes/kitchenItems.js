@@ -527,6 +527,20 @@ module.exports = (db, { authenticateToken, requirePermission, emitUpdate }) => {
       emitUpdate(req.tenantId, 'kitchen-item-prepped', result);
       res.json(result);
     } catch (err) {
+      if (err instanceof VersionConflictError) {
+        return res.status(409).json({
+          error: 'conflict',
+          message: 'Item was modified by another user',
+          current: err.currentItem,
+        });
+      }
+      if (err.statusCode === 422) {
+        return res.status(422).json({
+          error: 'insufficient_stock',
+          message: err.message,
+          shortages: err.shortages,
+        });
+      }
       res.status(500).json({ error: err.message });
     }
   });

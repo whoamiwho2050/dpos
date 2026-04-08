@@ -382,54 +382,66 @@ async function reverseForCancellation(db, menuItemId, quantitySold, orderId, ten
  * @returns {Promise<object>} { produced, consumed: [...] }
  */
 async function completePrepProduction(db, kitchenItemId, quantityProduced, tenantId, userId) {
-  const item = await dbGet(db, `SELECT * FROM kitchen_items WHERE id = ?`, [kitchenItemId]);
-  if (!item) throw new Error(`Kitchen item ${kitchenItemId} not found`);
+  return withTransaction(db, async () => {
+    const item = await dbGet(db, `SELECT * FROM kitchen_items WHERE id = ?`, [kitchenItemId]);
+    if (!item) throw new Error(`Kitchen item ${kitchenItemId} not found`);
 
-  // Deduct raw materials through BOM
-  const rawMaterials = await explodeBOM(db, kitchenItemId, quantityProduced, { ignoreOnHand: true });
-  const consumed = [];
+    // Pre-flight: check raw material availability
+    const availability = await checkAvailability(db, kitchenItemId, quantityProduced);
+    if (!availability.available) {
+      const err = new Error('Insufficient raw materials for prep');
+      err.shortages = availability.shortages;
+      err.statusCode = 422;
+      throw err;
+    }
 
-  for (const raw of rawMaterials) {
-    const rawItem = await dbGet(db, `SELECT id, quantity_on_hand, cost_per_unit FROM kitchen_items WHERE id = ?`, [raw.kitchenItemId]);
-    if (!rawItem) continue;
+    // Deduct raw materials through BOM
+    const rawMaterials = await explodeBOM(db, kitchenItemId, quantityProduced, { ignoreOnHand: true });
+    const consumed = [];
+    const groupId = `prep:${kitchenItemId}:${Date.now()}`;
 
-    const qtyBefore = rawItem.quantity_on_hand || 0;
-    const qtyAfter = qtyBefore - raw.quantity;
+    for (const raw of rawMaterials) {
+      const rawItem = await dbGet(db, `SELECT id, quantity_on_hand, cost_per_unit, version FROM kitchen_items WHERE id = ?`, [raw.kitchenItemId]);
+      if (!rawItem) continue;
+
+      const qtyBefore = rawItem.quantity_on_hand || 0;
+      const qtyAfter = qtyBefore - raw.quantity;
+      const wentNegative = qtyAfter < 0;
+
+      await versionedQuantityUpdate(db, rawItem.id, qtyAfter, rawItem.version);
+
+      await dbRun(db,
+        `INSERT INTO inventory_transactions (kitchen_item_id, quantity_change, quantity_before, quantity_after, transaction_type, reference_type, cost_at_transaction, notes, user_id, tenant_id, went_negative, group_id)
+         VALUES (?, ?, ?, ?, 'production_consume', 'prep', ?, ?, ?, ?, ?, ?)`,
+        [rawItem.id, -raw.quantity, qtyBefore, qtyAfter, rawItem.cost_per_unit || 0, `Consumed for ${item.name}`, userId, tenantId, wentNegative ? 1 : 0, groupId]);
+
+      await trackCountAdjustment(db, rawItem.id, -raw.quantity, tenantId);
+      consumed.push({ kitchenItemId: rawItem.id, name: raw.name, quantity: raw.quantity });
+    }
+
+    // Add to produced item's on-hand
+    const prodBefore = item.quantity_on_hand || 0;
+    const prodAfter = prodBefore + quantityProduced;
+
+    await versionedQuantityUpdate(db, kitchenItemId, prodAfter, item.version);
 
     await dbRun(db,
-      `UPDATE kitchen_items SET quantity_on_hand = ?, updated_at = CURRENT_TIMESTAMP WHERE id = ?`,
-      [qtyAfter, rawItem.id]);
+      `INSERT INTO inventory_transactions (kitchen_item_id, quantity_change, quantity_before, quantity_after, transaction_type, reference_type, cost_at_transaction, notes, user_id, tenant_id, group_id)
+       VALUES (?, ?, ?, ?, 'production', 'prep', ?, ?, ?, ?, ?)`,
+      [kitchenItemId, quantityProduced, prodBefore, prodAfter, item.computed_cost_per_unit || 0, `Prepped ${quantityProduced} ${item.unit || 'units'}`, userId, tenantId, groupId]);
 
-    await dbRun(db,
-      `INSERT INTO inventory_transactions (kitchen_item_id, quantity_change, quantity_before, quantity_after, transaction_type, reference_type, cost_at_transaction, notes, user_id, tenant_id)
-       VALUES (?, ?, ?, ?, 'production_consume', 'prep', ?, ?, ?, ?)`,
-      [rawItem.id, -raw.quantity, qtyBefore, qtyAfter, rawItem.cost_per_unit || 0, `Consumed for ${item.name}`, userId, tenantId]);
+    await trackCountAdjustment(db, kitchenItemId, quantityProduced, tenantId);
 
-    consumed.push({ kitchenItemId: rawItem.id, name: raw.name, quantity: raw.quantity });
-  }
+    // Create batch if shelf life is tracked
+    if (item.shelf_life_hours) {
+      await dbRun(db,
+        `INSERT INTO kitchen_item_batches (kitchen_item_id, quantity, cost_per_unit, produced_by, tenant_id)
+         VALUES (?, ?, ?, ?, ?)`,
+        [kitchenItemId, quantityProduced, item.computed_cost_per_unit || 0, userId, tenantId]);
+    }
 
-  // Add to produced item's on-hand
-  const prodBefore = item.quantity_on_hand || 0;
-  const prodAfter = prodBefore + quantityProduced;
-
-  await dbRun(db,
-    `UPDATE kitchen_items SET quantity_on_hand = ?, updated_at = CURRENT_TIMESTAMP WHERE id = ?`,
-    [prodAfter, kitchenItemId]);
-
-  await dbRun(db,
-    `INSERT INTO inventory_transactions (kitchen_item_id, quantity_change, quantity_before, quantity_after, transaction_type, reference_type, cost_at_transaction, notes, user_id, tenant_id)
-     VALUES (?, ?, ?, ?, 'production', 'prep', ?, ?, ?, ?)`,
-    [kitchenItemId, quantityProduced, prodBefore, prodAfter, item.computed_cost_per_unit || 0, `Prepped ${quantityProduced} ${item.unit || 'units'}`, userId, tenantId]);
-
-  // Create batch if shelf life is tracked
-  if (item.shelf_life_hours) {
-    await dbRun(db,
-      `INSERT INTO kitchen_item_batches (kitchen_item_id, quantity, cost_per_unit, produced_by, tenant_id)
-       VALUES (?, ?, ?, ?, ?)`,
-      [kitchenItemId, quantityProduced, item.computed_cost_per_unit || 0, userId, tenantId]);
-  }
-
-  return { produced: { kitchenItemId, name: item.name, quantity: quantityProduced }, consumed };
+    return { produced: { kitchenItemId, name: item.name, quantity: quantityProduced }, consumed };
+  });
 }
 
 // ─── cycle detection ────────────────────────────────────────────────────────
