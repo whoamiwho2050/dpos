@@ -1,3 +1,2 @@
-// Monorepo fallback: expo/AppEntry.js imports ../../App relative to
-// node_modules/expo/, which resolves here. Re-export expo-router entry.
-import 'expo-router/entry';
+import { App } from 'expo-router/build/qualified-entry';
+export default App;
