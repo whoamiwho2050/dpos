@@ -35,6 +35,70 @@ function dbRun(db, sql, params = []) {
   });
 }
 
+// ─── transaction helper ────────────────────────────────────────────────────
+
+/**
+ * Run callback inside a SQLite transaction.
+ * Uses BEGIN IMMEDIATE to acquire write lock upfront (prevents deadlocks).
+ * Rolls back on error; commits on success.
+ */
+async function withTransaction(db, callback) {
+  await dbRun(db, 'BEGIN IMMEDIATE');
+  try {
+    const result = await callback();
+    await dbRun(db, 'COMMIT');
+    return result;
+  } catch (err) {
+    await dbRun(db, 'ROLLBACK').catch(() => {});
+    throw err;
+  }
+}
+
+// ─── versioned update helpers ──────────────────────────────────────────────
+
+class VersionConflictError extends Error {
+  constructor(itemId, currentItem) {
+    super(`Version conflict on kitchen_items id=${itemId}`);
+    this.name = 'VersionConflictError';
+    this.currentItem = currentItem;
+  }
+}
+
+/**
+ * Update quantity_on_hand with optimistic locking.
+ * Throws VersionConflictError if version doesn't match.
+ */
+async function versionedQuantityUpdate(db, itemId, newQuantity, expectedVersion) {
+  const result = await dbRun(db,
+    `UPDATE kitchen_items
+     SET quantity_on_hand = ?, version = version + 1, updated_at = CURRENT_TIMESTAMP
+     WHERE id = ? AND version = ?`,
+    [newQuantity, itemId, expectedVersion]);
+
+  if (result.changes === 0) {
+    const current = await dbGet(db, `SELECT * FROM kitchen_items WHERE id = ?`, [itemId]);
+    throw new VersionConflictError(itemId, current);
+  }
+
+  return { version: expectedVersion + 1 };
+}
+
+/**
+ * Track inventory change against active count sessions.
+ * If an active count includes this item, increment adjustments_during_count.
+ */
+async function trackCountAdjustment(db, kitchenItemId, quantityChange, tenantId) {
+  await dbRun(db,
+    `UPDATE inventory_count_lines
+     SET adjustments_during_count = adjustments_during_count + ?
+     WHERE kitchen_item_id = ?
+       AND count_id IN (
+         SELECT id FROM inventory_counts
+         WHERE tenant_id = ? AND status IN ('draft', 'in_progress', 'pending_review')
+       )`,
+    [quantityChange, kitchenItemId, tenantId]);
+}
+
 // ─── BOM explosion ──────────────────────────────────────────────────────────
 
 /**
@@ -581,6 +645,11 @@ module.exports = {
   calculateRawMaterialDemand,
   checkAvailability,
   menuItemFoodCost,
+  // robustness helpers
+  withTransaction,
+  versionedQuantityUpdate,
+  trackCountAdjustment,
+  VersionConflictError,
   // helpers exposed for routes
   dbAll, dbGet, dbRun,
   MAX_BOM_DEPTH
