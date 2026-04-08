@@ -1,3 +1,4 @@
+import { Platform } from 'react-native';
 import * as SecureStore from 'expo-secure-store';
 
 const KEYS = {
@@ -10,56 +11,81 @@ const KEYS = {
   TENANT_SLUG: 'tkawa_tenant_slug',
 } as const;
 
+const isWeb = Platform.OS === 'web';
+
+async function getItem(key: string): Promise<string | null> {
+  if (isWeb) {
+    return localStorage.getItem(key);
+  }
+  return SecureStore.getItemAsync(key);
+}
+
+async function setItem(key: string, value: string): Promise<void> {
+  if (isWeb) {
+    localStorage.setItem(key, value);
+    return;
+  }
+  await SecureStore.setItemAsync(key, value);
+}
+
+async function deleteItem(key: string): Promise<void> {
+  if (isWeb) {
+    localStorage.removeItem(key);
+    return;
+  }
+  await SecureStore.deleteItemAsync(key);
+}
+
 export async function getToken(): Promise<string | null> {
-  return SecureStore.getItemAsync(KEYS.ACCESS_TOKEN);
+  return getItem(KEYS.ACCESS_TOKEN);
 }
 
 export async function setToken(token: string): Promise<void> {
-  await SecureStore.setItemAsync(KEYS.ACCESS_TOKEN, token);
+  await setItem(KEYS.ACCESS_TOKEN, token);
 }
 
 export async function getRefreshToken(): Promise<string | null> {
-  return SecureStore.getItemAsync(KEYS.REFRESH_TOKEN);
+  return getItem(KEYS.REFRESH_TOKEN);
 }
 
 export async function setRefreshToken(token: string): Promise<void> {
-  await SecureStore.setItemAsync(KEYS.REFRESH_TOKEN, token);
+  await setItem(KEYS.REFRESH_TOKEN, token);
 }
 
 export async function getTerminalId(): Promise<string | null> {
-  return SecureStore.getItemAsync(KEYS.TERMINAL_ID);
+  return getItem(KEYS.TERMINAL_ID);
 }
 
 export async function setTerminalId(id: string): Promise<void> {
-  await SecureStore.setItemAsync(KEYS.TERMINAL_ID, id);
+  await setItem(KEYS.TERMINAL_ID, id);
 }
 
 export async function getTerminalCode(): Promise<string | null> {
-  return SecureStore.getItemAsync(KEYS.TERMINAL_CODE);
+  return getItem(KEYS.TERMINAL_CODE);
 }
 
 export async function setTerminalCode(code: string): Promise<void> {
-  await SecureStore.setItemAsync(KEYS.TERMINAL_CODE, code);
+  await setItem(KEYS.TERMINAL_CODE, code);
 }
 
 export async function getLastUser(): Promise<string | null> {
-  return SecureStore.getItemAsync(KEYS.LAST_USER);
+  return getItem(KEYS.LAST_USER);
 }
 
 export async function setLastUser(username: string): Promise<void> {
-  await SecureStore.setItemAsync(KEYS.LAST_USER, username);
+  await setItem(KEYS.LAST_USER, username);
 }
 
 export async function getTenantSlug(): Promise<string | null> {
-  return SecureStore.getItemAsync(KEYS.TENANT_SLUG);
+  return getItem(KEYS.TENANT_SLUG);
 }
 
 export async function setTenantSlug(slug: string): Promise<void> {
-  await SecureStore.setItemAsync(KEYS.TENANT_SLUG, slug);
+  await setItem(KEYS.TENANT_SLUG, slug);
 }
 
 export async function clearAll(): Promise<void> {
   await Promise.all(
-    Object.values(KEYS).map((key) => SecureStore.deleteItemAsync(key))
+    Object.values(KEYS).map((key) => deleteItem(key))
   );
 }

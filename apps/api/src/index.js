@@ -67,7 +67,7 @@ app.use(
       if (allowedFrontendOrigins.includes(origin)) return callback(null, true);
       if (
         process.env.NODE_ENV !== 'production' &&
-        /^http:\/\/(localhost|127\.0\.0\.1)(?::\d+)?$/.test(origin)
+        /^http:\/\/(localhost|127\.0\.0\.1|192\.168\.\d+\.\d+)(?::\d+)?$/.test(origin)
       ) {
         return callback(null, true);
       }
