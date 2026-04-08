@@ -74,6 +74,7 @@ export default function InventoryDetail({ itemId, allItems, onRefresh }) {
         quantity_change: parseFloat(adjustForm.qty),
         transaction_type: adjustForm.reason,
         notes: adjustForm.notes,
+        version: item.version,
       });
       setAdjusting(false);
       setAdjustForm({ qty: '', reason: 'adjustment', notes: '' });
@@ -81,6 +82,16 @@ export default function InventoryDetail({ itemId, allItems, onRefresh }) {
       onRefresh();
       toast.success('Stock adjusted');
     } catch (err) {
+      if (err.response?.status === 409) {
+        toast.error('This item was updated by someone else. Refreshing...');
+        load();
+        return;
+      }
+      if (err.response?.status === 422 && err.response?.data?.error === 'insufficient_stock') {
+        const { available, requested } = err.response.data;
+        toast.error(`Insufficient stock: ${available} available, ${requested} requested`);
+        return;
+      }
       toast.error('Adjustment failed');
     }
   };
@@ -94,6 +105,21 @@ export default function InventoryDetail({ itemId, allItems, onRefresh }) {
       onRefresh();
       toast.success(`Prepped ${qty} units`);
     } catch (err) {
+      if (err.response?.status === 409) {
+        toast.error('Item was updated by someone else. Please refresh and try again.');
+        load();
+        return;
+      }
+      if (err.response?.status === 422) {
+        const shortages = err.response?.data?.shortages;
+        if (shortages?.length) {
+          const shortageList = shortages.map(s => `${s.name}: need ${s.needed}, have ${s.available}`).join(', ');
+          toast.error(`Insufficient materials: ${shortageList}`);
+        } else {
+          toast.error(err.response?.data?.message || 'Insufficient materials for prep');
+        }
+        return;
+      }
       toast.error(err.response?.data?.error || 'Prep failed');
     }
   };
