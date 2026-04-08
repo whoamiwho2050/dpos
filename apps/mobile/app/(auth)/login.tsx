@@ -2,19 +2,23 @@ import React, { useState } from 'react';
 import {
   View,
   Text,
-  TextInput,
   Pressable,
   StyleSheet,
-  ActivityIndicator,
   KeyboardAvoidingView,
   Platform,
   ScrollView,
 } from 'react-native';
 import { Link } from 'expo-router';
 import { useAuth } from '@/contexts/AuthContext';
+import { useTheme, typography, spacing } from '@/lib/theme';
+import { GlassCard } from '@/components/ui/GlassCard';
+import { Button } from '@/components/ui/Button';
+import { Input } from '@/components/ui/Input';
+import { Icon } from '@/components/ui/Icon';
 
 export default function LoginScreen() {
   const { login, isLoading, error, clearError } = useAuth();
+  const theme = useTheme();
   const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
 
@@ -29,89 +33,102 @@ export default function LoginScreen() {
 
   return (
     <KeyboardAvoidingView
-      style={styles.container}
+      style={[styles.container, { backgroundColor: theme.background }]}
       behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
     >
       <ScrollView
         contentContainerStyle={styles.scrollContent}
         keyboardShouldPersistTaps="handled"
       >
+        {/* Logo */}
         <View style={styles.logoSection}>
-          <View style={styles.logoCircle}>
-            <Text style={styles.logoText}>T</Text>
-          </View>
-          <Text style={styles.appName}>tkawa POS</Text>
-          <Text style={styles.tagline}>Restaurant Management System</Text>
+          <GlassCard
+            intensity="high"
+            style={{
+              width: 80,
+              height: 80,
+              borderRadius: 24,
+              justifyContent: 'center',
+              alignItems: 'center',
+              padding: 0,
+            }}
+          >
+            <Text style={[styles.logoText, { color: theme.accent }]}>T</Text>
+          </GlassCard>
+          <Text style={[typography.displayMedium, { color: theme.text, marginTop: spacing.lg }]}>
+            tkawa POS
+          </Text>
+          <Text style={[typography.bodyMedium, { color: theme.textMuted, marginTop: spacing.xs }]}>
+            Restaurant Management System
+          </Text>
         </View>
 
-        <View style={styles.form}>
+        {/* Form */}
+        <GlassCard style={styles.formCard}>
           {error && (
-            <Pressable style={styles.errorBanner} onPress={clearError}>
-              <Text style={styles.errorText}>{error}</Text>
-              <Text style={styles.errorDismiss}>Dismiss</Text>
+            <Pressable
+              style={[styles.errorBanner, { backgroundColor: theme.errorBg }]}
+              onPress={clearError}
+            >
+              <Icon name="AlertCircle" size={16} color={theme.error} />
+              <Text style={[typography.bodyMedium, { color: theme.error, flex: 1 }]}>
+                {error}
+              </Text>
+              <Text style={[typography.bodySmall, { color: theme.error, opacity: 0.7 }]}>
+                Dismiss
+              </Text>
             </Pressable>
           )}
 
-          <View style={styles.inputGroup}>
-            <Text style={styles.label}>Username or Email</Text>
-            <TextInput
-              style={styles.input}
-              value={username}
-              onChangeText={setUsername}
-              placeholder="Enter username or email"
-              placeholderTextColor="#555"
-              autoCapitalize="none"
-              autoCorrect={false}
-              returnKeyType="next"
-              editable={!isLoading}
-            />
-          </View>
+          <Input
+            label="Username or Email"
+            value={username}
+            onChangeText={setUsername}
+            placeholder="Enter username or email"
+            autoCapitalize="none"
+            autoCorrect={false}
+            returnKeyType="next"
+            editable={!isLoading}
+          />
 
-          <View style={styles.inputGroup}>
-            <Text style={styles.label}>Password</Text>
-            <TextInput
-              style={styles.input}
-              value={password}
-              onChangeText={setPassword}
-              placeholder="Enter password"
-              placeholderTextColor="#555"
-              secureTextEntry
-              returnKeyType="done"
-              onSubmitEditing={handleLogin}
-              editable={!isLoading}
-            />
-          </View>
+          <Input
+            label="Password"
+            value={password}
+            onChangeText={setPassword}
+            placeholder="Enter password"
+            secureTextEntry
+            returnKeyType="done"
+            onSubmitEditing={handleLogin}
+            editable={!isLoading}
+          />
 
-          <Pressable
-            style={({ pressed }) => [
-              styles.loginButton,
-              pressed && styles.loginButtonPressed,
-              isLoading && styles.loginButtonDisabled,
-            ]}
+          <Button
+            label="Log In"
             onPress={handleLogin}
-            disabled={isLoading || !username.trim() || !password.trim()}
-          >
-            {isLoading ? (
-              <ActivityIndicator color="#fff" />
-            ) : (
-              <Text style={styles.loginButtonText}>Log In</Text>
-            )}
-          </Pressable>
+            variant="primary"
+            size="lg"
+            loading={isLoading}
+            disabled={!username.trim() || !password.trim()}
+          />
 
           <View style={styles.links}>
             <Link href="/(auth)/terminal-setup" asChild>
               <Pressable>
-                <Text style={styles.linkText}>Set Up Terminal</Text>
+                <Text style={[typography.labelLarge, { color: theme.accent }]}>
+                  Set Up Terminal
+                </Text>
               </Pressable>
             </Link>
 
             <Link href="/(auth)/signup" asChild>
               <Pressable>
-                <Text style={styles.linkText}>Create Account</Text>
+                <Text style={[typography.labelLarge, { color: theme.accent }]}>
+                  Create Account
+                </Text>
               </Pressable>
             </Link>
           </View>
-        </View>
+        </GlassCard>
       </ScrollView>
     </KeyboardAvoidingView>
   );
@@ -120,7 +137,6 @@ export default function LoginScreen() {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: '#1a1a2e',
   },
   scrollContent: {
     flexGrow: 1,
@@ -131,95 +147,23 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     marginBottom: 48,
   },
-  logoCircle: {
-    width: 80,
-    height: 80,
-    borderRadius: 40,
-    backgroundColor: '#6c63ff',
-    justifyContent: 'center',
-    alignItems: 'center',
-    marginBottom: 16,
-  },
   logoText: {
-    color: '#fff',
     fontSize: 36,
-    fontWeight: 'bold',
+    fontWeight: '800',
   },
-  appName: {
-    color: '#fff',
-    fontSize: 28,
-    fontWeight: 'bold',
-  },
-  tagline: {
-    color: '#8888aa',
-    fontSize: 14,
-    marginTop: 4,
-  },
-  form: {
+  formCard: {
     gap: 16,
   },
   errorBanner: {
-    backgroundColor: '#ef5350',
     borderRadius: 10,
     padding: 14,
     flexDirection: 'row',
-    justifyContent: 'space-between',
     alignItems: 'center',
-  },
-  errorText: {
-    color: '#fff',
-    fontSize: 14,
-    flex: 1,
-  },
-  errorDismiss: {
-    color: '#ffcdd2',
-    fontSize: 12,
-    fontWeight: '600',
-    marginLeft: 12,
-  },
-  inputGroup: {
-    gap: 6,
-  },
-  label: {
-    color: '#8888aa',
-    fontSize: 13,
-    fontWeight: '600',
-  },
-  input: {
-    backgroundColor: '#16213e',
-    borderWidth: 1,
-    borderColor: '#2d2d44',
-    borderRadius: 10,
-    padding: 14,
-    color: '#fff',
-    fontSize: 16,
-  },
-  loginButton: {
-    backgroundColor: '#6c63ff',
-    borderRadius: 12,
-    paddingVertical: 16,
-    alignItems: 'center',
-    marginTop: 8,
-  },
-  loginButtonPressed: {
-    backgroundColor: '#5a52e0',
-  },
-  loginButtonDisabled: {
-    opacity: 0.6,
-  },
-  loginButtonText: {
-    color: '#fff',
-    fontSize: 17,
-    fontWeight: 'bold',
+    gap: 10,
   },
   links: {
     flexDirection: 'row',
     justifyContent: 'space-between',
-    marginTop: 16,
-  },
-  linkText: {
-    color: '#6c63ff',
-    fontSize: 14,
-    fontWeight: '600',
+    marginTop: 8,
   },
 });

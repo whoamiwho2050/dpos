@@ -1,88 +1,31 @@
 import { Tabs } from 'expo-router';
-import { View, Text, StyleSheet } from 'react-native';
+import { FloatingTabBar } from '@/components/navigation/FloatingTabBar';
+import { darkColors } from '@/lib/theme';
+import type { IconName } from '@/components/ui/Icon';
 
-function TabIcon({ label, color, focused }: { label: string; color: string; focused: boolean }) {
-  const icons: Record<string, string> = {
-    POS: 'S',
-    Orders: 'O',
-    Tables: 'T',
-    Dashboard: 'D',
-    More: '...',
-  };
-
-  return (
-    <View style={[styles.iconContainer, focused && styles.iconContainerActive]}>
-      <Text style={[styles.iconText, { color }]}>{icons[label] || '?'}</Text>
-    </View>
-  );
-}
+const TAB_CONFIG: Record<string, { iconName: IconName; label: string }> = {
+  pos: { iconName: 'Monitor', label: 'POS' },
+  orders: { iconName: 'ClipboardList', label: 'Orders' },
+  tables: { iconName: 'LayoutGrid', label: 'Tables' },
+  dashboard: { iconName: 'TrendingUp', label: 'Dashboard' },
+  more: { iconName: 'MoreHorizontal', label: 'More' },
+};
 
 export default function StaffLayout() {
   return (
     <Tabs
       screenOptions={{
         headerShown: false,
-        tabBarStyle: {
-          backgroundColor: '#1a1a2e',
-          borderTopColor: '#2d2d44',
-          borderTopWidth: 1,
-          height: 60,
-          paddingBottom: 8,
-          paddingTop: 4,
-        },
-        tabBarActiveTintColor: '#6c63ff',
-        tabBarInactiveTintColor: '#8888aa',
-        tabBarLabelStyle: {
-          fontSize: 11,
-          fontWeight: '600',
-        },
+        tabBarStyle: { position: 'absolute', elevation: 0, borderTopWidth: 0 },
       }}
+      tabBar={(props) => <FloatingTabBar {...props} tabConfig={TAB_CONFIG} />}
+      sceneContainerStyle={{ backgroundColor: darkColors.background }}
     >
-      <Tabs.Screen
-        name="pos"
-        options={{
-          title: 'POS',
-          tabBarIcon: ({ color, focused }) => (
-            <TabIcon label="POS" color={color} focused={focused} />
-          ),
-        }}
-      />
-      <Tabs.Screen
-        name="orders"
-        options={{
-          title: 'Orders',
-          tabBarIcon: ({ color, focused }) => (
-            <TabIcon label="Orders" color={color} focused={focused} />
-          ),
-        }}
-      />
-      <Tabs.Screen
-        name="tables"
-        options={{
-          title: 'Tables',
-          tabBarIcon: ({ color, focused }) => (
-            <TabIcon label="Tables" color={color} focused={focused} />
-          ),
-        }}
-      />
-      <Tabs.Screen
-        name="dashboard"
-        options={{
-          title: 'Dashboard',
-          tabBarIcon: ({ color, focused }) => (
-            <TabIcon label="Dashboard" color={color} focused={focused} />
-          ),
-        }}
-      />
-      <Tabs.Screen
-        name="more"
-        options={{
-          title: 'More',
-          tabBarIcon: ({ color, focused }) => (
-            <TabIcon label="More" color={color} focused={focused} />
-          ),
-        }}
-      />
+      <Tabs.Screen name="pos" options={{ title: 'POS' }} />
+      <Tabs.Screen name="orders" options={{ title: 'Orders' }} />
+      <Tabs.Screen name="tables" options={{ title: 'Tables' }} />
+      <Tabs.Screen name="dashboard" options={{ title: 'Dashboard' }} />
+      <Tabs.Screen name="more" options={{ title: 'More' }} />
       {/* Hide sub-screens from tab bar */}
       <Tabs.Screen name="menu" options={{ href: null }} />
       <Tabs.Screen name="inventory" options={{ href: null }} />
@@ -116,20 +59,3 @@ export default function StaffLayout() {
     </Tabs>
   );
 }
-
-const styles = StyleSheet.create({
-  iconContainer: {
-    width: 28,
-    height: 28,
-    borderRadius: 6,
-    justifyContent: 'center',
-    alignItems: 'center',
-  },
-  iconContainerActive: {
-    backgroundColor: 'rgba(108, 99, 255, 0.15)',
-  },
-  iconText: {
-    fontSize: 14,
-    fontWeight: 'bold',
-  },
-});
