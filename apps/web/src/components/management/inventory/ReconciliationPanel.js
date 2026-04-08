@@ -81,7 +81,7 @@ export default function ReconciliationPanel() {
 
   const handleApprove = async () => {
     if (!selectedCount) return;
-    if (!confirm('Apply all counted quantities to inventory? This cannot be undone.')) return;
+    if (!window.confirm('Apply all counted quantities to inventory? This cannot be undone.')) return;
     try {
       const res = await inventoryCountsAPI.approve(selectedCount.id);
       toast.success(`Reconciliation applied: ${res.data.adjustedCount} items adjusted`);
