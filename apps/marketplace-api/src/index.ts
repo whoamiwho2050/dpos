@@ -9,6 +9,8 @@ import { getPool } from './db/pool';
 import { authenticateToken } from './middleware/auth';
 import { errorHandler, notFoundHandler } from './middleware/errorHandler';
 import authRoutes from './routes/auth';
+import venueRoutes from './routes/venues';
+import dealRoutes from './routes/deals';
 
 const app = express();
 const server = http.createServer(app);
@@ -60,8 +62,8 @@ const pool = getPool();
 
 // Routes will be mounted here as they are built:
 app.use('/', authRoutes(pool, { authLimiter }));
-// app.use('/', venueRoutes(pool));
-// app.use('/', dealRoutes(pool));
+app.use('/', venueRoutes(pool));
+app.use('/', dealRoutes(pool));
 // app.use('/', consumerRoutes(pool));
 // app.use('/', walletRoutes(pool));
 // app.use('/', orderRoutes(pool));
