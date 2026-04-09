@@ -15,17 +15,16 @@ export default function Login() {
     setError('');
     setLoading(true);
     try {
-      const { data } = await api.post('/api/vendor/auth/login', form);
+      const { data } = await api.post('/api/auth/vendor/login', form);
       localStorage.setItem('vendor_token', data.token);
       localStorage.setItem(
         'vendor_user',
         JSON.stringify({
-          id: data.user?.id,
-          email: data.user?.email,
-          name: data.user?.name,
-          role: data.user?.role,
-          venue_name: data.venue?.name || data.user?.venue_name,
-          venue_id: data.venue?.id || data.user?.venue_id,
+          id: data.vendor?.id,
+          email: data.vendor?.email,
+          name: data.vendor?.name,
+          role: data.vendor?.role,
+          venue_id: data.vendor?.venue_id,
         })
       );
       navigate('/');
