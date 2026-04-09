@@ -13080,6 +13080,7 @@ app.use(errorHandler);
     await migrator.run('008', 'multi_terminal', require('./database/migrations/008_multi_terminal'));
     await migrator.run('009', 'pin_auth', require('./database/migrations/009_pin_auth'));
     await migrator.run('010', 'terminal_token', require('./database/migrations/010_terminal_token'));
+    await migrator.run('011', 'marketplace_pos_sync', require('./database/migrations/011_marketplace_pos_sync'));
 
     // Migrate legacy stock/recipes → unified kitchen_items model
     const migrateToKitchenItems = require('./database/migrateToKitchenItems');
@@ -13142,6 +13143,12 @@ app.use(errorHandler);
         }
       );
     }, 24 * 60 * 60 * 1000); // every 24 hours
+
+    // Start marketplace sync scheduler (non-blocking, fire-and-forget)
+    if (process.env.MARKETPLACE_SYNC_ENABLED !== 'false') {
+      const { startScheduler } = require('./services/marketplaceSyncScheduler');
+      startScheduler(db);
+    }
 
     if (process.env.NODE_ENV !== 'test') {
       server.listen(PORT, () => {
