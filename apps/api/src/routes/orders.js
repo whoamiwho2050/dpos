@@ -1,6 +1,7 @@
 const express = require('express');
 const router = express.Router();
 const skipTenantRouterIfSaaS = require('../middleware/skipTenantRouterIfSaaS');
+const marketplaceSync = require('../services/marketplaceSync');
 
 module.exports = (db, deps) => {
 
@@ -555,6 +556,19 @@ router.put('/api/orders/:id/status', (req, res) => {
       });
 
       res.json({ message: 'Order status updated successfully' });
+
+      // Fire-and-forget: sync status to marketplace for marketplace-sourced orders
+      db.get(`SELECT * FROM orders WHERE id = ? AND tenant_id = ?`, [id, req.tenantId], (err, order) => {
+        if (!err && order && (order.source === 'marketplace' || (order.order_number && order.order_number.startsWith('MKT-')))) {
+          const tenantId = req.tenantId;
+          marketplaceSync.syncOrderStatus(order.id, status, tenantId).catch(() => {});
+
+          if (status === 'completed' || status === 'collected') {
+            const totalCents = Math.round((order.total_amount || 0) * 100);
+            marketplaceSync.syncSaleComplete(order.id, totalCents).catch(() => {});
+          }
+        }
+      });
     }
   );
 });
