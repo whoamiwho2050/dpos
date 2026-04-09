@@ -5,6 +5,8 @@ import crypto from 'crypto';
 import { dbGet, dbRun } from '../db/helpers';
 import { signConsumerToken, signVendorToken, requireConsumer, requireVendor } from '../middleware/auth';
 import { RateLimitRequestHandler } from 'express-rate-limit';
+import { checkMultiAccountSignals, recordDeviceFingerprint } from '../services/fraudDetectionService';
+import { log as auditLog } from '../services/auditService';
 
 export default function authRoutes(pool: Pool, deps: { authLimiter: RateLimitRequestHandler }) {
   const router = Router();
@@ -63,6 +65,26 @@ export default function authRoutes(pool: Pool, deps: { authLimiter: RateLimitReq
 
       const consumer = await dbGet(pool, 'SELECT id, email, phone FROM consumers WHERE id = $1', [consumerId]);
       const token = signConsumerToken({ id: consumerId, email: consumer!.email });
+
+      // Fraud checks — non-blocking, fire-and-forget
+      const deviceFingerprint = req.headers['x-device-fingerprint'] as string | undefined;
+      const platform = req.headers['x-device-platform'] as string | undefined;
+      const ip = req.ip;
+
+      checkMultiAccountSignals(pool, email, phone, deviceFingerprint).then((result) => {
+        if (result.flagged) {
+          auditLog(pool, 'system', consumerId, 'multi_account_signal', 'consumer', consumerId,
+            { reasons: result.reasons }, ip, deviceFingerprint);
+        }
+      }).catch(() => {});
+
+      if (deviceFingerprint) {
+        recordDeviceFingerprint(pool, consumerId, deviceFingerprint, platform).catch(() => {});
+      }
+
+      auditLog(pool, 'consumer', consumerId, 'consumer_registered', 'consumer', consumerId,
+        {}, ip, deviceFingerprint).catch(() => {});
+
       res.status(201).json({ token, user: consumer });
     } catch (err: any) {
       res.status(500).json({ error: err.message });

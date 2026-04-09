@@ -2,6 +2,7 @@ import { Router, Request, Response } from 'express';
 import { Pool } from 'pg';
 import { dbGet, dbAll, dbRun } from '../db/helpers';
 import { requireAdmin } from '../middleware/auth';
+import { getAuditLog } from '../services/auditService';
 
 export default function adminRoutes(pool: Pool) {
   const router = Router();
@@ -103,6 +104,60 @@ export default function adminRoutes(pool: Pool) {
         [parseInt(limit as string, 10), parseInt(offset as string, 10)]
       );
       res.json({ consumers });
+    } catch (err: any) {
+      res.status(500).json({ error: err.message });
+    }
+  });
+
+  // --- Audit log ---
+  router.get('/api/admin/audit-log', async (req: Request, res: Response) => {
+    try {
+      const {
+        actor_type, actor_id, action, resource_type, resource_id,
+        limit = '50', offset = '0',
+      } = req.query;
+
+      const result = await getAuditLog(pool, {
+        actorType: actor_type as any,
+        actorId: actor_id ? parseInt(actor_id as string, 10) : undefined,
+        action: action as string | undefined,
+        resourceType: resource_type as string | undefined,
+        resourceId: resource_id ? parseInt(resource_id as string, 10) : undefined,
+        limit: parseInt(limit as string, 10),
+        offset: parseInt(offset as string, 10),
+      });
+
+      res.json(result);
+    } catch (err: any) {
+      res.status(500).json({ error: err.message });
+    }
+  });
+
+  // --- Fraud alerts ---
+  // Returns flagged consumers, flagged venues, and recent anomaly audit entries.
+  router.get('/api/admin/fraud-alerts', async (_req: Request, res: Response) => {
+    try {
+      const [flaggedConsumers, flaggedVenues, recentAnomalies] = await Promise.all([
+        dbAll(pool,
+          `SELECT c.id, c.email, c.name, ct.trust_score, ct.flags, ct.no_show_count, ct.chargeback_count, ct.restricted_until
+           FROM consumer_trust ct JOIN consumers c ON ct.consumer_id = c.id
+           WHERE array_length(ct.flags, 1) > 0 OR ct.trust_score < 50
+           ORDER BY ct.trust_score ASC LIMIT 50`
+        ),
+        dbAll(pool,
+          `SELECT v.id, v.name, v.slug, vt.trust_score, vt.flags, vt.suspended_until, vt.abn_verified
+           FROM venue_trust vt JOIN venues v ON vt.venue_id = v.id
+           WHERE array_length(vt.flags, 1) > 0 OR vt.suspended_until > NOW()
+           ORDER BY vt.trust_score ASC LIMIT 50`
+        ),
+        dbAll(pool,
+          `SELECT * FROM audit_log
+           WHERE action IN ('multi_account_signal', 'redemption_anomaly_flagged')
+           ORDER BY created_at DESC LIMIT 100`
+        ),
+      ]);
+
+      res.json({ flagged_consumers: flaggedConsumers, flagged_venues: flaggedVenues, recent_anomalies: recentAnomalies });
     } catch (err: any) {
       res.status(500).json({ error: err.message });
     }

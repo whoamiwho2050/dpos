@@ -3,6 +3,9 @@ import { Pool } from 'pg';
 import { dbGet, dbAll, dbRun } from '../db/helpers';
 import { requireConsumer } from '../middleware/auth';
 import { validateOfferForClaiming, generateQrToken, generateShortCode } from '../services/offerService';
+import { checkClaimAbuse } from '../services/fraudDetectionService';
+import { isConsumerRestricted } from '../services/trustService';
+import { log as auditLog } from '../services/auditService';
 
 export default function consumerRoutes(pool: Pool) {
   const router = Router();
@@ -14,6 +17,18 @@ export default function consumerRoutes(pool: Pool) {
     const { timeslot_id } = req.body;
 
     try {
+      // Trust score gate — blocks if restricted
+      const restricted = await isConsumerRestricted(pool, consumerId);
+      if (restricted) {
+        return res.status(403).json({ error: 'Account is restricted from claiming deals' });
+      }
+
+      // Abuse check — may also flag high no-show rate (non-blocking aside from trust gate)
+      const abuseCheck = await checkClaimAbuse(pool, consumerId);
+      if (abuseCheck.reasons.includes('consumer_restricted') || abuseCheck.reasons.includes('trust_score_below_threshold')) {
+        return res.status(403).json({ error: 'Account is restricted from claiming deals', reasons: abuseCheck.reasons });
+      }
+
       const validation = await validateOfferForClaiming(pool, offerId, consumerId);
       if (!validation.valid) {
         return res.status(400).json({ error: validation.error });
@@ -31,6 +46,15 @@ export default function consumerRoutes(pool: Pool) {
       );
 
       const claim = await dbGet(pool, 'SELECT * FROM claimed_offers WHERE id = $1', [result.lastId]);
+
+      // Audit log — fire-and-forget
+      auditLog(
+        pool, 'consumer', consumerId, 'deal_claimed', 'claimed_offer', result.lastId ?? null,
+        { offer_id: offerId, timeslot_id: timeslot_id || null },
+        req.ip,
+        req.headers['x-device-fingerprint'] as string | undefined
+      ).catch(() => {});
+
       res.status(201).json({ claim });
     } catch (err: any) {
       res.status(500).json({ error: err.message });

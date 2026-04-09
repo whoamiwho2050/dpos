@@ -2,6 +2,9 @@ import { Router, Request, Response } from 'express';
 import { Pool } from 'pg';
 import { dbGet, dbAll, dbRun } from '../db/helpers';
 import { requireVendor, requireVendorRole } from '../middleware/auth';
+import { checkRedemptionAnomaly } from '../services/fraudDetectionService';
+import { log as auditLog } from '../services/auditService';
+import { sendRedemptionConfirmation } from '../services/notificationService';
 
 export default function vendorRoutes(pool: Pool) {
   const router = Router();
@@ -306,7 +309,35 @@ export default function vendorRoutes(pool: Pool) {
           [claimed_offer_id, req.vendorUser!.venue_id, claim.consumer_id, req.vendorUser!.id, bill_amount_cents || null, discountCents, redemption_type]
         );
         await client.query('COMMIT');
-        res.json({ redemption_id: redemptionResult.rows[0].id, discount_applied_cents: discountCents });
+
+        const redemptionId: number = redemptionResult.rows[0].id;
+
+        // Anomaly detection — fire-and-forget
+        checkRedemptionAnomaly(
+          pool, req.vendorUser!.id, req.vendorUser!.venue_id, claim.consumer_id
+        ).then((result) => {
+          if (result.flagged) {
+            auditLog(pool, 'system', req.vendorUser!.id, 'redemption_anomaly_flagged',
+              'redemption', redemptionId,
+              { reasons: result.reasons, vendor_user_id: req.vendorUser!.id },
+              req.ip);
+          }
+        }).catch(() => {});
+
+        // Audit log — fire-and-forget
+        auditLog(
+          pool, 'vendor', req.vendorUser!.id, 'redemption_confirmed',
+          'redemption', redemptionId,
+          { claimed_offer_id, bill_amount_cents, discount_applied_cents: discountCents, redemption_type },
+          req.ip
+        ).catch(() => {});
+
+        // Consumer confirmation push notification — fire-and-forget
+        sendRedemptionConfirmation(
+          pool, claim.consumer_id, req.vendorUser!.venue_id, discountCents, bill_amount_cents || 0
+        ).catch(() => {});
+
+        res.json({ redemption_id: redemptionId, discount_applied_cents: discountCents });
       } catch (err) {
         await client.query('ROLLBACK');
         throw err;
