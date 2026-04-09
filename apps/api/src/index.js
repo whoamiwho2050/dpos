@@ -482,6 +482,9 @@ app.use('/', marketplaceRoutes);
 const marketplaceVendorRoutes = require('./routes/marketplaceVendor')(db, { authLimiter, authenticateToken });
 app.use('/', marketplaceVendorRoutes);
 
+const posMarketplaceRoutes = require('./routes/posMarketplace')(db, { authenticateToken });
+app.use('/', posMarketplaceRoutes);
+
 app.post(
   '/api/marketplace/webhooks/stripe',
   express.raw({ type: 'application/json' }),
