@@ -1,0 +1,178 @@
+import { Router, Request, Response } from 'express';
+import { Pool } from 'pg';
+import { dbGet, dbRun } from '../db/helpers';
+import { requireSyncKey } from '../middleware/auth';
+import { computeDiscountCents } from '../services/offerService';
+
+export default function syncRoutes(pool: Pool) {
+  const router = Router();
+  router.use(requireSyncKey);
+
+  // --- Incremental menu update from POS ---
+  router.post('/api/sync/menu', async (req: Request, res: Response) => {
+    const { tkawa_tenant_id, categories, items } = req.body;
+    try {
+      const venue = await dbGet(pool, 'SELECT id FROM venues WHERE tkawa_tenant_id = $1', [tkawa_tenant_id]);
+      if (!venue) {
+        res.status(404).json({ error: 'Venue not linked to this tenant' });
+        return;
+      }
+
+      // Upsert categories
+      if (categories) {
+        for (const cat of categories) {
+          const existing = await dbGet(pool,
+            'SELECT id FROM menu_categories WHERE venue_id = $1 AND pos_category_id = $2',
+            [venue.id, cat.pos_id]
+          );
+          if (existing) {
+            await dbRun(pool,
+              'UPDATE menu_categories SET name = $1, sort_order = $2 WHERE id = $3',
+              [cat.name, cat.sort_order || 0, existing.id]
+            );
+          } else {
+            await dbRun(pool,
+              'INSERT INTO menu_categories (venue_id, name, sort_order, pos_category_id) VALUES ($1, $2, $3, $4)',
+              [venue.id, cat.name, cat.sort_order || 0, cat.pos_id]
+            );
+          }
+        }
+      }
+
+      // Upsert items
+      if (items) {
+        for (const item of items) {
+          const catRow = item.pos_category_id
+            ? await dbGet(pool, 'SELECT id FROM menu_categories WHERE venue_id = $1 AND pos_category_id = $2', [venue.id, item.pos_category_id])
+            : null;
+          const existing = await dbGet(pool,
+            'SELECT id FROM menu_items WHERE venue_id = $1 AND pos_item_id = $2',
+            [venue.id, item.pos_id]
+          );
+          if (existing) {
+            await dbRun(pool,
+              `UPDATE menu_items SET name = $1, description = $2, price_cents = $3,
+               category_id = $4, dietary_tags = $5, is_available = $6, updated_at = NOW()
+               WHERE id = $7`,
+              [item.name, item.description, item.price_cents, catRow?.id || null,
+               item.dietary_tags || [], item.is_available ?? true, existing.id]
+            );
+          } else {
+            await dbRun(pool,
+              `INSERT INTO menu_items (venue_id, category_id, name, description, price_cents, dietary_tags, is_available, pos_item_id)
+               VALUES ($1, $2, $3, $4, $5, $6, $7, $8)`,
+              [venue.id, catRow?.id || null, item.name, item.description, item.price_cents,
+               item.dietary_tags || [], item.is_available ?? true, item.pos_id]
+            );
+          }
+        }
+      }
+
+      res.json({ success: true });
+    } catch (err: any) {
+      res.status(500).json({ error: err.message });
+    }
+  });
+
+  // --- Full menu re-sync ---
+  router.post('/api/sync/menu/full', async (req: Request, res: Response) => {
+    const { tkawa_tenant_id } = req.body;
+    try {
+      const venue = await dbGet(pool, 'SELECT id FROM venues WHERE tkawa_tenant_id = $1', [tkawa_tenant_id]);
+      if (!venue) {
+        res.status(404).json({ error: 'Venue not linked' });
+        return;
+      }
+      // Full sync: delegate to the incremental endpoint pattern
+      res.json({ success: true, message: 'Use POST /api/sync/menu for incremental updates' });
+    } catch (err: any) {
+      res.status(500).json({ error: err.message });
+    }
+  });
+
+  // --- Item availability (86'd) ---
+  router.post('/api/sync/availability', async (req: Request, res: Response) => {
+    const { tkawa_tenant_id, pos_item_id, is_available } = req.body;
+    try {
+      const venue = await dbGet(pool, 'SELECT id FROM venues WHERE tkawa_tenant_id = $1', [tkawa_tenant_id]);
+      if (!venue) {
+        res.status(404).json({ error: 'Venue not linked' });
+        return;
+      }
+      await dbRun(pool,
+        'UPDATE menu_items SET is_available = $1, updated_at = NOW() WHERE venue_id = $2 AND pos_item_id = $3',
+        [is_available, venue.id, pos_item_id]
+      );
+      res.json({ success: true });
+    } catch (err: any) {
+      res.status(500).json({ error: err.message });
+    }
+  });
+
+  // --- Order status update from POS ---
+  router.post('/api/sync/order-status', async (req: Request, res: Response) => {
+    const { pos_order_id, status } = req.body;
+    try {
+      await dbRun(pool,
+        'UPDATE takeaway_orders SET status = $1, updated_at = NOW() WHERE pos_order_id = $2',
+        [status, pos_order_id]
+      );
+      res.json({ success: true });
+    } catch (err: any) {
+      res.status(500).json({ error: err.message });
+    }
+  });
+
+  // --- Redemption event from POS ---
+  router.post('/api/sync/redemption', async (req: Request, res: Response) => {
+    const { qr_token, bill_amount_cents, pos_order_id } = req.body;
+    const client = await pool.connect();
+    try {
+      const claim = await dbGet(pool,
+        `SELECT co.*, o.venue_id, o.discount_type, o.discount_value
+         FROM claimed_offers co JOIN offers o ON co.offer_id = o.id
+         WHERE co.qr_token = $1 AND co.status = 'claimed'`,
+        [qr_token]
+      );
+      if (!claim) {
+        res.status(404).json({ error: 'Claim not found' });
+        return;
+      }
+
+      const discountCents = computeDiscountCents(claim, bill_amount_cents || 0);
+
+      await client.query('BEGIN');
+      await client.query(`UPDATE claimed_offers SET status = 'redeemed', redeemed_at = NOW() WHERE id = $1`, [claim.id]);
+      await client.query(`UPDATE offers SET redemption_count = redemption_count + 1 WHERE id = $1`, [claim.offer_id]);
+      await client.query(
+        `INSERT INTO redemptions (claimed_offer_id, venue_id, consumer_id, bill_amount_cents, discount_applied_cents, redemption_type, pos_order_id)
+         VALUES ($1, $2, $3, $4, $5, 'dine_in', $6)`,
+        [claim.id, claim.venue_id, claim.consumer_id, bill_amount_cents, discountCents, pos_order_id || null]
+      );
+      await client.query('COMMIT');
+
+      res.json({ success: true, discount_applied_cents: discountCents });
+    } catch (err: any) {
+      await client.query('ROLLBACK');
+      res.status(500).json({ error: err.message });
+    } finally {
+      client.release();
+    }
+  });
+
+  // --- Sale completion from POS ---
+  router.post('/api/sync/sale-complete', async (req: Request, res: Response) => {
+    const { pos_order_id, total_amount_cents } = req.body;
+    try {
+      await dbRun(pool,
+        'UPDATE takeaway_orders SET status = $1, total_cents = COALESCE($2, total_cents), updated_at = NOW() WHERE pos_order_id = $3',
+        ['collected', total_amount_cents, pos_order_id]
+      );
+      res.json({ success: true });
+    } catch (err: any) {
+      res.status(500).json({ error: err.message });
+    }
+  });
+
+  return router;
+}

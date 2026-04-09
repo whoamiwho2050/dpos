@@ -16,6 +16,9 @@ import walletRoutes from './routes/wallet';
 import orderRoutes from './routes/orders';
 import vendorRoutes from './routes/vendor';
 import vendorOrderRoutes from './routes/vendorOrders';
+import adminRoutes from './routes/admin';
+import syncRoutes from './routes/sync';
+import webhookRoutes from './routes/webhooks';
 
 const app = express();
 const server = http.createServer(app);
@@ -52,6 +55,7 @@ const publicPaths = [
   '/api/venues',
   '/api/deals',
   '/api/webhooks/',
+  '/api/sync/',
 ];
 
 app.use('/api/', (req, res, next) => {
@@ -74,9 +78,9 @@ app.use('/', walletRoutes(pool));
 app.use('/', orderRoutes(pool));
 app.use('/', vendorRoutes(pool));
 app.use('/', vendorOrderRoutes(pool));
-// app.use('/', adminRoutes(pool));
-// app.use('/', syncRoutes(pool));
-// app.use('/', webhookRoutes(pool));
+app.use('/', adminRoutes(pool));
+app.use('/', syncRoutes(pool));
+app.use('/', webhookRoutes(pool));
 
 // --- Error Handling ---
 app.use(notFoundHandler);
