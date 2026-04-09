@@ -8,6 +8,7 @@ import { initializeDatabase } from './db/init';
 import { getPool } from './db/pool';
 import { authenticateToken } from './middleware/auth';
 import { errorHandler, notFoundHandler } from './middleware/errorHandler';
+import authRoutes from './routes/auth';
 
 const app = express();
 const server = http.createServer(app);
@@ -58,7 +59,7 @@ app.use('/api/', (req, res, next) => {
 const pool = getPool();
 
 // Routes will be mounted here as they are built:
-// app.use('/', authRoutes(pool, { authLimiter }));
+app.use('/', authRoutes(pool, { authLimiter }));
 // app.use('/', venueRoutes(pool));
 // app.use('/', dealRoutes(pool));
 // app.use('/', consumerRoutes(pool));
@@ -69,9 +70,6 @@ const pool = getPool();
 // app.use('/', adminRoutes(pool));
 // app.use('/', syncRoutes(pool));
 // app.use('/', webhookRoutes(pool));
-
-// Suppress unused variable warning for pool (used when routes are mounted)
-void pool;
 
 // --- Error Handling ---
 app.use(notFoundHandler);
