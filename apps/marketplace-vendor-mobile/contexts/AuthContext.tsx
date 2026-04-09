@@ -7,7 +7,7 @@ import React, {
   type ReactNode,
 } from 'react';
 import { useRouter, useSegments } from 'expo-router';
-import * as SecureStore from 'expo-secure-store';
+import * as storage from '@/lib/storage';
 import * as api from '@/lib/api';
 
 export interface VendorUser {
@@ -77,7 +77,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   async function restoreSession() {
     try {
-      const token = await SecureStore.getItemAsync('vendor_auth_token');
+      const token = await storage.getItem('vendor_auth_token');
       if (!token) {
         setState(prev => ({ ...prev, isLoading: false }));
         return;
@@ -91,7 +91,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         error: null,
       });
     } catch {
-      await SecureStore.deleteItemAsync('vendor_auth_token');
+      await storage.deleteItem('vendor_auth_token');
       setState({
         user: null,
         token: null,
@@ -106,7 +106,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
     try {
       const data = await api.loginVendor(email, password);
-      await SecureStore.setItemAsync('vendor_auth_token', data.token);
+      await storage.setItem('vendor_auth_token', data.token);
 
       setState({
         user: data.user,
@@ -122,7 +122,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const logout = useCallback(async () => {
-    await SecureStore.deleteItemAsync('vendor_auth_token');
+    await storage.deleteItem('vendor_auth_token');
     setState({
       user: null,
       token: null,

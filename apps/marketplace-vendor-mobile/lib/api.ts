@@ -1,5 +1,5 @@
 import axios, { AxiosInstance, InternalAxiosRequestConfig } from 'axios';
-import * as SecureStore from 'expo-secure-store';
+import * as storage from './storage';
 
 const BASE_URL = __DEV__
   ? 'http://localhost:4100'
@@ -13,7 +13,7 @@ const api: AxiosInstance = axios.create({
 
 // Attach JWT to every request
 api.interceptors.request.use(async (config: InternalAxiosRequestConfig) => {
-  const token = await SecureStore.getItemAsync('vendor_auth_token');
+  const token = await storage.getItem('vendor_auth_token');
   if (token && config.headers) {
     config.headers.Authorization = `Bearer ${token}`;
   }

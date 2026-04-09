@@ -1,6 +1,6 @@
 import React, { createContext, useContext, useState, useEffect, useCallback, type ReactNode } from 'react';
 import { useRouter, useSegments } from 'expo-router';
-import * as SecureStore from 'expo-secure-store';
+import * as storage from '@/lib/storage';
 import * as api from '@/lib/api';
 
 export interface Consumer {
@@ -72,7 +72,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   async function restoreSession() {
     try {
-      const token = await SecureStore.getItemAsync('auth_token');
+      const token = await storage.getItem('auth_token');
       if (!token) {
         setState(prev => ({ ...prev, isLoading: false }));
         return;
@@ -86,7 +86,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         error: null,
       });
     } catch {
-      await SecureStore.deleteItemAsync('auth_token');
+      await storage.deleteItem('auth_token');
       setState({
         user: null,
         token: null,
@@ -101,7 +101,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
     try {
       const data = await api.loginConsumer(email, password);
-      await SecureStore.setItemAsync('auth_token', data.token);
+      await storage.setItem('auth_token', data.token);
 
       setState({
         user: data.user,
@@ -121,7 +121,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
     try {
       const data = await api.registerConsumer(email, password, phone);
-      await SecureStore.setItemAsync('auth_token', data.token);
+      await storage.setItem('auth_token', data.token);
 
       setState({
         user: data.user,
@@ -137,7 +137,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const logout = useCallback(async () => {
-    await SecureStore.deleteItemAsync('auth_token');
+    await storage.deleteItem('auth_token');
     setState({
       user: null,
       token: null,
