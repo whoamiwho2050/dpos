@@ -12,7 +12,7 @@ export default function Login() {
     e.preventDefault();
     setErr('');
     try {
-      const { data } = await api.post('/api/marketplace/auth/login', { email, password });
+      const { data } = await api.post('/api/auth/consumer/login', { email, password });
       setMarketplaceToken(data.token);
       nav('/venues');
     } catch (ex) {

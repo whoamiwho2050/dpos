@@ -40,7 +40,7 @@ export default function VenueMap({ venues }) {
           <Marker key={v.id || v.slug} position={[parseFloat(v.lat), parseFloat(v.lng)]}>
             <Popup>
               <div className="min-w-[160px]">
-                <p className="font-semibold text-stone-900">{v.venue_name}</p>
+                <p className="font-semibold text-stone-900">{v.name || v.venue_name}</p>
                 {v.top_offer_label && (
                   <span className="mt-1 inline-block rounded-full bg-accent px-2 py-0.5 text-xs font-bold text-white">
                     {v.top_offer_label} off

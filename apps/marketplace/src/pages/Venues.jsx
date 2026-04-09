@@ -35,8 +35,8 @@ export default function Venues() {
     setErr('');
     setLoading(true);
     api
-      .get('/api/marketplace/public/venues', { params: cityQuery ? { city: cityQuery } : {} })
-      .then((r) => setVenues(r.data || []))
+      .get('/api/venues', { params: cityQuery ? { city: cityQuery } : {} })
+      .then((r) => setVenues(r.data?.venues || r.data || []))
       .catch((e) => setErr(e.response?.data?.error || e.message))
       .finally(() => setLoading(false));
   }, [cityQuery]);
@@ -44,12 +44,10 @@ export default function Venues() {
   const filtered = venues
     .filter((v) => {
       if (!cuisine) return true;
-      try {
-        const c = JSON.parse(v.cuisines_json || '[]');
-        return c.some((x) => x.toLowerCase() === cuisine.toLowerCase());
-      } catch {
-        return false;
-      }
+      const tags = v.cuisine_tags || [];
+      // Handle both array and JSON string formats
+      const arr = Array.isArray(tags) ? tags : (() => { try { return JSON.parse(tags); } catch { return []; } })();
+      return arr.some((x) => x.toLowerCase() === cuisine.toLowerCase());
     })
     .sort((a, b) => {
       if (sort === 'discount') {
@@ -57,7 +55,7 @@ export default function Venues() {
         const bVal = parseFloat(b.top_offer_label) || 0;
         return bVal - aVal;
       }
-      return (a.venue_name || '').localeCompare(b.venue_name || '');
+      return (a.name || a.venue_name || '').localeCompare(b.name || b.venue_name || '');
     });
 
   return (

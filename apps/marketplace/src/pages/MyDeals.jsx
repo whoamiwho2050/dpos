@@ -1,14 +1,16 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Ticket, AlertCircle } from 'lucide-react';
+import { Ticket, AlertCircle, QrCode, X as XIcon } from 'lucide-react';
 import { api } from '../api';
 import Breadcrumbs from '../components/Breadcrumbs';
 import SkeletonCard from '../components/SkeletonCard';
 
-function stateLabel(state, expiresAt) {
-  if (state === 'confirmed') return { text: 'Confirmed', cls: 'bg-brand/10 text-brand' };
-  if (new Date(expiresAt) < new Date()) return { text: 'Expired', cls: 'bg-red-100 text-red-700' };
-  return { text: 'Pending', cls: 'bg-stone-100 text-stone-600' };
+function stateLabel(status, expiresAt) {
+  if (status === 'redeemed') return { text: 'Redeemed', cls: 'bg-green-100 text-green-700' };
+  if (status === 'cancelled') return { text: 'Cancelled', cls: 'bg-stone-100 text-stone-600' };
+  if (status === 'expired' || (expiresAt && new Date(expiresAt) < new Date())) return { text: 'Expired', cls: 'bg-red-100 text-red-700' };
+  if (status === 'claimed') return { text: 'Active', cls: 'bg-brand/10 text-brand' };
+  return { text: status || 'Unknown', cls: 'bg-stone-100 text-stone-600' };
 }
 
 function formatDate(iso) {
@@ -16,30 +18,57 @@ function formatDate(iso) {
   return new Date(iso).toLocaleDateString('en-AU', { day: 'numeric', month: 'short', year: 'numeric' });
 }
 
-function formatDiscount(r) {
-  if (r.discount_applied != null) return `$${Number(r.discount_applied).toFixed(2)}`;
-  if (r.discount_type === 'percent') return `${Number(r.discount_value)}%`;
-  return `$${Number(r.discount_value)}`;
+function formatDiscount(claim) {
+  if (claim.discount_type === 'percent') return `${Number(claim.discount_value)}% off`;
+  if (claim.discount_value) return `$${Number(claim.discount_value)} off`;
+  return '';
 }
 
-function RedemptionRow({ r }) {
-  const { text, cls } = stateLabel(r.state, r.expires_at);
+function ClaimRow({ claim, onCancel }) {
+  const { text, cls } = stateLabel(claim.status, claim.expires_at);
+  const isActive = claim.status === 'claimed' && (!claim.expires_at || new Date(claim.expires_at) > new Date());
+
   return (
-    <li className="flex flex-col gap-2 rounded-2xl border border-stone-200 bg-white p-5 shadow-card sm:flex-row sm:items-center sm:justify-between">
+    <li className="flex flex-col gap-3 rounded-2xl border border-stone-200 bg-white p-5 shadow-card sm:flex-row sm:items-center sm:justify-between">
       <div className="min-w-0 flex-1">
         <div className="flex flex-wrap items-center gap-2">
-          <Link to={`/venues/${r.slug}`} className="font-semibold text-stone-900 hover:text-brand">
-            {r.venue_name}
-          </Link>
+          {claim.venue_name && (
+            <Link to={`/venues/${claim.venue_slug}`} className="font-semibold text-stone-900 hover:text-brand">
+              {claim.venue_name}
+            </Link>
+          )}
           <span className={`rounded-full px-2.5 py-0.5 text-xs font-medium ${cls}`}>{text}</span>
         </div>
-        <p className="mt-0.5 text-sm text-stone-600">{r.offer_title}</p>
-        <p className="mt-1 text-xs text-stone-400">{formatDate(r.initiated_at)}</p>
+        <p className="mt-0.5 text-sm text-stone-600">{claim.offer_title || claim.title}</p>
+        <div className="mt-1 flex flex-wrap gap-3 text-xs text-stone-400">
+          <span>{formatDate(claim.claimed_at)}</span>
+          {claim.expires_at && (
+            <span>Expires {formatDate(claim.expires_at)}</span>
+          )}
+        </div>
       </div>
-      <div className="shrink-0 text-right">
-        <p className="text-lg font-bold text-accent">{formatDiscount(r)} off</p>
-        {r.bill_subtotal && (
-          <p className="text-xs text-stone-500">on ${Number(r.bill_subtotal).toFixed(2)} bill</p>
+      <div className="flex items-center gap-3">
+        {formatDiscount(claim) && (
+          <span className="text-lg font-bold text-accent">{formatDiscount(claim)}</span>
+        )}
+        {isActive && (
+          <div className="flex gap-2">
+            <Link
+              to={`/my-deals/${claim.id}/qr`}
+              className="inline-flex min-h-[40px] items-center gap-1.5 rounded-full bg-brand px-4 py-2 text-sm font-semibold text-white transition hover:bg-brand-dark"
+            >
+              <QrCode className="h-4 w-4" />
+              Show QR
+            </Link>
+            <button
+              type="button"
+              onClick={() => onCancel(claim.id)}
+              className="inline-flex min-h-[40px] items-center gap-1 rounded-full border border-stone-200 px-3 py-2 text-sm font-medium text-stone-600 transition hover:bg-stone-50"
+              title="Cancel claim"
+            >
+              <XIcon className="h-3.5 w-3.5" />
+            </button>
+          </div>
         )}
       </div>
     </li>
@@ -47,19 +76,33 @@ function RedemptionRow({ r }) {
 }
 
 export default function MyDeals() {
-  const [redemptions, setRedemptions] = useState([]);
+  const [claims, setClaims] = useState([]);
   const [loading, setLoading] = useState(true);
   const [err, setErr] = useState('');
 
   useEffect(() => {
     api
-      .get('/api/marketplace/me/redemptions')
-      .then((r) => setRedemptions(r.data || []))
+      .get('/api/my-deals')
+      .then((r) => setClaims(r.data?.claims || r.data || []))
       .catch((e) => setErr(e.response?.data?.error || e.message))
       .finally(() => setLoading(false));
   }, []);
 
+  async function handleCancel(claimId) {
+    if (!window.confirm('Cancel this claim?')) return;
+    try {
+      await api.delete(`/api/my-deals/${claimId}/cancel`);
+      setClaims((prev) => prev.map((c) => c.id === claimId ? { ...c, status: 'cancelled' } : c));
+    } catch (e) {
+      setErr(e.response?.data?.error || e.message);
+    }
+  }
+
   const crumbs = [{ label: 'Home', to: '/' }, { label: 'My Account', to: '/profile' }, { label: 'My Deals' }];
+
+  // Split into active and past
+  const active = claims.filter((c) => c.status === 'claimed' && (!c.expires_at || new Date(c.expires_at) > new Date()));
+  const past = claims.filter((c) => !active.includes(c));
 
   return (
     <div className="space-y-8">
@@ -67,7 +110,7 @@ export default function MyDeals() {
 
       <header>
         <h1 className="text-3xl font-bold tracking-tight text-stone-900">My Deals</h1>
-        <p className="mt-1 text-stone-600">Your redemption history across all partner venues.</p>
+        <p className="mt-1 text-stone-600">Your claimed and redeemed deals across all venues.</p>
       </header>
 
       {err && (
@@ -83,11 +126,11 @@ export default function MyDeals() {
         </ul>
       )}
 
-      {!loading && !err && redemptions.length === 0 && (
+      {!loading && !err && claims.length === 0 && (
         <div className="rounded-3xl border border-dashed border-stone-300 bg-white px-8 py-16 text-center">
           <Ticket className="mx-auto mb-4 h-12 w-12 text-stone-300" />
-          <p className="text-lg font-medium text-stone-800">No deals redeemed yet</p>
-          <p className="mt-2 text-stone-600">Find a venue and redeem your first discount.</p>
+          <p className="text-lg font-medium text-stone-800">No deals claimed yet</p>
+          <p className="mt-2 text-stone-600">Find a venue and claim your first discount.</p>
           <Link
             to="/deals"
             className="mt-6 inline-flex min-h-[44px] items-center justify-center rounded-full bg-brand px-6 py-3 text-sm font-semibold text-white hover:bg-brand-dark"
@@ -97,10 +140,22 @@ export default function MyDeals() {
         </div>
       )}
 
-      {!loading && redemptions.length > 0 && (
-        <ul className="space-y-4">
-          {redemptions.map((r) => <RedemptionRow key={r.id} r={r} />)}
-        </ul>
+      {!loading && active.length > 0 && (
+        <section>
+          <h2 className="mb-4 text-lg font-semibold text-stone-900">Active Claims</h2>
+          <ul className="space-y-4">
+            {active.map((c) => <ClaimRow key={c.id} claim={c} onCancel={handleCancel} />)}
+          </ul>
+        </section>
+      )}
+
+      {!loading && past.length > 0 && (
+        <section>
+          <h2 className="mb-4 text-lg font-semibold text-stone-900">Past Claims</h2>
+          <ul className="space-y-4">
+            {past.map((c) => <ClaimRow key={c.id} claim={c} onCancel={handleCancel} />)}
+          </ul>
+        </section>
       )}
     </div>
   );

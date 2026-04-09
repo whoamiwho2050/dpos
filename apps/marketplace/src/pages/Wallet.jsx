@@ -51,8 +51,8 @@ export default function Wallet() {
   const [err, setErr] = useState('');
 
   function load() {
-    api.get('/api/marketplace/me/wallet').then((r) => setBalance(r.data));
-    api.get('/api/marketplace/me/wallet/transactions').then((r) => setTx(r.data || []));
+    api.get('/api/wallet').then((r) => setBalance(r.data));
+    api.get('/api/wallet/transactions').then((r) => setTx(r.data?.transactions || r.data || []));
   }
 
   useEffect(() => {
@@ -68,11 +68,10 @@ export default function Wallet() {
       return;
     }
     try {
-      const { data } = await api.post('/api/marketplace/me/wallet/top-up-intent', {
+      const { data } = await api.post('/api/wallet/topup', {
         amount_cents: aud,
-        currency: 'aud',
       });
-      setClientSecret(data.clientSecret);
+      setClientSecret(data.client_secret);
     } catch (e) {
       setErr(e.response?.data?.error || e.message);
     }

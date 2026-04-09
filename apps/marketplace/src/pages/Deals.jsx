@@ -21,7 +21,7 @@ function formatTimeWindow(start, end) {
 
 function DealCard({ deal }) {
   const title = deal.venue_name || 'Venue';
-  const img = deal.image_url;
+  const img = deal.venue_image || deal.image_url;
   const remaining =
     deal.capacity_total != null && deal.capacity_used != null
       ? deal.capacity_total - deal.capacity_used
@@ -88,8 +88,8 @@ export default function Deals() {
     setErr('');
     setLoading(true);
     api
-      .get('/api/marketplace/public/deals')
-      .then((r) => setDeals(r.data || []))
+      .get('/api/deals')
+      .then((r) => setDeals(r.data?.deals || r.data || []))
       .catch((e) => setErr(e.response?.data?.error || e.message))
       .finally(() => setLoading(false));
   }, []);
@@ -97,7 +97,8 @@ export default function Deals() {
   const filtered = deals
     .filter((d) => {
       if (cuisine) {
-        const cuisines = JSON.parse(d.cuisines_json || '[]');
+        const raw = d.cuisine_tags || d.cuisines_json || '[]';
+        const cuisines = Array.isArray(raw) ? raw : (() => { try { return JSON.parse(raw); } catch { return []; } })();
         if (!cuisines.some((c) => c.toLowerCase() === cuisine.toLowerCase())) return false;
       }
       if (discountType && d.discount_type !== discountType) return false;

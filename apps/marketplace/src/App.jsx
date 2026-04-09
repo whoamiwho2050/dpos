@@ -11,6 +11,12 @@ import Deals from './pages/Deals';
 import Profile from './pages/Profile';
 import MyDeals from './pages/MyDeals';
 import Favourites from './pages/Favourites';
+import DealClaim from './pages/DealClaim';
+import QRScreen from './pages/QRScreen';
+import Takeaway from './pages/Takeaway';
+import OrderTracking from './pages/OrderTracking';
+import OrderHistory from './pages/OrderHistory';
+import Notifications from './pages/Notifications';
 
 function PrivateRoute({ children }) {
   return getMarketplaceToken() ? children : <Navigate to="/login" replace />;
@@ -25,7 +31,24 @@ function AppRoutes() {
         <Route path="/register" element={<Register />} />
         <Route path="/venues" element={<Venues />} />
         <Route path="/venues/:slug" element={<VenueDetail />} />
+        <Route path="/venues/:slug/takeaway" element={<PrivateRoute><Takeaway /></PrivateRoute>} />
         <Route path="/deals" element={<Deals />} />
+        <Route
+          path="/deals/:dealId/claim"
+          element={
+            <PrivateRoute>
+              <DealClaim />
+            </PrivateRoute>
+          }
+        />
+        <Route
+          path="/my-deals/:claimId/qr"
+          element={
+            <PrivateRoute>
+              <QRScreen />
+            </PrivateRoute>
+          }
+        />
         <Route
           path="/wallet"
           element={
@@ -55,6 +78,30 @@ function AppRoutes() {
           element={
             <PrivateRoute>
               <Favourites />
+            </PrivateRoute>
+          }
+        />
+        <Route
+          path="/orders"
+          element={
+            <PrivateRoute>
+              <OrderHistory />
+            </PrivateRoute>
+          }
+        />
+        <Route
+          path="/orders/:orderId"
+          element={
+            <PrivateRoute>
+              <OrderTracking />
+            </PrivateRoute>
+          }
+        />
+        <Route
+          path="/notifications"
+          element={
+            <PrivateRoute>
+              <Notifications />
             </PrivateRoute>
           }
         />

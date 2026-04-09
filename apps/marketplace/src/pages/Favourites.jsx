@@ -13,15 +13,15 @@ export default function Favourites() {
 
   useEffect(() => {
     api
-      .get('/api/marketplace/me/favourites')
-      .then((r) => setFavourites(r.data || []))
+      .get('/api/favourites')
+      .then((r) => setFavourites(r.data?.venues || r.data || []))
       .catch((e) => setErr(e.response?.data?.error || e.message))
       .finally(() => setLoading(false));
   }, []);
 
   async function handleUnsave(slug) {
     try {
-      await api.delete(`/api/marketplace/me/favourites/${slug}`);
+      await api.delete(`/api/favourites/${slug}`);
       setFavourites((prev) => prev.filter((f) => f.slug !== slug));
     } catch (e) {
       setErr(e.response?.data?.error || e.message);
