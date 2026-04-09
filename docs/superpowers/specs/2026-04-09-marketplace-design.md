@@ -489,6 +489,120 @@ GET    /api/admin/consumers            — Consumer management
 
 ---
 
+## Fraud & Abuse Prevention
+
+### Customer Abuse Vectors
+
+**1. Multi-Account Abuse** — Customer creates multiple accounts to claim the same deal repeatedly or abuse referral rewards.
+- Phone verification required (SMS OTP) — one phone per account
+- Device fingerprinting — flag multiple accounts from same device
+- Email domain restrictions — flag disposable email providers
+- Referral fraud detection — flag self-referral patterns (same device, similar IP, rapid sequential signups)
+
+**2. QR Code / Short Code Sharing** — Customer screenshots and shares their QR/code with someone else.
+- Rotating QR codes — QR regenerates every 30 seconds with TOTP-style token, screenshots go stale
+- Single-use codes — each code invalidated after scan
+- Short expiry window — claimed deals expire in 2-4 hours
+- Optional geofencing — QR only activates within venue proximity (mobile app)
+
+**3. Deal Hoarding / No-Shows** — Customer claims deals with no intention to visit, blocking limited slots.
+- Claim limits — max 2 active claims per customer at a time
+- No-show tracking — if claimed deals expire unredeemed 3+ times, temp restrict claiming
+- No-show reliability score — affects claim priority for limited-seat deals
+- Auto-release — unclaimed deals auto-release 30 mins before timeslot ends
+
+**4. Fake / Revenge Reviews** — Fake negative reviews or competitor review-bombing.
+- Verified reviews only — can only review after a confirmed redemption
+- One review per redemption
+- Review window — reviews allowed within 48 hours of redemption
+- Flagging system — vendors can flag suspicious reviews for admin review
+
+**5. Wallet Chargeback Fraud** — Customer tops up wallet, spends balance, then files a chargeback.
+- Stripe Radar — fraud detection on all card transactions
+- Wallet spending delay — new top-ups have a short hold period before spendable (first top-up: 24hr hold)
+- Chargeback webhook — auto-freeze account on chargeback, deduct wallet balance
+- Top-up limits — cap amounts for new/unverified accounts
+
+**6. Bot Attacks / Deal Scalping** — Automated scripts mass-claim limited deals.
+- Rate limiting — per-IP and per-account limits on claim endpoints
+- CAPTCHA — invisible reCAPTCHA for suspicious patterns
+- Claim velocity check — flag accounts claiming deals faster than humanly possible
+- API key required for public endpoints
+
+**7. Location Spoofing** — Customer fakes GPS location.
+- Low risk — deal claiming doesn't require location; staff verification at venue is the real gate
+- Optional geofence — venues can require proximity for QR activation (defense in depth)
+
+### Staff & Vendor Abuse Vectors
+
+**1. Phantom / Ghost Redemptions** — Staff fabricates redemptions for non-existent customers to inflate metrics or pocket discounts.
+- QR must originate from consumer app — staff can't generate codes, only scan them
+- Two-party verification — consumer gets a push notification confirming redemption (can dispute if they didn't visit)
+- Redemption audit log — every redemption logged with staff ID, timestamp, bill amount, consumer ID, device info
+- Owner alerts — venue owner gets daily summary of all redemptions by staff member
+- Anomaly detection — flag staff with unusually high redemption rates or redemptions outside business hours
+
+**2. Staff Self-Use / Friends & Family** — Staff creates personal consumer accounts to repeatedly claim deals at their own venue.
+- Cross-reference check — flag if consumer email/phone matches any vendor_user at the same venue
+- Repeat consumer alerts — flag if same consumer redeems at same venue more than X times per week
+- Staff-redeems-own report — admin analytics showing which staff members redeemed which consumers
+- Venue owner visibility — owner dashboard shows all redemption details
+
+**3. Bill Amount Manipulation (Standalone Venues)** — Staff inflates/deflates bill amount during manual redemption confirmation.
+- POS venues are immune — bill comes from POS data, staff can't manually enter amounts
+- Average bill tracking — flag redemptions with bill amounts significantly above/below venue average
+- Consumer receipt — consumer sees bill amount in redemption confirmation, can dispute
+- Photo receipt option — optional staff upload of physical receipt for audit trail
+
+**4. Fake Venue Listings** — Someone registers a non-existent venue to collect consumer data or scam pre-paid takeaway orders.
+- Venue verification — admin approval required before venue goes live
+- ABN/business verification — require valid business registration
+- Address verification — Google Places API cross-check
+- Stripe identity — payment onboarding verifies business identity
+- Takeaway payment hold — funds held in escrow until order is collected
+
+**5. Vendor Review Manipulation** — Venue owner creates consumer accounts to leave fake positive reviews.
+- All customer multi-account protections apply (device fingerprint, phone verification)
+- Review velocity — flag venues that receive many 5-star reviews in a short burst
+- Same-device cross-check — flag reviews from devices that also logged into vendor app
+- Admin moderation queue — suspicious review patterns auto-flagged
+
+**6. Offer Price Gaming** — Vendor inflates regular menu prices on marketplace then shows a large discount.
+- POS venues: price audit — marketplace_price_cents tracked against POS price, flag large discrepancies
+- Price change history — log all price changes, flag pre-deal price inflation
+- Consumer reporting — "report misleading offer" button on venue page
+- Offer review — admin can review and remove misleading offers
+
+### Platform-Level Protections
+
+**Audit Logging** — Every sensitive action logged immutably: claims, redemptions, cancellations, wallet transactions, staff actions, login attempts. Includes actor ID, IP, device fingerprint, timestamp.
+
+**Trust Scores** — Both consumers and venues accumulate a trust score. High no-show rate, chargebacks, or flagged activity lowers score. Low scores trigger restrictions: CAPTCHA on claims, manual review on high-value orders, temporary suspensions.
+
+**Admin Fraud Dashboard** — Real-time dashboard showing anomalous patterns, flagged accounts, chargeback rates, suspicious redemption spikes, multi-account clusters, review manipulation signals.
+
+**Rate Limiting & Throttling** — Per-IP, per-account, and per-device rate limits on registration, login attempts, deal claims, wallet top-ups, review submissions, API calls.
+
+**Dispute Resolution** — Both consumers and vendors can raise disputes. Consumer: "overcharged", "deal wasn't honoured". Vendor: "fraudulent redemption", "chargeback on valid order". Admin reviews with full audit trail.
+
+**Consumer Confirmation Loop** — After every redemption, the consumer receives a push notification: "Your deal at [Venue] was redeemed — $X discount on $Y bill." If they didn't visit, they can flag it — making phantom redemptions detectable.
+
+### Fraud Prevention Database Tables
+
+**consumer_trust** — consumer_id, trust_score, no_show_count, chargeback_count, flags[], restricted_until, updated_at
+
+**venue_trust** — venue_id, trust_score, flags[], suspended_until, verified_at, abn_verified (bool), updated_at
+
+**audit_log** — id, actor_type (consumer|vendor|staff|admin), actor_id, action, resource_type, resource_id, metadata (jsonb), ip, device_fingerprint, created_at
+
+**disputes** — id, raised_by_type, raised_by_id, against_type, against_id, reason, description, status (open|investigating|resolved), resolution, admin_id, created_at, resolved_at
+
+**device_fingerprints** — id, consumer_id, fingerprint_hash, platform, last_seen_at
+
+**price_change_log** — id, venue_id, menu_item_id, old_price_cents, new_price_cents, changed_by, created_at
+
+---
+
 ## Key Design Decisions
 
 1. **Full isolation between POS and marketplace** — separate APIs, separate databases, separate deployments. Marketplace traffic cannot impact POS operations.
@@ -510,3 +624,5 @@ GET    /api/admin/consumers            — Consumer management
 9. **Event-driven sync with resilience** — WebSocket for real-time, HTTP for near-real-time, batch for safety net. Events are queued for offline POS replay.
 
 10. **Standalone vendor → POS upgrade funnel** — Marketplace serves as an acquisition channel for TKawa POS. Menu data entered by standalone vendors is structured for zero-friction POS migration.
+
+11. **Multi-layered fraud prevention** — Rotating QR codes, device fingerprinting, trust scores, consumer confirmation loop, audit logging, and anomaly detection protect against both customer and staff/vendor abuse. POS-integrated venues are inherently more fraud-resistant (bill data comes from POS, not manual entry).
