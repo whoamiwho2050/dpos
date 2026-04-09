@@ -1,7 +1,7 @@
 import { Router, Request, Response } from 'express';
 import { Pool } from 'pg';
 import { dbGet, dbAll, dbRun } from '../db/helpers';
-import { requireConsumer } from '../middleware/auth';
+import { authenticateToken, requireConsumer } from '../middleware/auth';
 import { validateOfferForClaiming, generateQrToken, generateShortCode } from '../services/offerService';
 import { checkClaimAbuse } from '../services/fraudDetectionService';
 import { isConsumerRestricted } from '../services/trustService';
@@ -11,7 +11,7 @@ export default function consumerRoutes(pool: Pool) {
   const router = Router();
 
   // --- Claim a deal ---
-  router.post('/api/deals/:id/claim', requireConsumer, async (req: Request, res: Response) => {
+  router.post('/api/deals/:id/claim', authenticateToken, requireConsumer, async (req: Request, res: Response) => {
     const offerId = parseInt(req.params.id as string, 10);
     const consumerId = req.consumer!.id;
     const { timeslot_id } = req.body;

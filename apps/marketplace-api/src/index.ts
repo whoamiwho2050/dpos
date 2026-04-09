@@ -59,8 +59,10 @@ const publicPaths = [
 ];
 
 app.use('/api/', (req, res, next) => {
+  // req.originalUrl has the full path; req.path is relative to mount point
+  const fullPath = req.originalUrl;
   const isPublic = publicPaths.some(
-    (p) => req.path === p || req.path.startsWith(p)
+    (p) => fullPath === p || fullPath.startsWith(p)
   );
   if (isPublic) return next();
   authenticateToken(req, res, next);
