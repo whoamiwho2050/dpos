@@ -89,3 +89,6 @@ export async function clearAll(): Promise<void> {
     Object.values(KEYS).map((key) => deleteItem(key))
   );
 }
+
+// Generic key/value accessors used by marketplace API client
+export { getItem, setItem };

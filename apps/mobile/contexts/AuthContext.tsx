@@ -136,10 +136,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         { timeout: config.requestTimeoutMs }
       );
 
-      const { token, user } = response.data;
+      const { token, user, marketplace_token } = response.data;
 
       await storage.setToken(token);
       await storage.setLastUser(username);
+      if (marketplace_token) {
+        await storage.setItem('marketplace_token', marketplace_token);
+      }
 
       setState({
         user,
