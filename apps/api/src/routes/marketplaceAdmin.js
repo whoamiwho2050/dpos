@@ -614,23 +614,26 @@ module.exports = function marketplaceAdminRoutes(db, { authenticateSuperAdmin })
   router.post('/api/super-admin/marketplace/tenants/:tenantId/import-menu', async (req, res) => {
     const tenantId = parseInt(req.params.tenantId);
     try {
-      // 1. Read categories from POS
-      const posCategories = await dbAll(db,
-        'SELECT id, name, display_order FROM menu_categories WHERE tenant_id = ? AND is_active = 1 ORDER BY display_order, name',
-        [tenantId]
-      );
-
-      // 2. Read menu items from POS
+      // 1. Read menu items from POS
       const posItems = await dbAll(db,
         `SELECT mi.id, mi.name, mi.description, mi.price, mi.category_id,
                 mi.image_url, mi.is_available, mi.is_86d, mi.allergens,
                 mc.name as category_name
          FROM menu_items mi
-         LEFT JOIN menu_categories mc ON mc.id = mi.category_id AND mc.tenant_id = mi.tenant_id
+         LEFT JOIN menu_categories mc ON mc.id = mi.category_id
          WHERE mi.tenant_id = ?
          ORDER BY mc.display_order, mi.display_order, mi.name`,
         [tenantId]
       );
+
+      // 2. Read categories referenced by this tenant's items (may belong to shared/other tenant)
+      const categoryIds = [...new Set(posItems.map(i => i.category_id).filter(Boolean))];
+      const posCategories = categoryIds.length > 0
+        ? await dbAll(db,
+            `SELECT id, name, display_order FROM menu_categories WHERE id IN (${categoryIds.map(() => '?').join(',')}) AND is_active = 1 ORDER BY display_order, name`,
+            categoryIds
+          )
+        : [];
 
       // 3. Map to marketplace sync format
       const categories = posCategories.map(c => ({
