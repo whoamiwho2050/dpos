@@ -6,7 +6,7 @@ import { getAuditLog } from '../services/auditService';
 
 export default function adminRoutes(pool: Pool) {
   const router = Router();
-  router.use(requireAdmin);
+  router.use('/api/admin', requireAdmin);
 
   // --- List venues ---
   router.get('/api/admin/venues', async (req: Request, res: Response) => {
