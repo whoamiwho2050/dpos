@@ -457,6 +457,183 @@ module.exports = function marketplaceAdminRoutes(db, { authenticateSuperAdmin })
     }
   });
 
+  // ── Marketplace <-> POS bridge ──────────────────────────────────────────
+
+  const axios = require('axios');
+  const { services } = require('@tkawa/config');
+  const SYNC_KEY = process.env.SYNC_API_KEY || 'dev-sync-key';
+  const MKT_API = services.marketplaceApi.origin;
+
+  // Helper: get marketplace admin token for superadmin
+  async function getMarketplaceAdminToken(superAdmin) {
+    const { data } = await axios.post(`${MKT_API}/api/sync/admin-token`, {
+      superadmin_id: superAdmin.id,
+      email: superAdmin.username || `superadmin-${superAdmin.id}@tkawa.internal`,
+    }, { headers: { 'X-Sync-Api-Key': SYNC_KEY }, timeout: 3000 });
+    return data.token;
+  }
+
+  router.get('/api/super-admin/marketplace/tenant/:tenantId/venue', async (req, res) => {
+    try {
+      const adminToken = await getMarketplaceAdminToken(req.superAdmin);
+      const { data } = await axios.get(`${MKT_API}/api/admin/venues`, {
+        headers: { Authorization: `Bearer ${adminToken}` },
+        timeout: 5000,
+      });
+      const venue = (data.venues || []).find(v => v.tkawa_tenant_id === parseInt(req.params.tenantId));
+      if (!venue) return res.json({ linked: false });
+      const { data: detail } = await axios.get(`${MKT_API}/api/admin/venues/${venue.id}`, {
+        headers: { Authorization: `Bearer ${adminToken}` },
+        timeout: 5000,
+      });
+      res.json({ linked: true, ...detail });
+    } catch (err) {
+      res.json({ linked: false, error: err.message });
+    }
+  });
+
+  router.post('/api/super-admin/marketplace/tenants/:tenantId/enable', async (req, res) => {
+    const tenantId = parseInt(req.params.tenantId);
+    try {
+      const tenant = await dbGet(db, 'SELECT id, name, address, city FROM tenants WHERE id = ?', [tenantId]);
+      if (!tenant) return res.status(404).json({ error: 'Tenant not found' });
+      const { data } = await axios.post(`${MKT_API}/api/sync/provision-venue`, {
+        tkawa_tenant_id: tenantId, name: tenant.name, address: tenant.address || '', city: tenant.city || '',
+      }, { headers: { 'X-Sync-Api-Key': SYNC_KEY }, timeout: 5000 });
+      await auditLog(db, req.superAdmin.id, 'marketplace_enabled_for_tenant', tenantId, {
+        venue_id: data.venue_id, already_existed: data.already_existed,
+      });
+      res.json({ venue_id: data.venue_id, already_existed: data.already_existed });
+    } catch (err) {
+      res.status(500).json({ error: err.response?.data?.error || err.message });
+    }
+  });
+
+  router.post('/api/super-admin/marketplace/tenants/:tenantId/import-menu', async (req, res) => {
+    const tenantId = parseInt(req.params.tenantId);
+    try {
+      const { data: menuData } = await axios.post(`${MKT_API}/api/sync/export-menu`, {
+        tkawa_tenant_id: tenantId,
+      }, { headers: { 'X-Sync-Api-Key': SYNC_KEY }, timeout: 10000 });
+
+      let categoriesCreated = 0, itemsCreated = 0, itemsSkipped = 0;
+      const categoryMap = {};
+
+      for (const cat of (menuData.categories || [])) {
+        const existing = await dbGet(db, 'SELECT id FROM categories WHERE tenant_id = ? AND name = ?', [tenantId, cat.name]);
+        if (existing) {
+          categoryMap[cat.name] = existing.id;
+        } else {
+          const result = await dbRun(db, 'INSERT INTO categories (tenant_id, name, sort_order) VALUES (?, ?, ?)',
+            [tenantId, cat.name, cat.sort_order || 0]);
+          categoryMap[cat.name] = result.lastID;
+          categoriesCreated++;
+        }
+      }
+
+      for (const item of (menuData.items || [])) {
+        const catId = item.category_name ? (categoryMap[item.category_name] || null) : null;
+        const existing = await dbGet(db, 'SELECT id FROM menu_items WHERE tenant_id = ? AND name = ?', [tenantId, item.name]);
+        if (existing) { itemsSkipped++; continue; }
+        await dbRun(db,
+          `INSERT INTO menu_items (tenant_id, name, description, price, category_id, image_url, is_active, tags)
+           VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
+          [tenantId, item.name, item.description || '', (item.price_cents || 0) / 100,
+           catId, item.image_url || null, item.is_available ? 1 : 0, JSON.stringify(item.dietary_tags || [])]);
+        itemsCreated++;
+      }
+
+      await auditLog(db, req.superAdmin.id, 'marketplace_menu_imported', tenantId, {
+        categories_created: categoriesCreated, items_created: itemsCreated, items_skipped: itemsSkipped,
+      });
+      res.json({ categories_created: categoriesCreated, items_created: itemsCreated, items_skipped: itemsSkipped });
+    } catch (err) {
+      res.status(500).json({ error: err.response?.data?.error || err.message });
+    }
+  });
+
+  router.post('/api/super-admin/marketplace/upgrade-vendor', async (req, res) => {
+    const { venue_id, plan, timezone, import_menu } = req.body;
+    if (!venue_id) return res.status(400).json({ error: 'venue_id is required' });
+    try {
+      const adminToken = await getMarketplaceAdminToken(req.superAdmin);
+      const { data: venueData } = await axios.get(`${MKT_API}/api/admin/venues/${venue_id}`, {
+        headers: { Authorization: `Bearer ${adminToken}` }, timeout: 5000,
+      });
+      const venue = venueData.venue;
+      if (!venue) return res.status(404).json({ error: 'Venue not found in marketplace' });
+      if (venue.tkawa_tenant_id) return res.status(400).json({ error: 'Venue already linked to a POS tenant' });
+
+      const owner = (venueData.team || []).find(m => m.role === 'owner');
+      const email = owner?.email || `venue-${venue_id}@tkawa.internal`;
+
+      const tenantResult = await dbRun(db,
+        `INSERT INTO tenants (name, address, city, state, postcode, plan, timezone, status, created_at)
+         VALUES (?, ?, ?, ?, ?, ?, ?, 'active', CURRENT_TIMESTAMP)`,
+        [venue.name, venue.address || '', venue.city || '', venue.state || '', venue.postcode || '',
+         plan || 'starter', timezone || 'Australia/Melbourne']);
+      const tenantId = tenantResult.lastID;
+
+      const bcrypt = require('bcryptjs');
+      const tempPassword = Math.random().toString(36).slice(2, 10);
+      const hash = await bcrypt.hash(tempPassword, 10);
+      await dbRun(db,
+        `INSERT INTO users (tenant_id, username, email, password_hash, role, is_active, created_at)
+         VALUES (?, ?, ?, ?, 'admin', 1, CURRENT_TIMESTAMP)`,
+        [tenantId, email, email, hash]);
+
+      await axios.put(`${MKT_API}/api/admin/venues/${venue_id}/link-tenant`,
+        { tkawa_tenant_id: tenantId },
+        { headers: { Authorization: `Bearer ${adminToken}` }, timeout: 5000 });
+
+      let menuResult = null;
+      if (import_menu !== false) {
+        try {
+          const { data: menuData } = await axios.post(`${MKT_API}/api/sync/export-menu`,
+            { tkawa_tenant_id: tenantId },
+            { headers: { 'X-Sync-Api-Key': SYNC_KEY }, timeout: 10000 });
+          let categoriesCreated = 0, itemsCreated = 0;
+          const categoryMap = {};
+          for (const cat of (menuData.categories || [])) {
+            const r = await dbRun(db, 'INSERT INTO categories (tenant_id, name, sort_order) VALUES (?, ?, ?)',
+              [tenantId, cat.name, cat.sort_order || 0]);
+            categoryMap[cat.name] = r.lastID;
+            categoriesCreated++;
+          }
+          for (const item of (menuData.items || [])) {
+            const catId = item.category_name ? (categoryMap[item.category_name] || null) : null;
+            await dbRun(db,
+              `INSERT INTO menu_items (tenant_id, name, description, price, category_id, image_url, is_active, tags)
+               VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
+              [tenantId, item.name, item.description || '', (item.price_cents || 0) / 100,
+               catId, item.image_url || null, item.is_available ? 1 : 0, JSON.stringify(item.dietary_tags || [])]);
+            itemsCreated++;
+          }
+          menuResult = { categories_created: categoriesCreated, items_created: itemsCreated };
+        } catch { /* menu import is best-effort */ }
+      }
+
+      await auditLog(db, req.superAdmin.id, 'vendor_upgraded_to_pos', venue_id, {
+        tenant_id: tenantId, plan, email, menu_imported: !!menuResult,
+      });
+      res.json({ tenant_id: tenantId, admin_email: email, temp_password: tempPassword, menu_import: menuResult });
+    } catch (err) {
+      res.status(500).json({ error: err.response?.data?.error || err.message });
+    }
+  });
+
+  router.post('/api/super-admin/marketplace/venues/:venueId/impersonate', async (req, res) => {
+    try {
+      const adminToken = await getMarketplaceAdminToken(req.superAdmin);
+      const { data } = await axios.post(`${MKT_API}/api/admin/venues/${req.params.venueId}/impersonate`, {},
+        { headers: { Authorization: `Bearer ${adminToken}` }, timeout: 5000 });
+      await auditLog(db, req.superAdmin.id, 'marketplace_impersonation', req.params.venueId, {});
+      res.json(data);
+    } catch (err) {
+      res.status(500).json({ error: err.response?.data?.error || err.message });
+    }
+  });
+
   return router;
 };
 
