@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import axios from 'axios';
 import { useAuth } from '../contexts/AuthContext';
 import { API_BASE_URL as API } from '../config';
+import { useMarketplace } from '../hooks/useMarketplace';
 
 /**
  * MarketplaceWidget
@@ -10,9 +11,11 @@ import { API_BASE_URL as API } from '../config';
  */
 export default function MarketplaceWidget({ onNavigate }) {
   const { token } = useAuth();
+  const { api: mktApi, isLinked } = useMarketplace();
   const [offers, setOffers] = useState([]);
   const [syncStatus, setSyncStatus] = useState(null);
   const [redemptionsToday, setRedemptionsToday] = useState(null);
+  const [pendingOrders, setPendingOrders] = useState(0);
   const [loading, setLoading] = useState(true);
   const [err, setErr] = useState('');
 
@@ -33,13 +36,22 @@ export default function MarketplaceWidget({ onNavigate }) {
       ]);
 
       if (offersRes.status === 'fulfilled') {
-        setOffers(offersRes.value.data || []);
+        const d = offersRes.value.data;
+        setOffers(Array.isArray(d) ? d : d?.offers || []);
       }
       if (syncRes.status === 'fulfilled') {
         setSyncStatus(syncRes.value.data);
       }
       if (redRes.status === 'fulfilled') {
         setRedemptionsToday(redRes.value.data?.count ?? redRes.value.data?.today_count ?? null);
+      }
+
+      if (isLinked) {
+        try {
+          const ordersRes = await mktApi.get('/api/vendor/orders', { params: { status: 'pending' } });
+          const orders = Array.isArray(ordersRes.data) ? ordersRes.data : ordersRes.data?.orders || [];
+          setPendingOrders(orders.length);
+        } catch { /* silent */ }
       }
     } catch (e) {
       setErr('Could not load marketplace data');
@@ -112,6 +124,14 @@ export default function MarketplaceWidget({ onNavigate }) {
         </div>
       )}
 
+      {/* Pending orders banner */}
+      {!loading && pendingOrders > 0 && (
+        <div className="flex items-center justify-between rounded-lg bg-yellow-50 px-3 py-2">
+          <span className="text-sm font-medium text-yellow-800">{pendingOrders} pending order{pendingOrders !== 1 ? 's' : ''}</span>
+          <a href="/marketplace-orders" className="text-xs font-medium text-yellow-700 hover:text-yellow-900 underline">View</a>
+        </div>
+      )}
+
       {/* Active offers quick list */}
       {!loading && offers.filter(o => o.status === 'active').length > 0 && (
         <ul className="space-y-1">
@@ -156,6 +176,13 @@ export default function MarketplaceWidget({ onNavigate }) {
             </button>
           </>
         )}
+      </div>
+
+      {/* Navigation links */}
+      <div className="flex gap-3 border-t border-slate-100 pt-3">
+        <a href="/marketplace-orders" className="text-xs font-medium text-teal-700 hover:text-teal-800">Orders</a>
+        <a href="/marketplace-analytics" className="text-xs font-medium text-teal-700 hover:text-teal-800">Analytics</a>
+        <a href="/marketplace-settings" className="text-xs font-medium text-teal-700 hover:text-teal-800">Settings</a>
       </div>
     </div>
   );
