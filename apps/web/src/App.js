@@ -86,6 +86,7 @@ import SuperAdminBilling from './components/SuperAdmin/Billing';
 import SuperAdminSystemHealth from './components/SuperAdmin/SystemHealth';
 import SuperAdminFeatureManagement from './components/SuperAdmin/FeatureManagement';
 import SuperAdminBulkOperations from './components/SuperAdmin/BulkOperations';
+import MarketplaceVenues from './components/SuperAdmin/MarketplaceVenues';
 import { SuperAdminAuthProvider } from './contexts/SuperAdminAuthContext';
 import { isSuperAdminSubdomain } from './utils/subdomain';
 import ErrorBoundary from './components/ErrorBoundary';
@@ -181,6 +182,9 @@ function AppContent() {
             <Route path="/super-admin/admins" element={<SuperAdminLayout><AdminManagement /></SuperAdminLayout>} />
             <Route path="/super-admin/audit" element={<SuperAdminLayout><AuditLog /></SuperAdminLayout>} />
             <Route path="/super-admin/settings" element={<SuperAdminLayout><SettingsPage /></SuperAdminLayout>} />
+            <Route path="/super-admin/marketplace" element={<SuperAdminLayout><MarketplaceVenues /></SuperAdminLayout>} />
+            <Route path="/super-admin/marketplace/venues/:id" element={<SuperAdminLayout><div className="p-8 text-gray-500">Venue detail — coming soon</div></SuperAdminLayout>} />
+            <Route path="/super-admin/marketplace/upgrade/:venueId" element={<SuperAdminLayout><div className="p-8 text-gray-500">Upgrade wizard — coming soon</div></SuperAdminLayout>} />
             <Route path="*" element={<Navigate to="/super-admin/login" replace />} />
           </Routes>
         </React.Suspense>

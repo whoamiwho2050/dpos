@@ -11,6 +11,7 @@ import {
   ScrollText,
   Settings,
   Wallet,
+  Store,
 } from 'lucide-react';
 
 const SUPER_ADMIN_NAV = [
@@ -18,6 +19,7 @@ const SUPER_ADMIN_NAV = [
   { path: '/super-admin/tenants', label: 'Tenants', icon: Building2 },
   { path: '/super-admin/support', label: 'Support', icon: Ticket },
   { path: '/super-admin/billing', label: 'Billing', icon: Wallet },
+  { path: '/super-admin/marketplace', label: 'Marketplace', icon: Store },
   { path: '/super-admin/analytics', label: 'Analytics', icon: TrendingUp },
   { path: '/super-admin/system', label: 'System Health', icon: Activity },
   { path: '/super-admin/features', label: 'Features', icon: Zap },
