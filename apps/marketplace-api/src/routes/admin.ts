@@ -1,7 +1,7 @@
 import { Router, Request, Response } from 'express';
 import { Pool } from 'pg';
 import { dbGet, dbAll, dbRun } from '../db/helpers';
-import { requireAdmin } from '../middleware/auth';
+import { requireAdmin, signVendorToken } from '../middleware/auth';
 import { getAuditLog } from '../services/auditService';
 
 export default function adminRoutes(pool: Pool) {
@@ -161,6 +161,67 @@ export default function adminRoutes(pool: Pool) {
     } catch (err: any) {
       res.status(500).json({ error: err.message });
     }
+  });
+
+  // --- Venue detail with stats ---
+  router.get('/api/admin/venues/:id', async (req: Request, res: Response) => {
+    try {
+      const venue = await dbGet(pool,
+        `SELECT v.*, vt.trust_score, vt.abn_verified
+         FROM venues v LEFT JOIN venue_trust vt ON v.id = vt.venue_id
+         WHERE v.id = $1`, [req.params.id]);
+      if (!venue) { res.status(404).json({ error: 'Venue not found' }); return; }
+      const [offers, stats, team] = await Promise.all([
+        dbAll(pool, 'SELECT id, title, discount_type, discount_value, status, created_at FROM offers WHERE venue_id = $1 ORDER BY created_at DESC LIMIT 20', [venue.id]),
+        dbGet(pool, `SELECT COUNT(*) as total_redemptions, COALESCE(SUM(bill_amount_cents), 0) as total_revenue FROM redemptions WHERE venue_id = $1`, [venue.id]),
+        dbAll(pool, 'SELECT id, name, email, role, created_at FROM vendor_users WHERE venue_id = $1', [venue.id]),
+      ]);
+      res.json({ venue, offers, stats, team });
+    } catch (err: any) { res.status(500).json({ error: err.message }); }
+  });
+
+  // --- Link TKawa tenant to venue ---
+  router.put('/api/admin/venues/:id/link-tenant', async (req: Request, res: Response) => {
+    const { tkawa_tenant_id } = req.body;
+    if (!tkawa_tenant_id) { res.status(400).json({ error: 'tkawa_tenant_id is required' }); return; }
+    try {
+      const existing = await dbGet(pool, 'SELECT id, name FROM venues WHERE tkawa_tenant_id = $1 AND id != $2', [tkawa_tenant_id, req.params.id]);
+      if (existing) { res.status(409).json({ error: `Tenant already linked to venue "${existing.name}" (id: ${existing.id})` }); return; }
+      await dbRun(pool, 'UPDATE venues SET tkawa_tenant_id = $1, is_tkawa_pos = TRUE, updated_at = NOW() WHERE id = $2', [tkawa_tenant_id, req.params.id]);
+      await dbRun(pool, `INSERT INTO audit_log (actor_type, actor_id, action, resource_type, resource_id, metadata) VALUES ('admin', $1, 'venue_linked', 'venue', $2, $3)`,
+        [req.adminUser!.id, req.params.id, JSON.stringify({ tkawa_tenant_id })]);
+      res.json({ success: true });
+    } catch (err: any) { res.status(500).json({ error: err.message }); }
+  });
+
+  // --- Unlink TKawa tenant from venue ---
+  router.put('/api/admin/venues/:id/unlink-tenant', async (req: Request, res: Response) => {
+    try {
+      const venue = await dbGet(pool, 'SELECT tkawa_tenant_id FROM venues WHERE id = $1', [req.params.id]);
+      await dbRun(pool, 'UPDATE venues SET tkawa_tenant_id = NULL, is_tkawa_pos = FALSE, updated_at = NOW() WHERE id = $1', [req.params.id]);
+      await dbRun(pool, `INSERT INTO audit_log (actor_type, actor_id, action, resource_type, resource_id, metadata) VALUES ('admin', $1, 'venue_unlinked', 'venue', $2, $3)`,
+        [req.adminUser!.id, req.params.id, JSON.stringify({ previous_tenant_id: venue?.tkawa_tenant_id })]);
+      res.json({ success: true });
+    } catch (err: any) { res.status(500).json({ error: err.message }); }
+  });
+
+  // --- Impersonate venue (returns a vendor JWT for that venue) ---
+  router.post('/api/admin/venues/:id/impersonate', async (req: Request, res: Response) => {
+    try {
+      const venue = await dbGet(pool, 'SELECT id, name FROM venues WHERE id = $1', [req.params.id]);
+      if (!venue) { res.status(404).json({ error: 'Venue not found' }); return; }
+      let vendorUser = await dbGet(pool, `SELECT id, email FROM vendor_users WHERE venue_id = $1 AND role = 'owner' LIMIT 1`, [venue.id]);
+      if (!vendorUser) {
+        const email = `admin-impersonate-${venue.id}@tkawa.internal`;
+        vendorUser = await dbRun(pool,
+          `INSERT INTO vendor_users (venue_id, email, password_hash, role, name) VALUES ($1, $2, $3, $4, $5) ON CONFLICT (email) DO UPDATE SET venue_id = $1 RETURNING id, email`,
+          [venue.id, email, 'admin-impersonation', 'owner', venue.name]);
+      }
+      const token = signVendorToken({ id: vendorUser.id, email: vendorUser.email, venue_id: venue.id, role: 'owner' });
+      await dbRun(pool, `INSERT INTO audit_log (actor_type, actor_id, action, resource_type, resource_id) VALUES ('admin', $1, 'impersonation_started', 'venue', $2)`,
+        [req.adminUser!.id, req.params.id]);
+      res.json({ token, venue_name: venue.name });
+    } catch (err: any) { res.status(500).json({ error: err.message }); }
   });
 
   return router;
