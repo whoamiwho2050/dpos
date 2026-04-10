@@ -1,8 +1,10 @@
 import { Router, Request, Response } from 'express';
 import { Pool } from 'pg';
-import { dbGet, dbRun } from '../db/helpers';
+import jwt from 'jsonwebtoken';
+import { dbGet, dbRun, dbAll } from '../db/helpers';
 import { requireSyncKey, signVendorToken } from '../middleware/auth';
 import { computeDiscountCents } from '../services/offerService';
+import { config } from '../config';
 
 export default function syncRoutes(pool: Pool) {
   const router = Router();
@@ -208,6 +210,93 @@ export default function syncRoutes(pool: Pool) {
         role: 'owner',
       });
       res.json({ token, venue_id: venue.id });
+    } catch (err: any) {
+      res.status(500).json({ error: err.message });
+    }
+  });
+
+  // --- Provision a new venue linked to a POS tenant ---
+  router.post('/api/sync/provision-venue', async (req: Request, res: Response) => {
+    const { tkawa_tenant_id, name, address, city, state, postcode } = req.body;
+    if (!tkawa_tenant_id) {
+      res.status(400).json({ error: 'tkawa_tenant_id is required' });
+      return;
+    }
+    try {
+      const existing = await dbGet(pool, 'SELECT id FROM venues WHERE tkawa_tenant_id = $1', [tkawa_tenant_id]);
+      if (existing) {
+        res.json({ venue_id: existing.id, already_existed: true });
+        return;
+      }
+      const slug = (name || 'venue').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') + '-' + tkawa_tenant_id;
+      const result = await dbRun(pool,
+        `INSERT INTO venues (name, slug, address, city, state, postcode, tkawa_tenant_id, is_tkawa_pos, is_published)
+         VALUES ($1, $2, $3, $4, $5, $6, $7, TRUE, FALSE)
+         RETURNING id`,
+        [name || 'New Venue', slug, address || '', city || '', state || '', postcode || '', tkawa_tenant_id]
+      );
+      res.json({ venue_id: result.id, already_existed: false });
+    } catch (err: any) {
+      res.status(500).json({ error: err.message });
+    }
+  });
+
+  // --- Export marketplace menu for POS import ---
+  router.post('/api/sync/export-menu', async (req: Request, res: Response) => {
+    const { tkawa_tenant_id } = req.body;
+    if (!tkawa_tenant_id) {
+      res.status(400).json({ error: 'tkawa_tenant_id is required' });
+      return;
+    }
+    try {
+      const venue = await dbGet(pool, 'SELECT id FROM venues WHERE tkawa_tenant_id = $1', [tkawa_tenant_id]);
+      if (!venue) {
+        res.status(404).json({ error: 'Venue not linked to this tenant' });
+        return;
+      }
+      const categories = await dbAll(pool,
+        'SELECT id, name, sort_order FROM menu_categories WHERE venue_id = $1 ORDER BY sort_order',
+        [venue.id]
+      );
+      const items = await dbAll(pool,
+        `SELECT mi.id, mi.name, mi.description, mi.price_cents, mi.dietary_tags,
+                mi.image_url, mi.is_available, mc.name as category_name
+         FROM menu_items mi
+         LEFT JOIN menu_categories mc ON mi.category_id = mc.id
+         WHERE mi.venue_id = $1
+         ORDER BY mc.sort_order, mi.name`,
+        [venue.id]
+      );
+      res.json({ categories, items });
+    } catch (err: any) {
+      res.status(500).json({ error: err.message });
+    }
+  });
+
+  // --- Provision a marketplace admin JWT for SuperAdmin portal ---
+  router.post('/api/sync/admin-token', async (req: Request, res: Response) => {
+    const { superadmin_id, email } = req.body;
+    if (!superadmin_id || !email) {
+      res.status(400).json({ error: 'superadmin_id and email are required' });
+      return;
+    }
+    try {
+      let admin = await dbGet(pool, 'SELECT id, email FROM admin_users WHERE email = $1', [email]);
+      if (!admin) {
+        admin = await dbRun(pool,
+          `INSERT INTO admin_users (email, password_hash, role, name)
+           VALUES ($1, $2, $3, $4)
+           ON CONFLICT (email) DO UPDATE SET role = 'super_admin'
+           RETURNING id, email`,
+          [email, 'pos-superadmin-no-password', 'super_admin', 'SuperAdmin ' + superadmin_id]
+        );
+      }
+      const token = jwt.sign(
+        { id: admin.id, email: admin.email, super_admin: true, role: 'super_admin' },
+        config.jwtSecret,
+        { expiresIn: '8h' }
+      );
+      res.json({ token });
     } catch (err: any) {
       res.status(500).json({ error: err.message });
     }
