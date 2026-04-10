@@ -1,15 +1,16 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import { useMarketplaceAdmin } from '../../hooks/useMarketplaceAdmin';
-import { Store, ExternalLink, UserCheck, RefreshCw, Tag, Star, QrCode, DollarSign, Unlink, Loader2 } from 'lucide-react';
+import { Store, ExternalLink, UserCheck, RefreshCw, Tag, Star, QrCode, DollarSign, Unlink, Loader2, ToggleLeft, ToggleRight } from 'lucide-react';
 import toast from 'react-hot-toast';
 
 export default function MarketplaceTab({ tenant }) {
   const [data, setData] = useState(null);
   const [loading, setLoading] = useState(true);
   const [enabling, setEnabling] = useState(false);
+  const [toggling, setToggling] = useState(false);
   const [actionLoading, setActionLoading] = useState({});
 
-  const { getTenantVenue, enableMarketplace, impersonateVenue, importMenu, pauseOffer } = useMarketplaceAdmin();
+  const { getTenantVenue, enableMarketplace, toggleVenuePublished, impersonateVenue, importMenu, pauseOffer } = useMarketplaceAdmin();
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -29,12 +30,27 @@ export default function MarketplaceTab({ tenant }) {
     setEnabling(true);
     try {
       await enableMarketplace(tenant.id);
-      toast.success('Marketplace enabled');
+      toast.success('Marketplace enabled — tenant must re-login to see it in POS');
       load();
     } catch (err) {
       toast.error(err.response?.data?.error || 'Failed to enable marketplace');
     } finally {
       setEnabling(false);
+    }
+  };
+
+  const handleTogglePublished = async () => {
+    if (!data?.venue) return;
+    const newPublished = !data.venue.is_published;
+    setToggling(true);
+    try {
+      await toggleVenuePublished(data.venue.id, newPublished);
+      toast.success(newPublished ? 'Venue published on marketplace' : 'Venue unpublished from marketplace');
+      load();
+    } catch (err) {
+      toast.error(err.response?.data?.error || 'Failed to toggle venue status');
+    } finally {
+      setToggling(false);
     }
   };
 
@@ -56,12 +72,13 @@ export default function MarketplaceTab({ tenant }) {
     try {
       const res = await importMenu(tenant.id);
       const d = res.data;
+      const synced = d.synced || {};
       toast.success(
-        `Menu imported: ${d.created || 0} created, ${d.updated || 0} updated, ${d.skipped || 0} skipped`,
+        `POS menu synced: ${synced.categories || 0} categories, ${synced.items || 0} items`,
         { duration: 5000 }
       );
     } catch (err) {
-      toast.error(err.response?.data?.error || 'Menu import failed');
+      toast.error(err.response?.data?.error || 'Menu sync failed');
     } finally {
       setActionLoading(p => ({ ...p, importMenu: false }));
     }
@@ -137,15 +154,30 @@ export default function MarketplaceTab({ tenant }) {
               <p className="text-sm text-gray-500">/{venue.slug}</p>
             </div>
           </div>
-          <div className="flex items-center gap-2">
-            {venue.is_published ? (
-              <span className="px-2 py-0.5 rounded-full text-xs font-medium bg-green-100 text-green-700">Published</span>
-            ) : (
-              <span className="px-2 py-0.5 rounded-full text-xs font-medium bg-gray-100 text-gray-600">Unpublished</span>
-            )}
+          <div className="flex items-center gap-3">
+            {/* Published toggle */}
+            <button
+              onClick={handleTogglePublished}
+              disabled={toggling}
+              className="flex items-center gap-2 transition-colors"
+              title={venue.is_published ? 'Click to unpublish' : 'Click to publish'}
+            >
+              {toggling ? (
+                <Loader2 size={16} className="animate-spin text-gray-400" />
+              ) : venue.is_published ? (
+                <ToggleRight size={28} className="text-green-600" />
+              ) : (
+                <ToggleLeft size={28} className="text-gray-400" />
+              )}
+              {venue.is_published ? (
+                <span className="px-2 py-0.5 rounded-full text-xs font-medium bg-green-100 text-green-700">Published</span>
+              ) : (
+                <span className="px-2 py-0.5 rounded-full text-xs font-medium bg-gray-100 text-gray-600">Unpublished</span>
+              )}
+            </button>
           </div>
         </div>
-        <p className="text-xs text-gray-400 mt-3">venue_id: {venue.id}</p>
+        <p className="text-xs text-gray-400 mt-3">venue_id: {venue.id} · tkawa_tenant_id: {venue.tkawa_tenant_id}</p>
       </div>
 
       {/* Stats Row */}
@@ -220,7 +252,7 @@ export default function MarketplaceTab({ tenant }) {
             className="flex items-center gap-2 border border-gray-300 text-gray-700 hover:bg-gray-50 rounded-lg px-4 py-2 text-sm font-medium disabled:opacity-50 transition-colors"
           >
             {actionLoading.importMenu ? <Loader2 size={14} className="animate-spin" /> : <RefreshCw size={14} />}
-            Re-import Menu
+            Sync POS Menu
           </button>
           <a
             href="http://localhost:5173"

@@ -1,6 +1,7 @@
 import axios, { AxiosInstance, InternalAxiosRequestConfig } from 'axios';
 import * as storage from './storage';
 
+// Default port kept in sync with @tkawa/config (packages/config/ports.js): MARKETPLACE_API=4100
 const BASE_URL = __DEV__
   ? 'http://localhost:4100'
   : 'https://api.tkawa.com.au';

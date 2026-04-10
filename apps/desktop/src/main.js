@@ -1,6 +1,5 @@
 const { app, BrowserWindow, ipcMain, Tray, shell, dialog, globalShortcut } = require('electron');
 const path = require('path');
-const Store = require('electron-store');
 const log = require('electron-log');
 
 const { createAppMenu } = require('./menu');
@@ -16,18 +15,9 @@ log.transports.console.level = 'debug';
 log.info('tkawa POS Desktop starting...');
 
 // ---------------------------------------------------------------------------
-// Persistent settings
+// Persistent settings (electron-store is ESM-only, loaded via dynamic import)
 // ---------------------------------------------------------------------------
-const store = new Store({
-  defaults: {
-    serverUrl: 'http://localhost:5001',
-    windowBounds: { width: 1280, height: 800 },
-    alwaysOnTop: false,
-    kioskMode: false,
-    autoUpdate: true,
-    printerConfig: null,
-  },
-});
+let store;
 
 // ---------------------------------------------------------------------------
 // Globals
@@ -337,7 +327,20 @@ function registerIpcHandlers() {
 // ---------------------------------------------------------------------------
 // App lifecycle
 // ---------------------------------------------------------------------------
-app.whenReady().then(() => {
+app.whenReady().then(async () => {
+  // Dynamic import for ESM-only electron-store
+  const { default: Store } = await import('electron-store');
+  store = new Store({
+    defaults: {
+      serverUrl: require('@tkawa/config').services.api.origin,
+      windowBounds: { width: 1280, height: 800 },
+      alwaysOnTop: false,
+      kioskMode: false,
+      autoUpdate: true,
+      printerConfig: null,
+    },
+  });
+
   // Menu
   createAppMenu({ isDev, toggleFullscreen, toggleKiosk, openSettings, store });
 

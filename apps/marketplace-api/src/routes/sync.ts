@@ -236,6 +236,13 @@ export default function syncRoutes(pool: Pool) {
          RETURNING id`,
         [name || 'New Venue', slug, address || '', city || '', state || '', postcode || '', tkawa_tenant_id]
       );
+      // Create venue_trust row for the new venue
+      if (result.lastId) {
+        await dbRun(pool,
+          'INSERT INTO venue_trust (venue_id) VALUES ($1) ON CONFLICT DO NOTHING',
+          [result.lastId]
+        );
+      }
       res.json({ venue_id: result.lastId, already_existed: false });
     } catch (err: any) {
       res.status(500).json({ error: err.message });

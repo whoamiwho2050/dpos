@@ -154,7 +154,7 @@ export default function InventoryDetail({ itemId, allItems, onRefresh }) {
             <h3 className="text-base font-bold text-gray-900">{item.name}</h3>
             <div className="flex items-center gap-2 mt-1">
               <span className={`text-[10px] px-2 py-0.5 rounded-full font-medium ${type.bg} ${type.text}`}>{type.label}</span>
-              {item.category && <span className="text-[11px] text-gray-400">{item.category}</span>}
+              {item.category && <span className="text-[11px] text-gray-400">{typeof item.category === 'object' ? item.category.name : item.category}</span>}
               {item.station_name && <span className="text-[11px] text-gray-400">· {item.station_name}</span>}
             </div>
           </div>
@@ -244,7 +244,7 @@ export default function InventoryDetail({ itemId, allItems, onRefresh }) {
                 </div>
                 <div>
                   <label className="text-[11px] text-gray-500 uppercase tracking-wider">Category</label>
-                  <InlineEdit value={item.category || ''} onSave={v => updateField('category', v)} placeholder="e.g. Produce" />
+                  <InlineEdit value={typeof item.category === 'object' ? item.category.name : (item.category || '')} onSave={v => updateField('category', v)} placeholder="e.g. Produce" />
                 </div>
               </div>
               {item.item_type === 'purchased' && (

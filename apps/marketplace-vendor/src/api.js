@@ -1,7 +1,8 @@
 import axios from 'axios';
 
+// Default port kept in sync with @tkawa/config (packages/config/ports.js)
 const api = axios.create({
-  baseURL: 'http://localhost:4100',
+  baseURL: import.meta.env.VITE_API_URL || 'http://localhost:4100',
   headers: { 'Content-Type': 'application/json' },
 });
 

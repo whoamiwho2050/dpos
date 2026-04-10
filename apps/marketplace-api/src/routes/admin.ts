@@ -11,22 +11,46 @@ export default function adminRoutes(pool: Pool) {
   // --- List venues ---
   router.get('/api/admin/venues', async (req: Request, res: Response) => {
     try {
-      const { status, search, limit = '20', offset = '0' } = req.query;
-      let sql = 'SELECT v.*, vt.trust_score, vt.abn_verified FROM venues v LEFT JOIN venue_trust vt ON v.id = vt.venue_id WHERE 1=1';
-      const params: any[] = [];
+      const { status, search, tkawa_tenant_id, vendor_type, limit = '50', offset = '0' } = req.query;
+
+      // Build WHERE clause shared by list and count queries
+      let where = ' WHERE 1=1';
+      const filterParams: any[] = [];
       let idx = 1;
 
-      if (status === 'published') { sql += ' AND v.is_published = TRUE'; }
-      if (status === 'unpublished') { sql += ' AND v.is_published = FALSE'; }
-      if (search) {
-        sql += ` AND LOWER(v.name) LIKE $${idx++}`;
-        params.push(`%${(search as string).toLowerCase()}%`);
+      if (status === 'published') { where += ' AND v.is_published = TRUE'; }
+      if (status === 'unpublished') { where += ' AND v.is_published = FALSE'; }
+      if (tkawa_tenant_id) {
+        where += ` AND v.tkawa_tenant_id = $${idx++}`;
+        filterParams.push(parseInt(tkawa_tenant_id as string, 10));
       }
-      sql += ` ORDER BY v.created_at DESC LIMIT $${idx++} OFFSET $${idx++}`;
-      params.push(parseInt(limit as string, 10), parseInt(offset as string, 10));
+      if (vendor_type === 'pos') { where += ' AND v.is_tkawa_pos = TRUE'; }
+      if (vendor_type === 'standalone') { where += ' AND v.is_tkawa_pos = FALSE'; }
+      if (search) {
+        where += ` AND (LOWER(v.name) LIKE $${idx} OR LOWER(v.city) LIKE $${idx})`;
+        filterParams.push(`%${(search as string).toLowerCase()}%`);
+        idx++;
+      }
 
-      const venues = await dbAll(pool, sql, params);
-      res.json({ venues });
+      const listParams = [...filterParams, parseInt(limit as string, 10), parseInt(offset as string, 10)];
+      const sql = `SELECT v.*,
+                          vt.trust_score, vt.abn_verified,
+                          COUNT(DISTINCT o.id) FILTER (WHERE o.status = 'active') as active_offer_count,
+                          COUNT(DISTINCT o.id) as offer_count,
+                          COUNT(DISTINCT r.id) as redemption_count
+                   FROM venues v
+                   LEFT JOIN venue_trust vt ON v.id = vt.venue_id
+                   LEFT JOIN offers o ON o.venue_id = v.id
+                   LEFT JOIN redemptions r ON r.venue_id = v.id
+                   ${where}
+                   GROUP BY v.id, vt.trust_score, vt.abn_verified
+                   ORDER BY v.created_at DESC LIMIT $${idx++} OFFSET $${idx++}`;
+
+      const [venues, total] = await Promise.all([
+        dbAll(pool, sql, listParams),
+        dbGet(pool, `SELECT COUNT(*) as cnt FROM venues v ${where}`, filterParams),
+      ]);
+      res.json({ venues, total: parseInt(total?.cnt || '0', 10) });
     } catch (err: any) {
       res.status(500).json({ error: err.message });
     }

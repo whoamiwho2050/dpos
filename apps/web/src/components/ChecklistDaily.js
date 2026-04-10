@@ -183,7 +183,7 @@ function ChecklistDetail({ checklistId, currentUser, onBack, onUpdate }) {
                 {item.is_critical && !item.completed && <AlertTriangle className="inline w-3.5 h-3.5 text-amber-500 ml-1" />}
               </div>
               {item.category && (
-                <span className="text-xs bg-gray-100 text-gray-500 px-2 py-0.5 rounded-full flex-shrink-0">{item.category}</span>
+                <span className="text-xs bg-gray-100 text-gray-500 px-2 py-0.5 rounded-full flex-shrink-0">{typeof item.category === 'object' ? item.category.name : item.category}</span>
               )}
               {item.completed && item.completed_by_name && (
                 <span className="text-xs text-gray-400 flex-shrink-0">{item.completed_by_name}</span>

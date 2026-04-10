@@ -54,15 +54,38 @@ export default function orderRoutes(pool: Pool) {
         });
       }
 
-      const discountCents = 0; // TODO: calculate from claimed_offer_id if provided
-      const totalCents = subtotalCents - discountCents;
+      // Validate and apply claimed offer discount
+      let discountCents = 0;
+      let validClaimedOfferId: number | null = null;
+
+      if (claimed_offer_id) {
+        const claimed = await client.query(
+          `SELECT co.id, co.offer_id, co.status, o.discount_type, o.discount_value
+           FROM claimed_offers co
+           JOIN offers o ON o.id = co.offer_id
+           WHERE co.id = $1 AND co.consumer_id = $2 AND co.status = 'claimed'`,
+          [claimed_offer_id, req.consumer!.id]
+        );
+        if (claimed.rows[0]) {
+          validClaimedOfferId = claimed.rows[0].id;
+          const { discount_type, discount_value } = claimed.rows[0];
+          if (discount_type === 'percent') {
+            discountCents = Math.round(subtotalCents * (parseFloat(discount_value) / 100));
+          } else if (discount_type === 'fixed') {
+            discountCents = Math.min(parseInt(discount_value, 10) || 0, subtotalCents);
+          }
+        }
+        // If claimed_offer_id is invalid, silently ignore it rather than FK error
+      }
+
+      const totalCents = Math.max(0, subtotalCents - discountCents);
 
       // Create order
       const orderResult = await client.query(
         `INSERT INTO takeaway_orders
          (venue_id, consumer_id, claimed_offer_id, status, subtotal_cents, discount_cents, total_cents, payment_method, pickup_time, special_instructions)
          VALUES ($1, $2, $3, 'pending', $4, $5, $6, $7, $8, $9) RETURNING id`,
-        [venue_id, req.consumer!.id, claimed_offer_id || null, subtotalCents, discountCents, totalCents, payment_method, pickup_time || null, special_instructions || null]
+        [venue_id, req.consumer!.id, validClaimedOfferId, subtotalCents, discountCents, totalCents, payment_method, pickup_time || null, special_instructions || null]
       );
       const orderId = orderResult.rows[0].id;
 

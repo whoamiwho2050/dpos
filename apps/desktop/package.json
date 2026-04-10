@@ -14,6 +14,7 @@
     "clean": "rm -rf dist"
   },
   "dependencies": {
+    "@tkawa/config": "*",
     "electron-updater": "^6.3.0",
     "electron-store": "^10.0.0",
     "usb": "^2.14.0",

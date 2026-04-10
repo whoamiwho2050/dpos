@@ -65,9 +65,10 @@ export default function MarketplaceVenues() {
     }
   }, [activeTab, search, getVendors]);
 
+  // Load on mount and when tab changes
   useEffect(() => {
     loadVendors();
-  }, [loadVendors]);
+  }, [activeTab]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Debounce search
   useEffect(() => {

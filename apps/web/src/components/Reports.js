@@ -242,7 +242,7 @@ function Reports() {
                         {reportData.items.map((item, i) => (
                           <tr key={item.id || i} className="border-b border-gray-100 hover:bg-gray-50">
                             <td className="py-2 px-3 font-medium">{item.name}</td>
-                            <td className="py-2 px-3 text-gray-600">{item.category}</td>
+                            <td className="py-2 px-3 text-gray-600">{typeof item.category === 'object' ? item.category.name : item.category}</td>
                             <td className="py-2 px-3 text-right">{item.total_qty}</td>
                             <td className="py-2 px-3 text-right font-semibold">{fmt(item.total_revenue)}</td>
                             <td className="py-2 px-3 text-right text-blue-600">{item.revenue_pct}%</td>

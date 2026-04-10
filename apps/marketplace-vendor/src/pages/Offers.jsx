@@ -10,6 +10,7 @@ import {
   Timer,
   X,
   Save,
+  Rocket,
   Tag,
 } from 'lucide-react';
 import api from '../api';
@@ -66,11 +67,12 @@ function OfferModal({ offer, onClose, onSaved }) {
 
   const removeTimeslot = (i) => setTimeslots(timeslots.filter((_, idx) => idx !== i));
 
-  const handleSave = async (e) => {
+  const handleSave = async (e, publishStatus) => {
     e.preventDefault();
     setSaving(true);
     const payload = {
       ...form,
+      status: publishStatus || form.status || 'draft',
       discount_value: form.discount_type !== 'time_based' ? parseFloat(form.discount_value) : null,
       min_spend_cents: form.min_spend_cents ? parseInt(form.min_spend_cents, 10) : null,
       max_redemptions: form.max_redemptions ? parseInt(form.max_redemptions, 10) : null,
@@ -223,9 +225,13 @@ function OfferModal({ offer, onClose, onSaved }) {
 
           <div className="flex justify-end gap-2 border-t pt-4">
             <button type="button" onClick={onClose} className="btn-secondary">Cancel</button>
-            <button type="submit" disabled={saving} className="btn-primary">
+            <button type="submit" disabled={saving} className="btn-secondary">
               <Save size={16} />
-              {saving ? 'Saving...' : 'Save Offer'}
+              {saving ? 'Saving...' : 'Save Draft'}
+            </button>
+            <button type="button" disabled={saving} className="btn-primary" onClick={(e) => handleSave(e, 'active')}>
+              <Rocket size={16} />
+              {saving ? 'Publishing...' : 'Save & Publish'}
             </button>
           </div>
         </form>

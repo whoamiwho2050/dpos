@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Store, Tag, UtensilsCrossed, Star, Users, CreditCard } from 'lucide-react';
+import { Store, Tag, UtensilsCrossed, Star, Users, CreditCard, ExternalLink } from 'lucide-react';
 import { useMarketplace } from '../../hooks/useMarketplace';
 
 const TABS = [
@@ -34,6 +34,13 @@ export default function MarketplaceManager() {
   const [activeTab, setActiveTab] = useState('profile');
   const { api, isLinked } = useMarketplace();
 
+  const openVendorDashboard = () => {
+    const token = sessionStorage.getItem('marketplace_token');
+    if (!token) return;
+    const vendorUrl = process.env.REACT_APP_MARKETPLACE_VENDOR_URL || 'http://localhost:5175';
+    window.open(`${vendorUrl}/?admin_token=${token}`, '_blank');
+  };
+
   if (!isLinked) {
     return (
       <div className="flex h-64 flex-col items-center justify-center text-center">
@@ -59,11 +66,20 @@ export default function MarketplaceManager() {
 
   return (
     <div className="space-y-6">
-      <div>
-        <h1 className="text-2xl font-semibold text-slate-800">Marketplace</h1>
-        <p className="mt-1 text-sm text-slate-500">
-          Manage your venue listing, offers, menu, and marketplace settings.
-        </p>
+      <div className="flex items-start justify-between">
+        <div>
+          <h1 className="text-2xl font-semibold text-slate-800">Marketplace</h1>
+          <p className="mt-1 text-sm text-slate-500">
+            Manage your venue listing, offers, menu, and marketplace settings.
+          </p>
+        </div>
+        <button
+          onClick={openVendorDashboard}
+          className="flex items-center gap-2 rounded-lg border border-teal-200 bg-teal-50 px-4 py-2 text-sm font-medium text-teal-700 hover:bg-teal-100 transition-colors"
+        >
+          <ExternalLink size={15} />
+          Vendor Dashboard
+        </button>
       </div>
 
       {/* Tab Bar */}

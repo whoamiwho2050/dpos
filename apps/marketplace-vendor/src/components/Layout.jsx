@@ -36,19 +36,7 @@ export default function Layout() {
   const navigate = useNavigate();
   const [sidebarOpen, setSidebarOpen] = useState(false);
 
-  // Detect admin impersonation token in URL query params
-  useEffect(() => {
-    const params = new URLSearchParams(window.location.search);
-    const adminToken = params.get('admin_token');
-    if (adminToken) {
-      localStorage.setItem('vendor_token', adminToken);
-      localStorage.setItem('admin_impersonation', 'true');
-      // Clean URL so the token isn't visible or reused on refresh
-      window.history.replaceState({}, '', window.location.pathname);
-      window.location.reload();
-    }
-  }, []);
-
+  // Token handling moved to PrivateRoute (runs before Layout)
   const isImpersonating = localStorage.getItem('admin_impersonation') === 'true';
 
   const user = (() => {

@@ -1,6 +1,18 @@
 {
   "$schema": "https://turbo.build/schema.json",
   "globalDependencies": ["**/.env.*local"],
+  "globalEnv": [
+    "PORT_API",
+    "PORT_MARKETPLACE_API",
+    "PORT_WEB",
+    "PORT_MARKETPLACE",
+    "PORT_MARKETPLACE_VENDOR",
+    "PORT_MOBILE",
+    "PORT_MARKETPLACE_MOBILE",
+    "PORT_MARKETPLACE_VENDOR_MOBILE",
+    "DEV_HOST"
+  ],
+  "concurrency": "20",
   "tasks": {
     "build": {
       "dependsOn": ["^build"],

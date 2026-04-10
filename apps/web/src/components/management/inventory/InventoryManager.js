@@ -44,7 +44,7 @@ export default function InventoryManager() {
   const [createType, setCreateType] = useState('purchased');
   const [showReconciliation, setShowReconciliation] = useState(false);
 
-  const categories = [...new Set(items.map(i => i.category).filter(Boolean))].sort();
+  const categories = [...new Set(items.map(i => typeof i.category === 'object' ? i.category?.name : i.category).filter(Boolean))].sort();
 
   const setSelectedId = (id) => {
     const params = new URLSearchParams(searchParams);
@@ -139,11 +139,9 @@ export default function InventoryManager() {
         <span>{stats.prep} prep</span>
         {stats.low > 0 && <span className="text-amber-600 font-medium">{stats.low} low stock</span>}
         <div className="flex-1" />
-        <button onClick={() => setShowReconciliation(!showReconciliation)}
-          className={`p-1 hover:bg-gray-100 rounded ${showReconciliation ? 'bg-primary-50 text-primary-600' : ''}`}
-          title="Inventory Reconciliation">
-          <ClipboardCheck size={13} />
-        </button>
+        <Button size="sm" variant={showReconciliation ? 'primary' : 'secondary'} onClick={() => setShowReconciliation(!showReconciliation)}>
+          <ClipboardCheck size={14} className="mr-1" /> Reconcile
+        </Button>
         <button onClick={handleRecalcCosts} className="p-1 hover:bg-gray-100 rounded" title="Recalculate all costs">
           <RefreshCw size={13} />
         </button>

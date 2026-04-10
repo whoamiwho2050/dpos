@@ -1,0 +1,11 @@
+{
+  "name": "@tkawa/config",
+  "version": "1.0.0",
+  "private": true,
+  "main": "index.js",
+  "exports": {
+    ".": "./index.js",
+    "./ports": "./ports.js",
+    "./services": "./services.js"
+  }
+}

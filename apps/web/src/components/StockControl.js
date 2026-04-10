@@ -623,7 +623,7 @@ function StockControl() {
                       </td>
                       <td className="py-3 px-4">
                         {item.category ? (
-                          <Badge variant="default" size="sm">{item.category}</Badge>
+                          <Badge variant="default" size="sm">{typeof item.category === 'object' ? item.category.name : item.category}</Badge>
                         ) : (
                           <span className="text-gray-400">-</span>
                         )}

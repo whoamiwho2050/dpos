@@ -254,7 +254,7 @@ export default function ReconciliationPanel() {
                         className={`border-b hover:bg-gray-50 ${getVarianceColor(line.variance_pct)}`}>
                         <td className="px-3 py-2">
                           <div className="font-medium">{line.name}</div>
-                          <div className="text-gray-400">{line.unit} &middot; {line.category || 'Uncategorized'}</div>
+                          <div className="text-gray-400">{line.unit} &middot; {typeof line.category === 'object' ? line.category?.name : line.category || 'Uncategorized'}</div>
                         </td>
                         <td className="px-3 py-2 text-right font-mono">{line.system_quantity}</td>
                         <td className="px-3 py-2 text-right font-mono text-gray-400">
