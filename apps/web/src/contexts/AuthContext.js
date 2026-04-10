@@ -123,6 +123,7 @@ export const AuthProvider = ({ children }) => {
     localStorage.removeItem('terminal_token');
     localStorage.removeItem('terminal_tenant_name');
     sessionStorage.removeItem('staff_token');
+    sessionStorage.removeItem('marketplace_token');
     setTerminalToken(null);
     setTenantName(null);
     setUser(null);
@@ -166,6 +167,7 @@ export const AuthProvider = ({ children }) => {
       const { data } = await axios.post(`${API_BASE_URL}/auth/login`, { username, password });
       const { token: gt, user: userData } = data;
       Cookies.set('auth_token', gt, { expires: 1 });
+      if (data.marketplace_token) sessionStorage.setItem('marketplace_token', data.marketplace_token);
       if (userData.tenant_id) Cookies.set('tenant_id', String(userData.tenant_id), { expires: 1, sameSite: 'lax' });
       setGlobalToken(gt);
       setGlobalUser(userData);
@@ -190,6 +192,7 @@ export const AuthProvider = ({ children }) => {
   const logout = useCallback(() => {
     clearTimeout(lockTimerRef.current);
     sessionStorage.removeItem('staff_token');
+    sessionStorage.removeItem('marketplace_token');
     Cookies.remove('auth_token');
     Cookies.remove('tenant_id');
     setToken(null); setUser(null); setPermissions([]);
