@@ -31,6 +31,8 @@ import StaffPerformance from './components/StaffPerformance';
 import AuditLogs from './components/AuditLogs';
 import MarketplaceRedemption from './components/MarketplaceRedemption';
 import MarketplaceManager from './components/marketplace/MarketplaceManager';
+import MarketplaceOrders from './components/MarketplaceOrders';
+import MarketplaceAnalytics from './components/MarketplaceAnalytics';
 import DeliveryManagement from './components/DeliveryManagement';
 import GiftCardManagement from './components/GiftCardManagement';
 import Waitlist from './components/Waitlist';
@@ -279,8 +281,8 @@ function AppContent() {
             <Route path="/kitchen" element={<ProtectedRoute requiredPermission="kitchen.access"><KitchenDisplay /></ProtectedRoute>} />
             <Route path="/marketplace-redemption" element={<ProtectedRoute requiredPermission="pos.access"><MarketplaceRedemption /></ProtectedRoute>} />
             <Route path="/marketplace-settings" element={<ProtectedRoute requiredPermission="settings.access"><MarketplaceManager /></ProtectedRoute>} />
-            <Route path="/marketplace-orders" element={<ProtectedRoute requiredPermission="pos.access"><div className="p-8 text-center text-slate-500">Marketplace Orders — loading...</div></ProtectedRoute>} />
-            <Route path="/marketplace-analytics" element={<ProtectedRoute requiredPermission="reports.access"><div className="p-8 text-center text-slate-500">Marketplace Analytics — loading...</div></ProtectedRoute>} />
+            <Route path="/marketplace-orders" element={<ProtectedRoute requiredPermission="pos.access"><MarketplaceOrders /></ProtectedRoute>} />
+            <Route path="/marketplace-analytics" element={<ProtectedRoute requiredPermission="reports.access"><MarketplaceAnalytics /></ProtectedRoute>} />
             {/* Management — old routes now redirect (see /management/* block below) */}
             <Route path="/invoices" element={<ProtectedRoute requiredPermission="invoices.access"><InvoiceUpload /></ProtectedRoute>} />
             <Route path="/invoices/generate" element={<ProtectedRoute requiredPermission="invoices.access"><InvoiceGenerate /></ProtectedRoute>} />

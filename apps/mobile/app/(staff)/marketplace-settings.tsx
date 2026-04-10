@@ -1,4 +1,4 @@
-import { View, Text, TouchableOpacity, ScrollView } from 'react-native';
+import { Text, TouchableOpacity, ScrollView } from 'react-native';
 import { router } from 'expo-router';
 import { useTheme, spacing } from '@/lib/theme';
 
