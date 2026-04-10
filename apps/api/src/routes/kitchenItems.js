@@ -5,6 +5,7 @@ const {
   explodeBOM, calculateCost, recalculateAllCosts, wouldCreateCycle,
   checkAvailability, menuItemFoodCost, completePrepProduction,
   calculateRawMaterialDemand,
+  withTransaction, versionedQuantityUpdate, trackCountAdjustment, VersionConflictError,
   dbAll, dbGet, dbRun
 } = require('../services/bomService');
 
@@ -175,7 +176,8 @@ module.exports = (db, { authenticateToken, requirePermission, emitUpdate }) => {
         'yield_quantity', 'yield_unit', 'yield_loss_pct', 'prep_time_mins',
         'station_id', 'shelf_life_hours', 'difficulty',
         'instructions', 'chef_notes', 'allergens', 'image_url',
-        'track_expiry', 'expiry_date', 'expiry_alert_days', 'is_active'
+        'track_expiry', 'expiry_date', 'expiry_alert_days', 'is_active',
+        'allow_negative_stock'
       ];
 
       const setClauses = [];
@@ -241,7 +243,7 @@ module.exports = (db, { authenticateToken, requirePermission, emitUpdate }) => {
   // ── ADJUST inventory (restock, waste, adjustment) ─────────────────────────
   router.post('/api/kitchen-items/:id/adjust', authenticateToken, requirePermission('inventory.manage'), async (req, res) => {
     try {
-      const { quantity_change, transaction_type, reason_code, notes } = req.body;
+      const { quantity_change, transaction_type, reason_code, notes, version } = req.body;
       if (quantity_change === undefined) return res.status(400).json({ error: 'quantity_change required' });
 
       const item = await dbGet(db,
@@ -252,16 +254,33 @@ module.exports = (db, { authenticateToken, requirePermission, emitUpdate }) => {
       const qtyBefore = item.quantity_on_hand || 0;
       const qtyAfter = qtyBefore + quantity_change;
 
-      await dbRun(db,
-        `UPDATE kitchen_items SET quantity_on_hand = ?, updated_at = CURRENT_TIMESTAMP WHERE id = ?`,
-        [qtyAfter, item.id]);
+      // Negative stock guard
+      if (qtyAfter < 0 && !item.allow_negative_stock) {
+        return res.status(422).json({
+          error: 'insufficient_stock',
+          item: { id: item.id, name: item.name },
+          available: qtyBefore,
+          requested: Math.abs(quantity_change),
+        });
+      }
 
-      await dbRun(db,
-        `INSERT INTO inventory_transactions (kitchen_item_id, quantity_change, quantity_before, quantity_after, transaction_type, reason_code, notes, user_id, tenant_id)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-        [item.id, quantity_change, qtyBefore, qtyAfter,
-         transaction_type || 'adjustment', reason_code || null, notes || null,
-         req.user?.id, req.tenantId]);
+      const wentNegative = qtyAfter < 0;
+      const expectedVersion = version != null ? version : item.version;
+      const idempotencyKey = `adjust:${item.id}:${Date.now()}:${req.user?.id || 0}`;
+
+      await withTransaction(db, async () => {
+        await versionedQuantityUpdate(db, item.id, qtyAfter, expectedVersion);
+
+        await dbRun(db,
+          `INSERT INTO inventory_transactions (kitchen_item_id, quantity_change, quantity_before, quantity_after, transaction_type, reason_code, notes, user_id, tenant_id, went_negative, idempotency_key)
+           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+          [item.id, quantity_change, qtyBefore, qtyAfter,
+           transaction_type || 'adjustment', reason_code || null, notes || null,
+           req.user?.id, req.tenantId, wentNegative ? 1 : 0, idempotencyKey]);
+
+        // Track against active count sessions
+        await trackCountAdjustment(db, item.id, quantity_change, req.tenantId);
+      });
 
       // Sync to legacy stock table for backward compat
       if (item.item_type === 'purchased') {
@@ -272,6 +291,13 @@ module.exports = (db, { authenticateToken, requirePermission, emitUpdate }) => {
       emitUpdate(req.tenantId, 'kitchen-item-updated', updated);
       res.json(updated);
     } catch (err) {
+      if (err instanceof VersionConflictError) {
+        return res.status(409).json({
+          error: 'conflict',
+          message: 'Item was modified by another user',
+          current: err.currentItem,
+        });
+      }
       res.status(500).json({ error: err.message });
     }
   });
@@ -502,6 +528,20 @@ module.exports = (db, { authenticateToken, requirePermission, emitUpdate }) => {
       emitUpdate(req.tenantId, 'kitchen-item-prepped', result);
       res.json(result);
     } catch (err) {
+      if (err instanceof VersionConflictError) {
+        return res.status(409).json({
+          error: 'conflict',
+          message: 'Item was modified by another user',
+          current: err.currentItem,
+        });
+      }
+      if (err.statusCode === 422) {
+        return res.status(422).json({
+          error: 'insufficient_stock',
+          message: err.message,
+          shortages: err.shortages,
+        });
+      }
       res.status(500).json({ error: err.message });
     }
   });

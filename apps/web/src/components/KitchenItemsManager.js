@@ -663,7 +663,7 @@ export default function KitchenItemsManager() {
                       onClick={() => setSelectedItem(item)}>
                       <td className="px-3 py-2">
                         <div className="font-medium">{item.name}</div>
-                        {item.category && <div className="text-xs text-gray-400">{item.category}</div>}
+                        {item.category && <div className="text-xs text-gray-400">{typeof item.category === 'object' ? item.category.name : item.category}</div>}
                       </td>
                       <td className="px-3 py-2">
                         <span className={`text-xs px-2 py-0.5 rounded-full ${typeColor(item.item_type)}`}>

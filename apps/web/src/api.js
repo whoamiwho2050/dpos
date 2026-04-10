@@ -709,6 +709,15 @@ export const kitchenItemsAPI = {
   getMenuItemFoodCost: (menuItemId) => api.get(`/menu-items/${menuItemId}/food-cost`),
 };
 
+export const inventoryCountsAPI = {
+  getAll: (params) => api.get('/inventory-counts', { params }),
+  getById: (id) => api.get(`/inventory-counts/${id}`),
+  create: (data) => api.post('/inventory-counts', data),
+  submitLines: (id, lines) => api.put(`/inventory-counts/${id}/lines`, { lines }),
+  approve: (id) => api.post(`/inventory-counts/${id}/approve`),
+  reject: (id, notes) => api.post(`/inventory-counts/${id}/reject`, { notes }),
+};
+
 // Advanced Purchasing API (chef workflow)
 export const purchasingAPI = {
   getDashboard: () => api.get('/purchasing/dashboard'),

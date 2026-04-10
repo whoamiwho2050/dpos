@@ -1,13 +1,14 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import {
-  Search, Plus, Package, ChefHat, Layers, RefreshCw, Filter, BarChart3, AlertTriangle, SlidersHorizontal
+  Search, Plus, Package, ChefHat, Layers, RefreshCw, Filter, BarChart3, AlertTriangle, SlidersHorizontal, ClipboardCheck
 } from 'lucide-react';
 import { kitchenItemsAPI, kitchenStationsAPI } from '../../../api';
 import api from '../../../api';
 import MasterDetailLayout from '../MasterDetailLayout';
 import InventoryList from './InventoryList';
 import InventoryDetail from './InventoryDetail';
+import ReconciliationPanel from './ReconciliationPanel';
 import Button from '../../ui/Button';
 import { toast } from 'react-hot-toast';
 
@@ -41,8 +42,9 @@ export default function InventoryManager() {
 
   const [showCreate, setShowCreate] = useState(false);
   const [createType, setCreateType] = useState('purchased');
+  const [showReconciliation, setShowReconciliation] = useState(false);
 
-  const categories = [...new Set(items.map(i => i.category).filter(Boolean))].sort();
+  const categories = [...new Set(items.map(i => typeof i.category === 'object' ? i.category?.name : i.category).filter(Boolean))].sort();
 
   const setSelectedId = (id) => {
     const params = new URLSearchParams(searchParams);
@@ -137,6 +139,9 @@ export default function InventoryManager() {
         <span>{stats.prep} prep</span>
         {stats.low > 0 && <span className="text-amber-600 font-medium">{stats.low} low stock</span>}
         <div className="flex-1" />
+        <Button size="sm" variant={showReconciliation ? 'primary' : 'secondary'} onClick={() => setShowReconciliation(!showReconciliation)}>
+          <ClipboardCheck size={14} className="mr-1" /> Reconcile
+        </Button>
         <button onClick={handleRecalcCosts} className="p-1 hover:bg-gray-100 rounded" title="Recalculate all costs">
           <RefreshCw size={13} />
         </button>
@@ -230,6 +235,7 @@ export default function InventoryManager() {
         filterBar={filterBar}
         list={<InventoryList items={items} loading={loading} selectedId={selectedId} onSelect={setSelectedId} />}
         detail={
+          showReconciliation ? <ReconciliationPanel /> :
           showCreate ? createDrawer :
           selectedId ? <InventoryDetail itemId={selectedId} allItems={allItems} onRefresh={loadItems} /> : null
         }

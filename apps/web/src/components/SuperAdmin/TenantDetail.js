@@ -8,8 +8,9 @@ import {
   ArrowLeft, Building2, Users, BarChart3, Zap, Ticket,
   StickyNote, Settings, Activity, CreditCard, ExternalLink,
   Edit3, Save, X, RefreshCw, Ban, Trash2, Download, LogIn,
-  Pin, PinOff, Plus, Loader2, CheckCircle, XCircle, Clock, FileUp, Database
+  Pin, PinOff, Plus, Loader2, CheckCircle, XCircle, Clock, FileUp, Database, Store
 } from 'lucide-react';
+import MarketplaceTab from './MarketplaceTab';
 import MenuImportModal from '../Menu/MenuImportModal';
 
 const TABS = [
@@ -21,6 +22,7 @@ const TABS = [
   { id: 'tickets', label: 'Tickets', icon: Ticket },
   { id: 'notes', label: 'Notes', icon: StickyNote },
   { id: 'settings', label: 'Settings', icon: Settings },
+  { id: 'marketplace', label: 'Marketplace', icon: Store },
 ];
 
 function TenantDetail() {
@@ -178,6 +180,7 @@ function TenantDetail() {
       {activeTab === 'tickets' && <TicketsTab tenantId={id} tenantName={tenant.name} />}
       {activeTab === 'notes' && <NotesTab tenantId={id} />}
       {activeTab === 'settings' && <SettingsTab tenant={tenant} onUpdate={loadTenant} />}
+      {activeTab === 'marketplace' && <MarketplaceTab tenant={tenant} />}
 
       {showOffboarding && (
         <OffboardingModal

@@ -167,7 +167,7 @@ export default function InventoryScreen() {
       setItems(Array.isArray(allRes.data) ? allRes.data : []);
       setLowStockItems(Array.isArray(lowRes.data) ? lowRes.data : []);
       setExpiringItems(Array.isArray(expiringRes.data) ? expiringRes.data : []);
-      setCategories(Array.isArray(catRes.data) ? catRes.data : []);
+      setCategories(Array.isArray(catRes.data) ? catRes.data.map((c: any) => typeof c === 'object' ? c.name : c).filter(Boolean) : []);
     } catch (e: any) {
       setError(e.response?.data?.error || e.message || 'Failed to load inventory');
     } finally {

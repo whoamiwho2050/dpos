@@ -70,7 +70,7 @@ export default function InventoryList({ items, loading, selectedId, onSelect }) 
               </div>
               <div className="text-[11px] text-gray-400 flex items-center gap-2 mt-0.5">
                 <span className={`px-1 py-0 rounded ${type.bg} ${type.text} text-[10px] font-medium`}>{type.label}</span>
-                {item.category && <span>{item.category}</span>}
+                {item.category && <span>{typeof item.category === 'object' ? item.category.name : item.category}</span>}
                 {item.supplier_name && <span>· {item.supplier_name}</span>}
               </div>
             </div>

@@ -35,6 +35,70 @@ function dbRun(db, sql, params = []) {
   });
 }
 
+// ─── transaction helper ────────────────────────────────────────────────────
+
+/**
+ * Run callback inside a SQLite transaction.
+ * Uses BEGIN IMMEDIATE to acquire write lock upfront (prevents deadlocks).
+ * Rolls back on error; commits on success.
+ */
+async function withTransaction(db, callback) {
+  await dbRun(db, 'BEGIN IMMEDIATE');
+  try {
+    const result = await callback();
+    await dbRun(db, 'COMMIT');
+    return result;
+  } catch (err) {
+    await dbRun(db, 'ROLLBACK').catch(() => {});
+    throw err;
+  }
+}
+
+// ─── versioned update helpers ──────────────────────────────────────────────
+
+class VersionConflictError extends Error {
+  constructor(itemId, currentItem) {
+    super(`Version conflict on kitchen_items id=${itemId}`);
+    this.name = 'VersionConflictError';
+    this.currentItem = currentItem;
+  }
+}
+
+/**
+ * Update quantity_on_hand with optimistic locking.
+ * Throws VersionConflictError if version doesn't match.
+ */
+async function versionedQuantityUpdate(db, itemId, newQuantity, expectedVersion) {
+  const result = await dbRun(db,
+    `UPDATE kitchen_items
+     SET quantity_on_hand = ?, version = version + 1, updated_at = CURRENT_TIMESTAMP
+     WHERE id = ? AND version = ?`,
+    [newQuantity, itemId, expectedVersion]);
+
+  if (result.changes === 0) {
+    const current = await dbGet(db, `SELECT * FROM kitchen_items WHERE id = ?`, [itemId]);
+    throw new VersionConflictError(itemId, current);
+  }
+
+  return { version: expectedVersion + 1 };
+}
+
+/**
+ * Track inventory change against active count sessions.
+ * If an active count includes this item, increment adjustments_during_count.
+ */
+async function trackCountAdjustment(db, kitchenItemId, quantityChange, tenantId) {
+  await dbRun(db,
+    `UPDATE inventory_count_lines
+     SET adjustments_during_count = adjustments_during_count + ?
+     WHERE kitchen_item_id = ?
+       AND count_id IN (
+         SELECT id FROM inventory_counts
+         WHERE tenant_id = ? AND status IN ('draft', 'in_progress', 'pending_review')
+       )`,
+    [quantityChange, kitchenItemId, tenantId]);
+}
+
 // ─── BOM explosion ──────────────────────────────────────────────────────────
 
 /**
@@ -164,20 +228,21 @@ async function calculateCost(db, kitchenItemId) {
  * Recalculate costs for all kitchen items bottom-up.
  */
 async function recalculateAllCosts(db, tenantId) {
-  // Get all items, process purchased first (they don't need BOM), then produced
-  const purchased = await dbAll(db,
-    `SELECT id, cost_per_unit FROM kitchen_items WHERE tenant_id = ? AND item_type = 'purchased'`, [tenantId]);
-  for (const item of purchased) {
-    await dbRun(db,
-      `UPDATE kitchen_items SET computed_cost_per_unit = ?, cost_last_calculated_at = CURRENT_TIMESTAMP WHERE id = ?`,
-      [item.cost_per_unit || 0, item.id]);
-  }
+  return withTransaction(db, async () => {
+    const purchased = await dbAll(db,
+      `SELECT id, cost_per_unit FROM kitchen_items WHERE tenant_id = ? AND item_type = 'purchased'`, [tenantId]);
+    for (const item of purchased) {
+      await dbRun(db,
+        `UPDATE kitchen_items SET computed_cost_per_unit = ?, cost_last_calculated_at = CURRENT_TIMESTAMP WHERE id = ?`,
+        [item.cost_per_unit || 0, item.id]);
+    }
 
-  const produced = await dbAll(db,
-    `SELECT id FROM kitchen_items WHERE tenant_id = ? AND item_type IN ('produced', 'phantom')`, [tenantId]);
-  for (const item of produced) {
-    await calculateCost(db, item.id);
-  }
+    const produced = await dbAll(db,
+      `SELECT id FROM kitchen_items WHERE tenant_id = ? AND item_type IN ('produced', 'phantom')`, [tenantId]);
+    for (const item of produced) {
+      await calculateCost(db, item.id);
+    }
+  });
 }
 
 // ─── sale deduction ─────────────────────────────────────────────────────────
@@ -195,43 +260,72 @@ async function recalculateAllCosts(db, tenantId) {
  * @returns {Promise<Array>} list of deductions made
  */
 async function deductForSale(db, menuItemId, quantitySold, orderId, tenantId, userId) {
-  const components = await dbAll(db,
-    `SELECT kitchen_item_id, quantity FROM menu_item_components WHERE menu_item_id = ?`,
-    [menuItemId]);
+  const idempotencyKey = `sale:${orderId}:${menuItemId}`;
 
-  if (components.length === 0) {
-    // Fallback: check legacy menu_item_ingredients
-    return _deductLegacy(db, menuItemId, quantitySold, orderId, tenantId);
-  }
-
-  const allDeductions = [];
-
-  for (const comp of components) {
-    const effectiveQty = comp.quantity * quantitySold;
-    const leafItems = await explodeBOM(db, comp.kitchen_item_id, effectiveQty);
-
-    for (const leaf of leafItems) {
-      const item = await dbGet(db, `SELECT id, quantity_on_hand, cost_per_unit, computed_cost_per_unit FROM kitchen_items WHERE id = ?`, [leaf.kitchenItemId]);
-      if (!item) continue;
-
-      const qtyBefore = item.quantity_on_hand || 0;
-      const qtyAfter = qtyBefore - leaf.quantity;
-      const cost = item.computed_cost_per_unit || item.cost_per_unit || 0;
-
-      await dbRun(db,
-        `UPDATE kitchen_items SET quantity_on_hand = ?, updated_at = CURRENT_TIMESTAMP WHERE id = ?`,
-        [qtyAfter, item.id]);
-
-      await dbRun(db,
-        `INSERT INTO inventory_transactions (kitchen_item_id, quantity_change, quantity_before, quantity_after, transaction_type, reference_id, reference_type, cost_at_transaction, notes, user_id, tenant_id)
-         VALUES (?, ?, ?, ?, 'sale', ?, 'order', ?, ?, ?, ?)`,
-        [item.id, -leaf.quantity, qtyBefore, qtyAfter, orderId, cost, `Order sale`, userId, tenantId]);
-
-      allDeductions.push({ kitchenItemId: item.id, name: leaf.name, quantity: leaf.quantity, costPerUnit: cost });
+  return withTransaction(db, async () => {
+    // Idempotency check
+    const existing = await dbGet(db,
+      `SELECT id FROM inventory_transactions WHERE idempotency_key = ?`, [idempotencyKey]);
+    if (existing) {
+      return [];
     }
-  }
 
-  return allDeductions;
+    const components = await dbAll(db,
+      `SELECT kitchen_item_id, quantity FROM menu_item_components WHERE menu_item_id = ?`,
+      [menuItemId]);
+
+    if (components.length === 0) {
+      return _deductLegacy(db, menuItemId, quantitySold, orderId, tenantId);
+    }
+
+    // Pre-flight: check availability for all components
+    for (const comp of components) {
+      const effectiveQty = comp.quantity * quantitySold;
+      const leafItems = await explodeBOM(db, comp.kitchen_item_id, effectiveQty, { ignoreOnHand: true });
+      for (const leaf of leafItems) {
+        const item = await dbGet(db, `SELECT id, name, quantity_on_hand, allow_negative_stock FROM kitchen_items WHERE id = ?`, [leaf.kitchenItemId]);
+        if (!item) continue;
+        const onHand = item.quantity_on_hand || 0;
+        if (onHand < leaf.quantity && !item.allow_negative_stock) {
+          const err = new Error('Insufficient stock for sale');
+          err.statusCode = 422;
+          err.shortages = [{ kitchenItemId: item.id, name: item.name, needed: leaf.quantity, available: onHand }];
+          throw err;
+        }
+      }
+    }
+
+    const allDeductions = [];
+    const groupId = `sale:${orderId}:${menuItemId}`;
+
+    for (const comp of components) {
+      const effectiveQty = comp.quantity * quantitySold;
+      const leafItems = await explodeBOM(db, comp.kitchen_item_id, effectiveQty);
+
+      for (const leaf of leafItems) {
+        const item = await dbGet(db, `SELECT id, quantity_on_hand, cost_per_unit, computed_cost_per_unit, version FROM kitchen_items WHERE id = ?`, [leaf.kitchenItemId]);
+        if (!item) continue;
+
+        const qtyBefore = item.quantity_on_hand || 0;
+        const qtyAfter = qtyBefore - leaf.quantity;
+        const cost = item.computed_cost_per_unit || item.cost_per_unit || 0;
+        const wentNegative = qtyAfter < 0;
+
+        await versionedQuantityUpdate(db, item.id, qtyAfter, item.version);
+
+        const isFirstRow = allDeductions.length === 0;
+        await dbRun(db,
+          `INSERT INTO inventory_transactions (kitchen_item_id, quantity_change, quantity_before, quantity_after, transaction_type, reference_id, reference_type, cost_at_transaction, notes, user_id, tenant_id, went_negative, idempotency_key, group_id)
+           VALUES (?, ?, ?, ?, 'sale', ?, 'order', ?, ?, ?, ?, ?, ?, ?)`,
+          [item.id, -leaf.quantity, qtyBefore, qtyAfter, orderId, cost, 'Order sale', userId, tenantId, wentNegative ? 1 : 0, isFirstRow ? idempotencyKey : null, groupId]);
+
+        await trackCountAdjustment(db, item.id, -leaf.quantity, tenantId);
+        allDeductions.push({ kitchenItemId: item.id, name: leaf.name, quantity: leaf.quantity, costPerUnit: cost });
+      }
+    }
+
+    return allDeductions;
+  });
 }
 
 /**
@@ -275,34 +369,46 @@ async function _deductLegacy(db, menuItemId, quantitySold, orderId, tenantId) {
  * Reverse deductions for a cancelled order.
  */
 async function reverseForCancellation(db, menuItemId, quantitySold, orderId, tenantId, userId) {
-  const components = await dbAll(db,
-    `SELECT kitchen_item_id, quantity FROM menu_item_components WHERE menu_item_id = ?`,
-    [menuItemId]);
+  const idempotencyKey = `cancel:${orderId}:${menuItemId}`;
 
-  if (components.length === 0) return;
+  return withTransaction(db, async () => {
+    // Idempotency check
+    const existing = await dbGet(db,
+      `SELECT id FROM inventory_transactions WHERE idempotency_key = ?`, [idempotencyKey]);
+    if (existing) return;
 
-  for (const comp of components) {
-    const effectiveQty = comp.quantity * quantitySold;
-    // For reversal, always cascade to raw (ignoreOnHand) since we need to know what was originally deducted
-    const leafItems = await explodeBOM(db, comp.kitchen_item_id, effectiveQty, { ignoreOnHand: true });
+    const components = await dbAll(db,
+      `SELECT kitchen_item_id, quantity FROM menu_item_components WHERE menu_item_id = ?`,
+      [menuItemId]);
 
-    for (const leaf of leafItems) {
-      const item = await dbGet(db, `SELECT id, quantity_on_hand, cost_per_unit FROM kitchen_items WHERE id = ?`, [leaf.kitchenItemId]);
-      if (!item) continue;
+    if (components.length === 0) return;
 
-      const qtyBefore = item.quantity_on_hand || 0;
-      const qtyAfter = qtyBefore + leaf.quantity;
+    const groupId = `cancel:${orderId}:${menuItemId}`;
 
-      await dbRun(db,
-        `UPDATE kitchen_items SET quantity_on_hand = ?, updated_at = CURRENT_TIMESTAMP WHERE id = ?`,
-        [qtyAfter, item.id]);
+    for (const comp of components) {
+      const effectiveQty = comp.quantity * quantitySold;
+      const leafItems = await explodeBOM(db, comp.kitchen_item_id, effectiveQty, { ignoreOnHand: true });
 
-      await dbRun(db,
-        `INSERT INTO inventory_transactions (kitchen_item_id, quantity_change, quantity_before, quantity_after, transaction_type, reference_id, reference_type, notes, user_id, tenant_id)
-         VALUES (?, ?, ?, ?, 'order_cancel', ?, 'order', 'Order cancellation', ?, ?)`,
-        [item.id, leaf.quantity, qtyBefore, qtyAfter, orderId, userId, tenantId]);
+      let isFirst = true;
+      for (const leaf of leafItems) {
+        const item = await dbGet(db, `SELECT id, quantity_on_hand, cost_per_unit, version FROM kitchen_items WHERE id = ?`, [leaf.kitchenItemId]);
+        if (!item) continue;
+
+        const qtyBefore = item.quantity_on_hand || 0;
+        const qtyAfter = qtyBefore + leaf.quantity;
+
+        await versionedQuantityUpdate(db, item.id, qtyAfter, item.version);
+
+        await dbRun(db,
+          `INSERT INTO inventory_transactions (kitchen_item_id, quantity_change, quantity_before, quantity_after, transaction_type, reference_id, reference_type, notes, user_id, tenant_id, idempotency_key, group_id)
+           VALUES (?, ?, ?, ?, 'order_cancel', ?, 'order', 'Order cancellation', ?, ?, ?, ?)`,
+          [item.id, leaf.quantity, qtyBefore, qtyAfter, orderId, userId, tenantId, isFirst ? idempotencyKey : null, groupId]);
+
+        await trackCountAdjustment(db, item.id, leaf.quantity, tenantId);
+        isFirst = false;
+      }
     }
-  }
+  });
 }
 
 // ─── prep production ────────────────────────────────────────────────────────
@@ -318,54 +424,66 @@ async function reverseForCancellation(db, menuItemId, quantitySold, orderId, ten
  * @returns {Promise<object>} { produced, consumed: [...] }
  */
 async function completePrepProduction(db, kitchenItemId, quantityProduced, tenantId, userId) {
-  const item = await dbGet(db, `SELECT * FROM kitchen_items WHERE id = ?`, [kitchenItemId]);
-  if (!item) throw new Error(`Kitchen item ${kitchenItemId} not found`);
+  return withTransaction(db, async () => {
+    const item = await dbGet(db, `SELECT * FROM kitchen_items WHERE id = ?`, [kitchenItemId]);
+    if (!item) throw new Error(`Kitchen item ${kitchenItemId} not found`);
 
-  // Deduct raw materials through BOM
-  const rawMaterials = await explodeBOM(db, kitchenItemId, quantityProduced, { ignoreOnHand: true });
-  const consumed = [];
+    // Pre-flight: check raw material availability
+    const availability = await checkAvailability(db, kitchenItemId, quantityProduced);
+    if (!availability.available) {
+      const err = new Error('Insufficient raw materials for prep');
+      err.shortages = availability.shortages;
+      err.statusCode = 422;
+      throw err;
+    }
 
-  for (const raw of rawMaterials) {
-    const rawItem = await dbGet(db, `SELECT id, quantity_on_hand, cost_per_unit FROM kitchen_items WHERE id = ?`, [raw.kitchenItemId]);
-    if (!rawItem) continue;
+    // Deduct raw materials through BOM
+    const rawMaterials = await explodeBOM(db, kitchenItemId, quantityProduced, { ignoreOnHand: true });
+    const consumed = [];
+    const groupId = `prep:${kitchenItemId}:${Date.now()}`;
 
-    const qtyBefore = rawItem.quantity_on_hand || 0;
-    const qtyAfter = qtyBefore - raw.quantity;
+    for (const raw of rawMaterials) {
+      const rawItem = await dbGet(db, `SELECT id, quantity_on_hand, cost_per_unit, version FROM kitchen_items WHERE id = ?`, [raw.kitchenItemId]);
+      if (!rawItem) continue;
+
+      const qtyBefore = rawItem.quantity_on_hand || 0;
+      const qtyAfter = qtyBefore - raw.quantity;
+      const wentNegative = qtyAfter < 0;
+
+      await versionedQuantityUpdate(db, rawItem.id, qtyAfter, rawItem.version);
+
+      await dbRun(db,
+        `INSERT INTO inventory_transactions (kitchen_item_id, quantity_change, quantity_before, quantity_after, transaction_type, reference_type, cost_at_transaction, notes, user_id, tenant_id, went_negative, group_id)
+         VALUES (?, ?, ?, ?, 'production_consume', 'prep', ?, ?, ?, ?, ?, ?)`,
+        [rawItem.id, -raw.quantity, qtyBefore, qtyAfter, rawItem.cost_per_unit || 0, `Consumed for ${item.name}`, userId, tenantId, wentNegative ? 1 : 0, groupId]);
+
+      await trackCountAdjustment(db, rawItem.id, -raw.quantity, tenantId);
+      consumed.push({ kitchenItemId: rawItem.id, name: raw.name, quantity: raw.quantity });
+    }
+
+    // Add to produced item's on-hand
+    const prodBefore = item.quantity_on_hand || 0;
+    const prodAfter = prodBefore + quantityProduced;
+
+    await versionedQuantityUpdate(db, kitchenItemId, prodAfter, item.version);
 
     await dbRun(db,
-      `UPDATE kitchen_items SET quantity_on_hand = ?, updated_at = CURRENT_TIMESTAMP WHERE id = ?`,
-      [qtyAfter, rawItem.id]);
+      `INSERT INTO inventory_transactions (kitchen_item_id, quantity_change, quantity_before, quantity_after, transaction_type, reference_type, cost_at_transaction, notes, user_id, tenant_id, group_id)
+       VALUES (?, ?, ?, ?, 'production', 'prep', ?, ?, ?, ?, ?)`,
+      [kitchenItemId, quantityProduced, prodBefore, prodAfter, item.computed_cost_per_unit || 0, `Prepped ${quantityProduced} ${item.unit || 'units'}`, userId, tenantId, groupId]);
 
-    await dbRun(db,
-      `INSERT INTO inventory_transactions (kitchen_item_id, quantity_change, quantity_before, quantity_after, transaction_type, reference_type, cost_at_transaction, notes, user_id, tenant_id)
-       VALUES (?, ?, ?, ?, 'production_consume', 'prep', ?, ?, ?, ?)`,
-      [rawItem.id, -raw.quantity, qtyBefore, qtyAfter, rawItem.cost_per_unit || 0, `Consumed for ${item.name}`, userId, tenantId]);
+    await trackCountAdjustment(db, kitchenItemId, quantityProduced, tenantId);
 
-    consumed.push({ kitchenItemId: rawItem.id, name: raw.name, quantity: raw.quantity });
-  }
+    // Create batch if shelf life is tracked
+    if (item.shelf_life_hours) {
+      await dbRun(db,
+        `INSERT INTO kitchen_item_batches (kitchen_item_id, quantity, cost_per_unit, produced_by, tenant_id)
+         VALUES (?, ?, ?, ?, ?)`,
+        [kitchenItemId, quantityProduced, item.computed_cost_per_unit || 0, userId, tenantId]);
+    }
 
-  // Add to produced item's on-hand
-  const prodBefore = item.quantity_on_hand || 0;
-  const prodAfter = prodBefore + quantityProduced;
-
-  await dbRun(db,
-    `UPDATE kitchen_items SET quantity_on_hand = ?, updated_at = CURRENT_TIMESTAMP WHERE id = ?`,
-    [prodAfter, kitchenItemId]);
-
-  await dbRun(db,
-    `INSERT INTO inventory_transactions (kitchen_item_id, quantity_change, quantity_before, quantity_after, transaction_type, reference_type, cost_at_transaction, notes, user_id, tenant_id)
-     VALUES (?, ?, ?, ?, 'production', 'prep', ?, ?, ?, ?)`,
-    [kitchenItemId, quantityProduced, prodBefore, prodAfter, item.computed_cost_per_unit || 0, `Prepped ${quantityProduced} ${item.unit || 'units'}`, userId, tenantId]);
-
-  // Create batch if shelf life is tracked
-  if (item.shelf_life_hours) {
-    await dbRun(db,
-      `INSERT INTO kitchen_item_batches (kitchen_item_id, quantity, cost_per_unit, produced_by, tenant_id)
-       VALUES (?, ?, ?, ?, ?)`,
-      [kitchenItemId, quantityProduced, item.computed_cost_per_unit || 0, userId, tenantId]);
-  }
-
-  return { produced: { kitchenItemId, name: item.name, quantity: quantityProduced }, consumed };
+    return { produced: { kitchenItemId, name: item.name, quantity: quantityProduced }, consumed };
+  });
 }
 
 // ─── cycle detection ────────────────────────────────────────────────────────
@@ -581,6 +699,11 @@ module.exports = {
   calculateRawMaterialDemand,
   checkAvailability,
   menuItemFoodCost,
+  // robustness helpers
+  withTransaction,
+  versionedQuantityUpdate,
+  trackCountAdjustment,
+  VersionConflictError,
   // helpers exposed for routes
   dbAll, dbGet, dbRun,
   MAX_BOM_DEPTH

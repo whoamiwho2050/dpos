@@ -69,6 +69,7 @@ function Sidebar({ onCollapseChange }) {
         { name: t('nav.delivery'), path: '/deliveries', icon: Truck, permission: 'orders.access' },
         { name: t('nav.kitchen'), path: '/kitchen', icon: ChefHat, permission: 'kitchen.access' },
         { name: 'Marketplace', path: '/marketplace-redemption', icon: Percent, permission: 'pos.access' },
+        { name: 'Mkt Orders', path: '/marketplace-orders', icon: ShoppingBag, permission: 'pos.access' },
       ]
     },
     {
@@ -128,7 +129,8 @@ function Sidebar({ onCollapseChange }) {
   const adminItems = [
     { name: 'Terminals', path: '/terminals', icon: Monitor, permission: 'admin.access' },
     { name: t('nav.settings'), path: '/settings', icon: Settings, permission: 'settings.access' },
-    { name: 'Marketplace settings', path: '/marketplace-settings', icon: Percent, permission: 'settings.access' },
+    { name: 'Marketplace', path: '/marketplace-settings', icon: Percent, permission: 'settings.access' },
+    { name: 'Mkt Analytics', path: '/marketplace-analytics', icon: TrendingDown, permission: 'reports.access' },
     { name: 'Shifts', path: '/shifts', icon: Clock, permission: 'shifts.manage' },
     { name: t('nav.printers'), path: '/printer-setup', icon: Printer, permission: 'printers.manage' },
     { name: t('nav.apiManagement'), path: '/api-management', icon: Key, permission: 'settings.access' },

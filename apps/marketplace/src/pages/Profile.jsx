@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Wallet, Ticket, Heart, Copy, Check } from 'lucide-react';
+import { Wallet, Ticket, Heart, Copy, Check, Star, Gift, ShoppingBag } from 'lucide-react';
 import { api } from '../api';
 import Breadcrumbs from '../components/Breadcrumbs';
 
@@ -13,18 +13,21 @@ export default function Profile() {
   const [err, setErr] = useState('');
   const [msg, setMsg] = useState('');
   const [referral, setReferral] = useState(null);
+  const [loyalty, setLoyalty] = useState(null);
   const [copied, setCopied] = useState(false);
 
   useEffect(() => {
     Promise.all([
-      api.get('/api/marketplace/me'),
-      api.get('/api/marketplace/me/referral'),
+      api.get('/api/me'),
+      api.get('/api/referral'),
+      api.get('/api/loyalty'),
     ])
-      .then(([meRes, refRes]) => {
+      .then(([meRes, refRes, loyaltyRes]) => {
         setConsumer(meRes.data);
         setName(meRes.data.name || '');
         setPhone(meRes.data.phone || '');
         setReferral(refRes.data);
+        setLoyalty(loyaltyRes.data);
       })
       .catch((e) => setErr(e.response?.data?.error || e.message))
       .finally(() => setLoading(false));
@@ -44,7 +47,7 @@ export default function Profile() {
     setMsg('');
     setSaving(true);
     try {
-      const { data } = await api.put('/api/marketplace/me/profile', { name, phone });
+      const { data } = await api.put('/api/me', { name, phone });
       setConsumer(data);
       setMsg('Profile updated.');
     } catch (ex) {
@@ -74,6 +77,38 @@ export default function Profile() {
           <p className="mt-1 text-stone-500">{consumer.email}</p>
         )}
       </header>
+
+      {/* Loyalty Points */}
+      {loyalty && (
+        <section className="rounded-3xl bg-gradient-to-br from-brand to-brand-dark p-6 text-white shadow-card">
+          <div className="flex items-center gap-3">
+            <div className="flex h-10 w-10 items-center justify-center rounded-full bg-white/20">
+              <Star className="h-5 w-5" />
+            </div>
+            <div>
+              <p className="text-sm font-medium text-white/80">Loyalty Points</p>
+              <p className="text-3xl font-bold">{loyalty.points_balance || 0}</p>
+            </div>
+          </div>
+          <div className="mt-4 flex items-center justify-between rounded-xl bg-white/10 px-4 py-2.5 text-sm">
+            <span className="text-white/80">Lifetime earned</span>
+            <span className="font-semibold">{loyalty.lifetime_points || 0} pts</span>
+          </div>
+          {loyalty.transactions?.length > 0 && (
+            <div className="mt-3 space-y-1">
+              <p className="text-xs font-medium uppercase tracking-wider text-white/60">Recent activity</p>
+              {loyalty.transactions.slice(0, 3).map((t, i) => (
+                <div key={i} className="flex items-center justify-between rounded-lg bg-white/5 px-3 py-1.5 text-sm">
+                  <span className="capitalize text-white/80">{t.source}</span>
+                  <span className={`font-semibold ${t.type === 'earn' ? 'text-green-300' : 'text-red-300'}`}>
+                    {t.type === 'earn' ? '+' : '-'}{t.points} pts
+                  </span>
+                </div>
+              ))}
+            </div>
+          )}
+        </section>
+      )}
 
       <section className="rounded-3xl bg-white p-6 shadow-card ring-1 ring-stone-200/60">
         <h2 className="mb-5 text-lg font-semibold text-stone-900">Edit profile</h2>
@@ -111,17 +146,17 @@ export default function Profile() {
             disabled={saving}
             className="w-full min-h-[48px] rounded-full bg-brand py-3 text-sm font-semibold text-white transition hover:bg-brand-dark disabled:opacity-60"
           >
-            {saving ? 'Saving…' : 'Save changes'}
+            {saving ? 'Saving...' : 'Save changes'}
           </button>
         </form>
       </section>
 
-      {referral && (
+      {referral && referral.code && (
         <section className="rounded-3xl bg-white p-6 shadow-card ring-1 ring-stone-200/60">
           <h2 className="mb-1 text-lg font-semibold text-stone-900">Refer a Friend</h2>
           <p className="mb-5 text-sm text-stone-500">
-            Share your code. When a friend joins and tops up $10+, you both get{' '}
-            <strong>${(referral.bonus_per_referral_cents / 100).toFixed(0)}</strong> wallet credit.
+            Share your code. When a friend joins, you both earn{' '}
+            <strong>{referral.reward_points_per_use || 100}</strong> loyalty points.
           </p>
           <div className="flex items-center gap-3 rounded-2xl border border-dashed border-brand bg-brand/5 px-5 py-4">
             <span className="flex-1 font-mono text-2xl font-bold tracking-widest text-brand">{referral.code}</span>
@@ -138,12 +173,11 @@ export default function Profile() {
             href={`${window.location.origin}/register?ref=${referral.code}`}
             className="mt-3 block text-center text-sm text-brand hover:underline"
           >
-            Or share this link →
+            Or share this link
           </a>
           {referral.uses_count > 0 && (
             <p className="mt-4 text-sm text-stone-600">
-              <strong>{referral.uses_count}</strong> friend{referral.uses_count !== 1 ? 's' : ''} joined ·{' '}
-              <strong>${(referral.bonus_earned_cents / 100).toFixed(2)}</strong> earned
+              <strong>{referral.uses_count}</strong> friend{referral.uses_count !== 1 ? 's' : ''} joined
             </p>
           )}
         </section>
@@ -151,7 +185,7 @@ export default function Profile() {
 
       <section>
         <h2 className="mb-4 text-lg font-semibold text-stone-900">Quick links</h2>
-        <div className="grid grid-cols-3 gap-4">
+        <div className="grid grid-cols-2 gap-4 sm:grid-cols-4">
           <Link
             to="/wallet"
             className="flex flex-col items-center gap-2 rounded-2xl bg-white p-5 text-center shadow-card ring-1 ring-stone-200/60 transition hover:-translate-y-0.5 hover:shadow-card-hover"
@@ -165,6 +199,13 @@ export default function Profile() {
           >
             <Ticket className="h-7 w-7 text-brand" />
             <span className="text-sm font-medium text-stone-700">My Deals</span>
+          </Link>
+          <Link
+            to="/orders"
+            className="flex flex-col items-center gap-2 rounded-2xl bg-white p-5 text-center shadow-card ring-1 ring-stone-200/60 transition hover:-translate-y-0.5 hover:shadow-card-hover"
+          >
+            <ShoppingBag className="h-7 w-7 text-brand" />
+            <span className="text-sm font-medium text-stone-700">Orders</span>
           </Link>
           <Link
             to="/favourites"

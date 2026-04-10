@@ -605,8 +605,8 @@ module.exports = function initializeSchema(db) {
       db.run(`ALTER TABLE users ADD COLUMN position TEXT`, (err) => {});
 
       db.run(`ALTER TABLE menu_items ADD COLUMN is_86d BOOLEAN DEFAULT 0`, (err) => {});
-      db.run(`ALTER TABLE menu_items ADD COLUMN 86d_at DATETIME`, (err) => {});
-      db.run(`ALTER TABLE menu_items ADD COLUMN 86d_by INTEGER`, (err) => {});
+      db.run(`ALTER TABLE menu_items ADD COLUMN "86d_at" DATETIME`, (err) => {});
+      db.run(`ALTER TABLE menu_items ADD COLUMN "86d_by" INTEGER`, (err) => {});
 
       db.run(`ALTER TABLE order_items ADD COLUMN tax_rate REAL`, (err) => {});
       db.run(`ALTER TABLE order_items ADD COLUMN tax_amount REAL`, (err) => {});
@@ -2066,6 +2066,53 @@ module.exports = function initializeSchema(db) {
         tenant_id INTEGER,
         FOREIGN KEY (kitchen_item_id) REFERENCES kitchen_items(id) ON DELETE CASCADE,
         FOREIGN KEY (produced_by) REFERENCES users(id)
+      )`);
+
+      // ==================== INVENTORY ROBUSTNESS COLUMNS ====================
+
+      // Optimistic locking + negative stock policy on kitchen_items
+      db.run(`ALTER TABLE kitchen_items ADD COLUMN version INTEGER NOT NULL DEFAULT 1`, () => {});
+      db.run(`ALTER TABLE kitchen_items ADD COLUMN allow_negative_stock INTEGER DEFAULT 0`, () => {});
+
+      // Idempotency + negative tracking on inventory_transactions
+      db.run(`ALTER TABLE inventory_transactions ADD COLUMN idempotency_key TEXT`, () => {});
+      db.run(`ALTER TABLE inventory_transactions ADD COLUMN group_id TEXT`, () => {});
+      db.run(`ALTER TABLE inventory_transactions ADD COLUMN went_negative INTEGER DEFAULT 0`, () => {});
+      db.run(`CREATE UNIQUE INDEX IF NOT EXISTS idx_inv_tx_idempotency ON inventory_transactions(idempotency_key) WHERE idempotency_key IS NOT NULL`);
+
+      // Inventory reconciliation count sessions
+      db.run(`CREATE TABLE IF NOT EXISTS inventory_counts (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        tenant_id INTEGER NOT NULL,
+        status TEXT NOT NULL DEFAULT 'draft',
+        scope_type TEXT NOT NULL DEFAULT 'all',
+        scope_value TEXT,
+        created_by INTEGER,
+        approved_by INTEGER,
+        started_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+        completed_at DATETIME,
+        notes TEXT,
+        FOREIGN KEY (tenant_id) REFERENCES tenants(id),
+        FOREIGN KEY (created_by) REFERENCES users(id),
+        FOREIGN KEY (approved_by) REFERENCES users(id)
+      )`);
+
+      db.run(`CREATE TABLE IF NOT EXISTS inventory_count_lines (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        count_id INTEGER NOT NULL,
+        kitchen_item_id INTEGER NOT NULL,
+        system_quantity REAL NOT NULL,
+        counted_quantity REAL,
+        adjustments_during_count REAL DEFAULT 0,
+        variance REAL,
+        variance_pct REAL,
+        notes TEXT,
+        counted_by INTEGER,
+        counted_at DATETIME,
+        FOREIGN KEY (count_id) REFERENCES inventory_counts(id) ON DELETE CASCADE,
+        FOREIGN KEY (kitchen_item_id) REFERENCES kitchen_items(id),
+        FOREIGN KEY (counted_by) REFERENCES users(id),
+        UNIQUE(count_id, kitchen_item_id)
       )`);
 
       // Add kitchen_item_id columns to existing tables for migration bridge

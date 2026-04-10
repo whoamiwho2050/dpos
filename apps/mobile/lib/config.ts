@@ -2,6 +2,7 @@ import Constants from 'expo-constants';
 
 const expoConfig = Constants.expoConfig;
 
+// Default port kept in sync with @tkawa/config (packages/config/ports.js): API=5001
 export const API_URL =
   process.env.EXPO_PUBLIC_API_URL ||
   expoConfig?.extra?.apiUrl ||

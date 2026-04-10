@@ -185,8 +185,9 @@ export default function POSScreen() {
         );
       }
 
-      if (catsRes.data && Array.isArray(catsRes.data)) {
-        setCategories(catsRes.data);
+      const cats = catsRes.data?.categories ?? (Array.isArray(catsRes.data) ? catsRes.data : []);
+      if (Array.isArray(cats)) {
+        setCategories(cats);
       }
     } catch (err: any) {
       setError(err.message || 'Failed to load menu');

@@ -79,6 +79,9 @@ export default function PinLogin({ terminalToken, tenantName, onSuccess, onReset
         terminal_token: terminalToken,
       });
       setPin('');
+      if (data.marketplace_token) {
+        sessionStorage.setItem('marketplace_token', data.marketplace_token);
+      }
       onSuccess(data.token, data.user);
     } catch (err) {
       const d = err.response?.data;

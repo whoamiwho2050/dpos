@@ -10,7 +10,7 @@ function initials(name) {
 
 export default function VenueCard({ venue, isFavourite, onToggleFavourite }) {
   const slug = venue.slug;
-  const title = venue.venue_name || 'Venue';
+  const title = venue.name || venue.venue_name || 'Venue';
   const city = venue.city || '';
   const img = venue.image_url;
   const badge = venue.top_offer_label;

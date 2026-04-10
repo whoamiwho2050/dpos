@@ -5,6 +5,7 @@ const multer = require('multer');
 const router = express.Router();
 const skipTenantRouterIfSaaS = require('../middleware/skipTenantRouterIfSaaS');
 const menuImportOcr = require('../services/menuImportOcr');
+const marketplaceSync = require('../services/marketplaceSync');
 
 const menuImportStorage = multer.diskStorage({
   destination: (req, file, cb) => {
@@ -344,6 +345,20 @@ router.post('/api/menu-items', (req, res) => {
       });
 
       res.status(201).json({ id: menuItemId, message: 'Menu item created successfully' });
+
+      // Fire-and-forget: sync new item to marketplace
+      if (req.tenantId) {
+        marketplaceSync.syncMenuIncremental(req.tenantId, {
+          items: [{
+            pos_id: menuItemId,
+            pos_category_id: category_id || null,
+            name,
+            description: description || null,
+            price_cents: Math.round((price || 0) * 100),
+            is_available: is_available !== undefined ? !!is_available : true,
+          }],
+        }).catch(() => {});
+      }
     }
   );
 });
@@ -430,6 +445,20 @@ router.put('/api/menu-items/:id', (req, res) => {
       });
 
       res.json({ message: 'Menu item updated successfully' });
+
+      // Fire-and-forget: sync updated item to marketplace
+      if (req.tenantId) {
+        marketplaceSync.syncMenuIncremental(req.tenantId, {
+          items: [{
+            pos_id: id,
+            pos_category_id: category_id || null,
+            name,
+            description: description || null,
+            price_cents: Math.round((price || 0) * 100),
+            is_available: is_available !== undefined ? !!is_available : true,
+          }],
+        }).catch(() => {});
+      }
     }
   );
 });
@@ -449,8 +478,13 @@ router.delete('/api/menu-items/:id', (req, res) => {
     // Emit real-time update
     emitUpdate('menu-item:deleted', { id });
     emitUpdate('menu-items:updated', null); // Signal to refresh list
-    
+
     res.json({ message: 'Menu item deleted successfully' });
+
+    // Fire-and-forget: sync deletion to marketplace (mark unavailable)
+    if (req.tenantId) {
+      marketplaceSync.syncItemAvailability(req.tenantId, id, false).catch(() => {});
+    }
   });
 });
 

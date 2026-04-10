@@ -30,7 +30,9 @@ import ShiftManagement from './components/ShiftManagement';
 import StaffPerformance from './components/StaffPerformance';
 import AuditLogs from './components/AuditLogs';
 import MarketplaceRedemption from './components/MarketplaceRedemption';
-import MarketplaceSettings from './components/MarketplaceSettings';
+import MarketplaceManager from './components/marketplace/MarketplaceManager';
+import MarketplaceOrders from './components/MarketplaceOrders';
+import MarketplaceAnalytics from './components/MarketplaceAnalytics';
 import DeliveryManagement from './components/DeliveryManagement';
 import GiftCardManagement from './components/GiftCardManagement';
 import Waitlist from './components/Waitlist';
@@ -84,6 +86,9 @@ import SuperAdminBilling from './components/SuperAdmin/Billing';
 import SuperAdminSystemHealth from './components/SuperAdmin/SystemHealth';
 import SuperAdminFeatureManagement from './components/SuperAdmin/FeatureManagement';
 import SuperAdminBulkOperations from './components/SuperAdmin/BulkOperations';
+import MarketplaceVenues from './components/SuperAdmin/MarketplaceVenues';
+import MarketplaceVenueDetail from './components/SuperAdmin/MarketplaceVenueDetail';
+import UpgradeWizard from './components/SuperAdmin/UpgradeWizard';
 import { SuperAdminAuthProvider } from './contexts/SuperAdminAuthContext';
 import { isSuperAdminSubdomain } from './utils/subdomain';
 import ErrorBoundary from './components/ErrorBoundary';
@@ -179,6 +184,9 @@ function AppContent() {
             <Route path="/super-admin/admins" element={<SuperAdminLayout><AdminManagement /></SuperAdminLayout>} />
             <Route path="/super-admin/audit" element={<SuperAdminLayout><AuditLog /></SuperAdminLayout>} />
             <Route path="/super-admin/settings" element={<SuperAdminLayout><SettingsPage /></SuperAdminLayout>} />
+            <Route path="/super-admin/marketplace" element={<SuperAdminLayout><MarketplaceVenues /></SuperAdminLayout>} />
+            <Route path="/super-admin/marketplace/venues/:id" element={<SuperAdminLayout><MarketplaceVenueDetail /></SuperAdminLayout>} />
+            <Route path="/super-admin/marketplace/upgrade/:venueId" element={<SuperAdminLayout><UpgradeWizard /></SuperAdminLayout>} />
             <Route path="*" element={<Navigate to="/super-admin/login" replace />} />
           </Routes>
         </React.Suspense>
@@ -278,7 +286,9 @@ function AppContent() {
             <Route path="/orders" element={<ProtectedRoute requiredPermission="orders.access"><OrderManagement /></ProtectedRoute>} />
             <Route path="/kitchen" element={<ProtectedRoute requiredPermission="kitchen.access"><KitchenDisplay /></ProtectedRoute>} />
             <Route path="/marketplace-redemption" element={<ProtectedRoute requiredPermission="pos.access"><MarketplaceRedemption /></ProtectedRoute>} />
-            <Route path="/marketplace-settings" element={<ProtectedRoute requiredPermission="settings.access"><MarketplaceSettings /></ProtectedRoute>} />
+            <Route path="/marketplace-settings" element={<ProtectedRoute requiredPermission="settings.access"><MarketplaceManager /></ProtectedRoute>} />
+            <Route path="/marketplace-orders" element={<ProtectedRoute requiredPermission="pos.access"><MarketplaceOrders /></ProtectedRoute>} />
+            <Route path="/marketplace-analytics" element={<ProtectedRoute requiredPermission="reports.access"><MarketplaceAnalytics /></ProtectedRoute>} />
             {/* Management — old routes now redirect (see /management/* block below) */}
             <Route path="/invoices" element={<ProtectedRoute requiredPermission="invoices.access"><InvoiceUpload /></ProtectedRoute>} />
             <Route path="/invoices/generate" element={<ProtectedRoute requiredPermission="invoices.access"><InvoiceGenerate /></ProtectedRoute>} />

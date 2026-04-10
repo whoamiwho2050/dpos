@@ -36,7 +36,7 @@ function formatDiscount(deal) {
 
 function HomeDealCard({ deal }) {
   const title = deal.venue_name || 'Venue';
-  const img = deal.image_url;
+  const img = deal.venue_image || deal.image_url;
   return (
     <Link
       to={`/venues/${deal.slug}`}
@@ -73,8 +73,11 @@ export default function Home() {
 
   useEffect(() => {
     api
-      .get('/api/marketplace/public/deals', { params: { sort_by: 'discount_desc' } })
-      .then((r) => setFeaturedDeals((r.data || []).slice(0, 4)))
+      .get('/api/deals')
+      .then((r) => {
+        const deals = r.data?.deals || r.data || [];
+        setFeaturedDeals(deals.slice(0, 4));
+      })
       .catch(() => {})
       .finally(() => setDealsLoading(false));
   }, []);

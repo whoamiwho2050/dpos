@@ -56,7 +56,8 @@ const io = new Server(server, {
   },
 });
 
-const PORT = process.env.PORT || 5001;
+const { ports } = require('@tkawa/config');
+const PORT = process.env.PORT || ports.API;
 
 // Middleware
 app.use(helmet({ contentSecurityPolicy: false }));
@@ -96,7 +97,7 @@ const superAdminAuthMax = Math.max(
 );
 
 const apiWindowMs = Math.max(1000, parseInt(process.env.API_RATE_LIMIT_WINDOW_MS || '60000', 10) || 60_000);
-const apiMax = Math.max(1, parseInt(process.env.API_RATE_LIMIT_MAX || '200', 10) || 200);
+const apiMax = Math.max(1, parseInt(process.env.API_RATE_LIMIT_MAX || '1000', 10) || 1000);
 
 const authLimitConfig = {
   windowMs: authWindowMs,
@@ -461,6 +462,7 @@ app.use((req, res, next) => {
     '/api/marketplace/auth/',
     '/api/marketplace/public/',
     '/api/marketplace/webhooks/stripe',
+    '/api/pos/marketplace/',
   ];
   if (!req.path.startsWith('/api/') || publicPaths.some(p => req.path.startsWith(p))) {
     return next();
@@ -481,6 +483,9 @@ app.use('/', marketplaceRoutes);
 
 const marketplaceVendorRoutes = require('./routes/marketplaceVendor')(db, { authLimiter, authenticateToken });
 app.use('/', marketplaceVendorRoutes);
+
+const posMarketplaceRoutes = require('./routes/posMarketplace')(db, { authenticateToken });
+app.use('/', posMarketplaceRoutes);
 
 app.post(
   '/api/marketplace/webhooks/stripe',
@@ -587,6 +592,9 @@ app.use('/', stockRoutes);
 
 const kitchenItemRoutes = require('./routes/kitchenItems')(db, { authenticateToken, requirePermission, emitUpdate });
 app.use('/', kitchenItemRoutes);
+
+const inventoryCountRoutes = require('./routes/inventoryCounts')(db, { authenticateToken, requirePermission, emitUpdate });
+app.use('/', inventoryCountRoutes);
 
 const purchasingRoutes = require('./routes/purchasing')(db, { authenticateToken, requirePermission, emitUpdate });
 app.use('/', purchasingRoutes);
@@ -1273,8 +1281,8 @@ db.serialize(() => {
   db.run(`ALTER TABLE users ADD COLUMN position TEXT`, (err) => {});
   // 86d items
   db.run(`ALTER TABLE menu_items ADD COLUMN is_86d BOOLEAN DEFAULT 0`, (err) => {});
-  db.run(`ALTER TABLE menu_items ADD COLUMN 86d_at DATETIME`, (err) => {});
-  db.run(`ALTER TABLE menu_items ADD COLUMN 86d_by INTEGER`, (err) => {});
+  db.run(`ALTER TABLE menu_items ADD COLUMN "86d_at" DATETIME`, (err) => {});
+  db.run(`ALTER TABLE menu_items ADD COLUMN "86d_by" INTEGER`, (err) => {});
   // Add financial columns to order_items table
   db.run(`ALTER TABLE order_items ADD COLUMN tax_rate REAL`, (err) => {});
   db.run(`ALTER TABLE order_items ADD COLUMN tax_amount REAL`, (err) => {});
@@ -10194,7 +10202,7 @@ app.post('/api/menu-items/:id/86', authenticateToken, requirePermission('menu.86
   const itemId = req.params.id;
   const userId = req.user?.id;
 
-  db.run(`UPDATE menu_items SET is_86d = 1, 86d_at = CURRENT_TIMESTAMP, 86d_by = ? WHERE id = ? AND tenant_id = ?`,
+  db.run(`UPDATE menu_items SET is_86d = 1, "86d_at" = CURRENT_TIMESTAMP, "86d_by" = ? WHERE id = ? AND tenant_id = ?`,
     [userId, itemId, req.tenantId], function(err) {
       if (err) return res.status(500).json({ error: err.message });
       if (this.changes === 0) return res.status(404).json({ error: 'Menu item not found' });
@@ -10203,6 +10211,9 @@ app.post('/api/menu-items/:id/86', authenticateToken, requirePermission('menu.86
         if (err) return res.status(500).json({ error: err.message });
         emitUpdate('menu-item:86d', item);
         emitUpdate('menu-items:updated', null);
+        // Push 86'd status to marketplace (fire-and-forget)
+        const marketplaceSync = require('./services/marketplaceSync');
+        marketplaceSync.syncItemAvailability(req.tenantId, parseInt(itemId), false).catch(() => {});
         res.json({ message: 'Item marked as 86\'d', item });
       });
     }
@@ -10213,7 +10224,7 @@ app.post('/api/menu-items/:id/86', authenticateToken, requirePermission('menu.86
 app.post('/api/menu-items/:id/un86', authenticateToken, requirePermission('menu.86_item'), (req, res) => {
   const itemId = req.params.id;
 
-  db.run(`UPDATE menu_items SET is_86d = 0, 86d_at = NULL, 86d_by = NULL WHERE id = ? AND tenant_id = ?`,
+  db.run(`UPDATE menu_items SET is_86d = 0, "86d_at" = NULL, "86d_by" = NULL WHERE id = ? AND tenant_id = ?`,
     [itemId, req.tenantId], function(err) {
       if (err) return res.status(500).json({ error: err.message });
       if (this.changes === 0) return res.status(404).json({ error: 'Menu item not found' });
@@ -10222,6 +10233,9 @@ app.post('/api/menu-items/:id/un86', authenticateToken, requirePermission('menu.
         if (err) return res.status(500).json({ error: err.message });
         emitUpdate('menu-item:restored', item);
         emitUpdate('menu-items:updated', null);
+        // Push un-86'd status to marketplace (fire-and-forget)
+        const marketplaceSync = require('./services/marketplaceSync');
+        marketplaceSync.syncItemAvailability(req.tenantId, parseInt(itemId), true).catch(() => {});
         res.json({ message: 'Item restored', item });
       });
     }
@@ -11078,6 +11092,7 @@ function emitUpdate(event, data, options = {}) {
     io.emit(event, data);
   }
 }
+app.set('emitUpdate', emitUpdate);
 
 // ==================== SYNC API (PWA/Offline) ====================
 
@@ -13074,6 +13089,7 @@ app.use(errorHandler);
     await migrator.run('008', 'multi_terminal', require('./database/migrations/008_multi_terminal'));
     await migrator.run('009', 'pin_auth', require('./database/migrations/009_pin_auth'));
     await migrator.run('010', 'terminal_token', require('./database/migrations/010_terminal_token'));
+    await migrator.run('011', 'marketplace_pos_sync', require('./database/migrations/011_marketplace_pos_sync'));
 
     // Migrate legacy stock/recipes → unified kitchen_items model
     const migrateToKitchenItems = require('./database/migrateToKitchenItems');
@@ -13136,6 +13152,12 @@ app.use(errorHandler);
         }
       );
     }, 24 * 60 * 60 * 1000); // every 24 hours
+
+    // Start marketplace sync scheduler (non-blocking, fire-and-forget)
+    if (process.env.MARKETPLACE_SYNC_ENABLED !== 'false') {
+      const { startScheduler } = require('./services/marketplaceSyncScheduler');
+      startScheduler(db);
+    }
 
     if (process.env.NODE_ENV !== 'test') {
       server.listen(PORT, () => {

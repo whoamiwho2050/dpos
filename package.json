@@ -9,6 +9,7 @@
   "scripts": {
     "build": "turbo run build",
     "dev": "turbo run dev",
+    "dev:desktop": "turbo run dev --filter=@tkawa/desktop",
     "dev:api": "turbo run dev --filter=@tkawa/api",
     "dev:web": "turbo run dev --filter=@tkawa/web",
     "dev:mobile": "turbo run dev --filter=@tkawa/mobile",

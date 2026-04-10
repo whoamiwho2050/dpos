@@ -162,7 +162,8 @@ function MenuItemsTab({ menuItems, modifiers, stockItems, categories, tags, modi
       category_id: '', preparation_time: '', calories: '', tax_rate: '0',
       display_order: '0', is_featured: false, is_seasonal: false, course_type: '',
       default_course_id: '', spice_level: '0', serving_size: '', print_station_id: '',
-      tag_ids: [], modifier_group_ids: []
+      tag_ids: [], modifier_group_ids: [],
+      marketplace_price: '', marketplace_visible: true
     };
   }
 
@@ -183,7 +184,9 @@ function MenuItemsTab({ menuItems, modifiers, stockItems, categories, tags, modi
           is_seasonal: !!data.is_seasonal, course_type: data.course_type || '',
           default_course_id: data.default_course_id || '', spice_level: data.spice_level || '0',
           serving_size: data.serving_size || '', print_station_id: data.print_station_id || '',
-          tag_ids: data.tag_ids || [], modifier_group_ids: data.modifier_group_ids || []
+          tag_ids: data.tag_ids || [], modifier_group_ids: data.modifier_group_ids || [],
+          marketplace_price: data.marketplace_price != null ? data.marketplace_price : '',
+          marketplace_visible: data.marketplace_visible !== false
         });
         setEditingItem(item);
       } catch (e) {
@@ -205,7 +208,8 @@ function MenuItemsTab({ menuItems, modifiers, stockItems, categories, tags, modi
         preparation_time: formData.preparation_time ? parseInt(formData.preparation_time) : null,
         calories: formData.calories ? parseInt(formData.calories) : null,
         category_id: formData.category_id || null, default_course_id: formData.default_course_id || null,
-        print_station_id: formData.print_station_id || null };
+        print_station_id: formData.print_station_id || null,
+        marketplace_price: formData.marketplace_price !== '' ? parseFloat(formData.marketplace_price) : null };
 
       if (editingItem) {
         await menuItemsAPI.update(editingItem.id, data);
@@ -318,7 +322,7 @@ function MenuItemsTab({ menuItems, modifiers, stockItems, categories, tags, modi
                   <div className="flex-1 min-w-0">
                     <h3 className="font-bold text-lg text-gray-900 truncate">{item.name}</h3>
                     <div className="flex flex-wrap gap-1 mt-1">
-                      {(item.category_name || item.category) && <Badge variant="info" size="sm">{item.category_name || item.category}</Badge>}
+                      {(item.category_name || item.category) && <Badge variant="info" size="sm">{item.category_name || (typeof item.category === 'object' ? item.category.name : item.category)}</Badge>}
                       {item.course_type && <Badge variant="default" size="sm">{item.course_type}</Badge>}
                       {item.is_featured ? <Badge variant="warning" size="sm"><Star className="w-3 h-3 inline mr-0.5" />Featured</Badge> : null}
                     </div>
@@ -474,6 +478,35 @@ function MenuItemsTab({ menuItems, modifiers, stockItems, categories, tags, modi
                 <span className="text-sm font-medium text-gray-700">{label}</span>
               </label>
             ))}
+          </div>
+
+          {/* Marketplace overrides */}
+          <div className="rounded-lg border border-teal-200 bg-teal-50 p-3 space-y-3">
+            <p className="text-xs font-semibold text-teal-800 uppercase tracking-wide">Marketplace</p>
+            <div className="grid grid-cols-2 gap-4">
+              <div>
+                <label className="block text-sm font-medium text-gray-700 mb-1">Marketplace Price ($)</label>
+                <input
+                  type="number"
+                  step="0.01"
+                  placeholder="Same as POS price"
+                  className="w-full px-3 py-2 border-2 border-gray-300 rounded-lg focus:ring-2 focus:ring-teal-500 focus:border-transparent"
+                  value={formData.marketplace_price}
+                  onChange={(e) => setFormData({ ...formData, marketplace_price: e.target.value })}
+                />
+              </div>
+              <div className="flex items-end pb-1">
+                <label className="flex items-center gap-2 cursor-pointer">
+                  <input
+                    type="checkbox"
+                    className="w-4 h-4 text-teal-600 rounded focus:ring-teal-500"
+                    checked={formData.marketplace_visible}
+                    onChange={(e) => setFormData({ ...formData, marketplace_visible: e.target.checked })}
+                  />
+                  <span className="text-sm font-medium text-gray-700">Visible on marketplace</span>
+                </label>
+              </div>
+            </div>
           </div>
 
           {/* Dietary Tags */}
@@ -1315,7 +1348,7 @@ function RecommendationsTab({ menuItems }) {
               )}
               <div className="min-w-0 flex-1">
                 <p className="text-sm font-medium text-gray-900 truncate">{item.name}</p>
-                <p className="text-xs text-gray-500">{item.category || 'Uncategorized'} · ${parseFloat(item.price || 0).toFixed(2)}</p>
+                <p className="text-xs text-gray-500">{typeof item.category === 'object' ? item.category.name : item.category || 'Uncategorized'} · ${parseFloat(item.price || 0).toFixed(2)}</p>
               </div>
             </button>
           ))}

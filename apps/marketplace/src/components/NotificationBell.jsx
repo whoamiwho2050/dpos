@@ -22,7 +22,7 @@ export default function NotificationBell() {
   const ref = useRef(null);
 
   function fetchNotifications() {
-    api.get('/api/marketplace/me/notifications')
+    api.get('/api/notifications')
       .then((r) => setData(r.data))
       .catch(() => {});
   }
@@ -43,7 +43,7 @@ export default function NotificationBell() {
   }, []);
 
   function markAllRead() {
-    api.put('/api/marketplace/me/notifications/read-all')
+    api.put('/api/notifications/read-all')
       .then(() => {
         setData((d) => ({
           unread_count: 0,
@@ -54,7 +54,7 @@ export default function NotificationBell() {
   }
 
   function markRead(id) {
-    api.put(`/api/marketplace/me/notifications/${id}/read`)
+    api.put(`/api/notifications/${id}/read`)
       .then(() => {
         setData((d) => ({
           unread_count: Math.max(0, d.unread_count - 1),
