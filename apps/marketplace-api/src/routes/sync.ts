@@ -1,7 +1,7 @@
 import { Router, Request, Response } from 'express';
 import { Pool } from 'pg';
 import { dbGet, dbRun } from '../db/helpers';
-import { requireSyncKey } from '../middleware/auth';
+import { requireSyncKey, signVendorToken } from '../middleware/auth';
 import { computeDiscountCents } from '../services/offerService';
 
 export default function syncRoutes(pool: Pool) {
@@ -169,6 +169,45 @@ export default function syncRoutes(pool: Pool) {
         ['collected', total_amount_cents, pos_order_id]
       );
       res.json({ success: true });
+    } catch (err: any) {
+      res.status(500).json({ error: err.message });
+    }
+  });
+
+  // --- Vendor token provisioning for POS integration ---
+  router.post('/api/sync/vendor-token', async (req: Request, res: Response) => {
+    const { tkawa_tenant_id } = req.body;
+    if (!tkawa_tenant_id) {
+      res.status(400).json({ error: 'tkawa_tenant_id is required' });
+      return;
+    }
+    try {
+      const venue = await dbGet(pool, 'SELECT id, name FROM venues WHERE tkawa_tenant_id = $1', [tkawa_tenant_id]);
+      if (!venue) {
+        res.status(404).json({ error: 'No venue linked to this tenant' });
+        return;
+      }
+      let vendorUser = await dbGet(pool,
+        `SELECT id, email FROM vendor_users WHERE venue_id = $1 AND role = 'owner' LIMIT 1`,
+        [venue.id]
+      );
+      if (!vendorUser) {
+        const email = `pos-tenant-${tkawa_tenant_id}@tkawa.internal`;
+        vendorUser = await dbRun(pool,
+          `INSERT INTO vendor_users (venue_id, email, password_hash, role, name)
+           VALUES ($1, $2, $3, $4, $5)
+           ON CONFLICT (email) DO UPDATE SET venue_id = $1
+           RETURNING id, email`,
+          [venue.id, email, 'pos-linked-no-password', 'owner', venue.name || 'POS Venue']
+        );
+      }
+      const token = signVendorToken({
+        id: vendorUser.id,
+        email: vendorUser.email,
+        venue_id: venue.id,
+        role: 'owner',
+      });
+      res.json({ token, venue_id: venue.id });
     } catch (err: any) {
       res.status(500).json({ error: err.message });
     }
