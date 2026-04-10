@@ -186,7 +186,7 @@ function AppContent() {
             <Route path="/super-admin/settings" element={<SuperAdminLayout><SettingsPage /></SuperAdminLayout>} />
             <Route path="/super-admin/marketplace" element={<SuperAdminLayout><MarketplaceVenues /></SuperAdminLayout>} />
             <Route path="/super-admin/marketplace/venues/:id" element={<SuperAdminLayout><MarketplaceVenueDetail /></SuperAdminLayout>} />
-            <Route path="/super-admin/marketplace/upgrade/:venueId" element={<SuperAdminLayout><div className="p-8 text-gray-500">Upgrade wizard — coming soon</div></SuperAdminLayout>} />
+            <Route path="/super-admin/marketplace/upgrade/:venueId" element={<SuperAdminLayout><UpgradeWizard /></SuperAdminLayout>} />
             <Route path="*" element={<Navigate to="/super-admin/login" replace />} />
           </Routes>
         </React.Suspense>
