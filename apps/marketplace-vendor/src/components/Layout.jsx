@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { Outlet, NavLink, useNavigate } from 'react-router-dom';
 import {
   LayoutDashboard,
@@ -35,6 +35,21 @@ const navItems = [
 export default function Layout() {
   const navigate = useNavigate();
   const [sidebarOpen, setSidebarOpen] = useState(false);
+
+  // Detect admin impersonation token in URL query params
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    const adminToken = params.get('admin_token');
+    if (adminToken) {
+      localStorage.setItem('vendor_token', adminToken);
+      localStorage.setItem('admin_impersonation', 'true');
+      // Clean URL so the token isn't visible or reused on refresh
+      window.history.replaceState({}, '', window.location.pathname);
+      window.location.reload();
+    }
+  }, []);
+
+  const isImpersonating = localStorage.getItem('admin_impersonation') === 'true';
 
   const user = (() => {
     try {
@@ -110,8 +125,29 @@ export default function Layout() {
     </div>
   );
 
+  const handleExitImpersonation = () => {
+    localStorage.removeItem('admin_impersonation');
+    localStorage.removeItem('vendor_token');
+    localStorage.removeItem('vendor_user');
+    window.location.href = '/login';
+  };
+
   return (
-    <div className="flex h-screen">
+    <div className="flex h-screen flex-col">
+      {/* Admin impersonation banner */}
+      {isImpersonating && (
+        <div className="bg-yellow-400 px-4 py-2 text-center text-sm font-medium text-yellow-900 shrink-0">
+          Admin Mode — All changes are audited.
+          <button
+            onClick={handleExitImpersonation}
+            className="ml-4 underline hover:no-underline"
+          >
+            Exit Admin Mode
+          </button>
+        </div>
+      )}
+
+      <div className="flex flex-1 overflow-hidden">
       {/* Desktop sidebar */}
       <aside className="hidden w-64 shrink-0 bg-sidebar lg:block">{sidebar}</aside>
 
@@ -152,6 +188,7 @@ export default function Layout() {
         <main className="flex-1 overflow-y-auto bg-surface p-4 lg:p-8">
           <Outlet />
         </main>
+      </div>
       </div>
     </div>
   );
