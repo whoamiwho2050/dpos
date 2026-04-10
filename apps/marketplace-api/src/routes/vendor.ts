@@ -76,6 +76,22 @@ export default function vendorRoutes(pool: Pool) {
   });
 
   // --- Menu Items ---
+  router.get('/api/vendor/menu/items', requireVendor, async (req: Request, res: Response) => {
+    try {
+      const items = await dbAll(pool,
+        `SELECT mi.*, mc.name as category_name
+         FROM menu_items mi
+         LEFT JOIN menu_categories mc ON mc.id = mi.category_id
+         WHERE mi.venue_id = $1
+         ORDER BY mc.sort_order, mi.name`,
+        [req.vendorUser!.venue_id]
+      );
+      res.json({ items });
+    } catch (err: any) {
+      res.status(500).json({ error: err.message });
+    }
+  });
+
   router.post('/api/vendor/menu/items', requireVendor, async (req: Request, res: Response) => {
     const { category_id, name, description, price_cents, marketplace_price_cents, image_url, dietary_tags, is_visible_marketplace = true } = req.body;
     if (!name || price_cents === undefined) {
@@ -153,17 +169,38 @@ export default function vendorRoutes(pool: Pool) {
   });
 
   // --- Offers ---
+  router.get('/api/vendor/offers', requireVendor, async (req: Request, res: Response) => {
+    try {
+      const offers = await dbAll(pool,
+        `SELECT o.*,
+                COUNT(DISTINCT r.id) as redemption_count
+         FROM offers o
+         LEFT JOIN claimed_offers co ON co.offer_id = o.id
+         LEFT JOIN redemptions r ON r.claimed_offer_id = co.id
+         WHERE o.venue_id = $1
+         GROUP BY o.id
+         ORDER BY o.created_at DESC`,
+        [req.vendorUser!.venue_id]
+      );
+      res.json({ offers });
+    } catch (err: any) {
+      res.status(500).json({ error: err.message });
+    }
+  });
+
   router.post('/api/vendor/offers', requireVendor, async (req: Request, res: Response) => {
-    const { title, description, discount_type, discount_value, min_spend_cents, offer_type, valid_from, valid_until, max_redemptions, timeslots } = req.body;
+    const { title, description, discount_type, discount_value, min_spend_cents, offer_type, valid_from, valid_until, max_redemptions, timeslots, status } = req.body;
     if (!title || !discount_type) {
       res.status(400).json({ error: 'title and discount_type are required' });
       return;
     }
+    const validStatuses = ['draft', 'active', 'paused'];
+    const offerStatus = validStatuses.includes(status) ? status : 'draft';
     try {
       const result = await dbRun(pool,
         `INSERT INTO offers (venue_id, title, description, discount_type, discount_value, min_spend_cents, offer_type, valid_from, valid_until, max_redemptions, status)
-         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, 'draft') RETURNING id`,
-        [req.vendorUser!.venue_id, title, description || null, discount_type, discount_value || null, min_spend_cents || null, offer_type || 'both', valid_from || null, valid_until || null, max_redemptions || null]
+         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11) RETURNING id`,
+        [req.vendorUser!.venue_id, title, description || null, discount_type, discount_value || null, min_spend_cents || null, offer_type || 'both', valid_from || null, valid_until || null, max_redemptions || null, offerStatus]
       );
       const offerId = result.lastId!;
 
@@ -187,7 +224,7 @@ export default function vendorRoutes(pool: Pool) {
   });
 
   router.put('/api/vendor/offers/:id', requireVendor, async (req: Request, res: Response) => {
-    const { title, description, discount_value, min_spend_cents, offer_type, valid_from, valid_until, max_redemptions } = req.body;
+    const { title, description, discount_value, min_spend_cents, offer_type, valid_from, valid_until, max_redemptions, status } = req.body;
     try {
       const existing = await dbGet(pool, 'SELECT id FROM offers WHERE id = $1 AND venue_id = $2', [req.params.id, req.vendorUser!.venue_id]);
       if (!existing) {
@@ -195,15 +232,17 @@ export default function vendorRoutes(pool: Pool) {
         return;
       }
 
+      const validStatuses = ['draft', 'active', 'paused'];
       await dbRun(pool,
         `UPDATE offers SET
           title = COALESCE($1, title), description = COALESCE($2, description),
           discount_value = COALESCE($3, discount_value), min_spend_cents = COALESCE($4, min_spend_cents),
           offer_type = COALESCE($5, offer_type), valid_from = COALESCE($6, valid_from),
           valid_until = COALESCE($7, valid_until), max_redemptions = COALESCE($8, max_redemptions),
+          status = COALESCE($9, status),
           updated_at = NOW()
-        WHERE id = $9`,
-        [title, description, discount_value, min_spend_cents, offer_type, valid_from, valid_until, max_redemptions, req.params.id]
+        WHERE id = $10`,
+        [title, description, discount_value, min_spend_cents, offer_type, valid_from, valid_until, max_redemptions, validStatuses.includes(status) ? status : null, req.params.id]
       );
       const offer = await dbGet(pool, 'SELECT * FROM offers WHERE id = $1', [req.params.id]);
       res.json({ offer });
