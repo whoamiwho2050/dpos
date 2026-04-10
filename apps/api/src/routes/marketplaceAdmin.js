@@ -553,7 +553,7 @@ module.exports = function marketplaceAdminRoutes(db, { authenticateSuperAdmin })
   });
 
   router.post('/api/super-admin/marketplace/upgrade-vendor', async (req, res) => {
-    const { venue_id, plan, timezone, import_menu } = req.body;
+    const { venue_id, plan, import_menu } = req.body;
     if (!venue_id) return res.status(400).json({ error: 'venue_id is required' });
     try {
       const adminToken = await getMarketplaceAdminToken(req.superAdmin);
