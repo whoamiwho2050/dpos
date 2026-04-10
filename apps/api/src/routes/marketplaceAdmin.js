@@ -28,51 +28,78 @@ module.exports = function marketplaceAdminRoutes(db, { authenticateSuperAdmin })
    */
   router.get('/api/super-admin/marketplace/vendors', async (req, res) => {
     const { status, search, vendor_type, limit = 50, offset = 0 } = req.query;
-    const conditions = [];
-    const params = [];
-
-    if (status) { conditions.push(`v.status = ?`); params.push(status); }
-    if (vendor_type) { conditions.push(`v.vendor_type = ?`); params.push(vendor_type); }
-    if (search) {
-      conditions.push(`(v.business_name LIKE ? OR v.email LIKE ? OR v.suburb LIKE ?)`);
-      params.push(`%${search}%`, `%${search}%`, `%${search}%`);
-    }
-
-    const where = conditions.length ? `WHERE ${conditions.join(' AND ')}` : '';
-    params.push(parseInt(limit), parseInt(offset));
 
     try {
-      const [vendors, total] = await Promise.all([
-        dbAll(db,
-          `SELECT v.*,
-                  sa.username as approved_by_username,
-                  COUNT(DISTINCT vl.id) as listing_count,
-                  COUNT(DISTINCT vo.id) as offer_count,
-                  COUNT(DISTINCT r.id) as redemption_count
-           FROM marketplace_vendors v
-           LEFT JOIN super_admins sa ON sa.id = v.approved_by
-           LEFT JOIN vendor_listings vl ON vl.vendor_id = v.id
-           LEFT JOIN vendor_offers vo ON vo.vendor_id = v.id
-           LEFT JOIN offer_redemptions r ON r.vendor_id = v.id
-           ${where}
-           GROUP BY v.id
-           ORDER BY
-             CASE v.status WHEN 'pending' THEN 0 WHEN 'active' THEN 1 ELSE 2 END,
-             v.created_at DESC
-           LIMIT ? OFFSET ?`,
-          params
-        ),
-        dbGet(db,
-          `SELECT COUNT(*) as cnt FROM marketplace_vendors v ${where}`,
-          params.slice(0, -2)
-        ),
-      ]);
+      const adminToken = await getMarketplaceAdminToken(req.superAdmin);
 
-      // Strip password hashes
-      const safeVendors = vendors.map(safeVendor);
-      res.json({ vendors: safeVendors, total: total?.cnt || 0 });
+      // Map status filters for marketplace-api
+      const mktParams = {
+        limit: parseInt(limit),
+        offset: parseInt(offset),
+      };
+      if (status === 'suspended') mktParams.status = 'unpublished';
+      else if (status === 'active') mktParams.status = 'published';
+      if (vendor_type) mktParams.vendor_type = vendor_type;
+      if (search) mktParams.search = search;
+
+      const { data } = await axios.get(`${MKT_API}/api/admin/venues`, {
+        headers: { Authorization: `Bearer ${adminToken}` },
+        params: mktParams,
+        timeout: 5000,
+      });
+
+      // Map marketplace-api venue fields to the format the frontend expects
+      const vendors = (data.venues || []).map(v => ({
+        id: v.id,
+        business_name: v.name,
+        slug: v.slug,
+        city: v.city || '',
+        suburb: v.state || '',
+        email: v.email || '',
+        vendor_type: v.is_tkawa_pos ? 'pos' : 'standalone',
+        status: v.is_published ? 'active' : 'pending',
+        offer_count: v.offer_count || 0,
+        redemption_count: v.redemption_count || 0,
+        tkawa_tenant_id: v.tkawa_tenant_id,
+        created_at: v.created_at,
+      }));
+
+      res.json({ vendors, total: data.total || vendors.length });
     } catch (err) {
-      res.status(500).json({ error: err.message });
+      // Fallback to local marketplace_vendors table if marketplace-api is unreachable
+      try {
+        const conditions = [];
+        const params = [];
+        if (status) { conditions.push(`v.status = ?`); params.push(status); }
+        if (vendor_type) { conditions.push(`v.vendor_type = ?`); params.push(vendor_type); }
+        if (search) {
+          conditions.push(`(v.business_name LIKE ? OR v.email LIKE ? OR v.suburb LIKE ?)`);
+          params.push(`%${search}%`, `%${search}%`, `%${search}%`);
+        }
+        const where = conditions.length ? `WHERE ${conditions.join(' AND ')}` : '';
+        params.push(parseInt(limit), parseInt(offset));
+
+        const [vendors, total] = await Promise.all([
+          dbAll(db,
+            `SELECT v.*,
+                    COUNT(DISTINCT vl.id) as listing_count,
+                    COUNT(DISTINCT vo.id) as offer_count
+             FROM marketplace_vendors v
+             LEFT JOIN vendor_listings vl ON vl.vendor_id = v.id
+             LEFT JOIN vendor_offers vo ON vo.vendor_id = v.id
+             ${where}
+             GROUP BY v.id
+             ORDER BY v.created_at DESC
+             LIMIT ? OFFSET ?`,
+            params
+          ),
+          dbGet(db, `SELECT COUNT(*) as cnt FROM marketplace_vendors v ${where}`, params.slice(0, -2)),
+        ]);
+        const safeVendors = vendors.map(safeVendor);
+        res.json({ vendors: safeVendors, total: total?.cnt || 0 });
+      } catch (fallbackErr) {
+        res.status(500).json({ error: fallbackErr.message });
+      }
     }
   });
 
@@ -89,34 +116,71 @@ module.exports = function marketplaceAdminRoutes(db, { authenticateSuperAdmin })
 
   /**
    * GET /api/super-admin/marketplace/vendors/:id
-   * Full vendor detail with listings, offers, recent redemptions.
+   * Full vendor detail — tries marketplace-api first, falls back to local SQLite.
    */
   router.get('/api/super-admin/marketplace/vendors/:id', async (req, res) => {
     try {
-      const vendor = await dbGet(db, `SELECT * FROM marketplace_vendors WHERE id = ?`, [req.params.id]);
-      if (!vendor) return res.status(404).json({ error: 'Vendor not found' });
-
-      const [listings, offers, redemptions, syncLogs] = await Promise.all([
-        dbAll(db, `SELECT * FROM vendor_listings WHERE vendor_id = ? ORDER BY sort_order`, [vendor.id]),
-        dbAll(db, `SELECT * FROM vendor_offers WHERE vendor_id = ? ORDER BY created_at DESC`, [vendor.id]),
-        dbAll(db,
-          `SELECT r.*, o.title as offer_title FROM offer_redemptions r
-           JOIN vendor_offers o ON o.id = r.offer_id
-           WHERE r.vendor_id = ? ORDER BY r.created_at DESC LIMIT 20`,
-          [vendor.id]
-        ),
-        dbAll(db, `SELECT * FROM marketplace_sync_log WHERE vendor_id = ? ORDER BY synced_at DESC LIMIT 10`, [vendor.id]),
-      ]);
-
-      res.json({
-        vendor: safeVendor(vendor),
-        listings,
-        offers,
-        recent_redemptions: redemptions,
-        sync_logs: syncLogs,
+      // Try marketplace-api first (for POS-linked venues)
+      const adminToken = await getMarketplaceAdminToken(req.superAdmin);
+      const { data: detail } = await axios.get(`${MKT_API}/api/admin/venues/${req.params.id}`, {
+        headers: { Authorization: `Bearer ${adminToken}` },
+        timeout: 5000,
       });
-    } catch (err) {
-      res.status(500).json({ error: err.message });
+      // Map to expected frontend format
+      const v = detail.venue;
+      res.json({
+        vendor: {
+          id: v.id,
+          business_name: v.name,
+          slug: v.slug,
+          city: v.city || '',
+          suburb: v.state || '',
+          email: v.email || '',
+          vendor_type: v.is_tkawa_pos ? 'pos' : 'standalone',
+          status: v.is_published ? 'active' : 'pending',
+          tkawa_tenant_id: v.tkawa_tenant_id,
+          created_at: v.created_at,
+          description: v.description,
+          image_url: v.image_url,
+          logo_url: v.logo_url,
+          trust_score: v.trust_score,
+          abn_verified: v.abn_verified,
+        },
+        listings: [],
+        offers: detail.offers || [],
+        recent_redemptions: [],
+        sync_logs: [],
+        team: detail.team || [],
+        stats: detail.stats || {},
+      });
+    } catch {
+      // Fallback to local marketplace_vendors table
+      try {
+        const vendor = await dbGet(db, `SELECT * FROM marketplace_vendors WHERE id = ?`, [req.params.id]);
+        if (!vendor) return res.status(404).json({ error: 'Vendor not found' });
+
+        const [listings, offers, redemptions, syncLogs] = await Promise.all([
+          dbAll(db, `SELECT * FROM vendor_listings WHERE vendor_id = ? ORDER BY sort_order`, [vendor.id]),
+          dbAll(db, `SELECT * FROM vendor_offers WHERE vendor_id = ? ORDER BY created_at DESC`, [vendor.id]),
+          dbAll(db,
+            `SELECT r.*, o.title as offer_title FROM offer_redemptions r
+             JOIN vendor_offers o ON o.id = r.offer_id
+             WHERE r.vendor_id = ? ORDER BY r.created_at DESC LIMIT 20`,
+            [vendor.id]
+          ),
+          dbAll(db, `SELECT * FROM marketplace_sync_log WHERE vendor_id = ? ORDER BY synced_at DESC LIMIT 10`, [vendor.id]),
+        ]);
+
+        res.json({
+          vendor: safeVendor(vendor),
+          listings,
+          offers,
+          recent_redemptions: redemptions,
+          sync_logs: syncLogs,
+        });
+      } catch (err) {
+        res.status(500).json({ error: err.message });
+      }
     }
   });
 
@@ -478,9 +542,10 @@ module.exports = function marketplaceAdminRoutes(db, { authenticateSuperAdmin })
       const adminToken = await getMarketplaceAdminToken(req.superAdmin);
       const { data } = await axios.get(`${MKT_API}/api/admin/venues`, {
         headers: { Authorization: `Bearer ${adminToken}` },
+        params: { tkawa_tenant_id: req.params.tenantId },
         timeout: 5000,
       });
-      const venue = (data.venues || []).find(v => v.tkawa_tenant_id === parseInt(req.params.tenantId));
+      const venue = (data.venues || [])[0];
       if (!venue) return res.json({ linked: false });
       const { data: detail } = await axios.get(`${MKT_API}/api/admin/venues/${venue.id}`, {
         headers: { Authorization: `Bearer ${adminToken}` },
@@ -500,6 +565,18 @@ module.exports = function marketplaceAdminRoutes(db, { authenticateSuperAdmin })
       const { data } = await axios.post(`${MKT_API}/api/sync/provision-venue`, {
         tkawa_tenant_id: tenantId, name: tenant.name,
       }, { headers: { 'X-Sync-Api-Key': SYNC_KEY }, timeout: 5000 });
+
+      // If venue already existed or was just created, ensure it's published
+      if (data.venue_id) {
+        try {
+          const adminToken = await getMarketplaceAdminToken(req.superAdmin);
+          await axios.put(`${MKT_API}/api/admin/venues/${data.venue_id}/approve`, {}, {
+            headers: { Authorization: `Bearer ${adminToken}` },
+            timeout: 5000,
+          });
+        } catch { /* best effort - venue may already be published */ }
+      }
+
       await auditLog(db, req.superAdmin.id, 'marketplace_enabled_for_tenant', tenantId, {
         venue_id: data.venue_id, already_existed: data.already_existed,
       });
@@ -509,44 +586,90 @@ module.exports = function marketplaceAdminRoutes(db, { authenticateSuperAdmin })
     }
   });
 
+  // Toggle venue published/unpublished status
+  router.post('/api/super-admin/marketplace/venues/:venueId/toggle-published', async (req, res) => {
+    const venueId = parseInt(req.params.venueId);
+    const { published } = req.body;
+    try {
+      const adminToken = await getMarketplaceAdminToken(req.superAdmin);
+      if (published) {
+        await axios.put(`${MKT_API}/api/admin/venues/${venueId}/approve`, {}, {
+          headers: { Authorization: `Bearer ${adminToken}` },
+          timeout: 5000,
+        });
+      } else {
+        await axios.put(`${MKT_API}/api/admin/venues/${venueId}/suspend`, { reason: 'Admin toggled off' }, {
+          headers: { Authorization: `Bearer ${adminToken}` },
+          timeout: 5000,
+        });
+      }
+      await auditLog(db, req.superAdmin.id, published ? 'marketplace_venue_published' : 'marketplace_venue_unpublished', venueId, {});
+      res.json({ success: true, is_published: !!published });
+    } catch (err) {
+      res.status(500).json({ error: err.response?.data?.error || err.message });
+    }
+  });
+
+  // Sync POS menu → marketplace for a POS-linked tenant
   router.post('/api/super-admin/marketplace/tenants/:tenantId/import-menu', async (req, res) => {
     const tenantId = parseInt(req.params.tenantId);
     try {
-      const { data: menuData } = await axios.post(`${MKT_API}/api/sync/export-menu`, {
-        tkawa_tenant_id: tenantId,
-      }, { headers: { 'X-Sync-Api-Key': SYNC_KEY }, timeout: 10000 });
+      // 1. Read categories from POS
+      const posCategories = await dbAll(db,
+        'SELECT id, name, display_order FROM menu_categories WHERE tenant_id = ? AND is_active = 1 ORDER BY display_order, name',
+        [tenantId]
+      );
 
-      let categoriesCreated = 0, itemsCreated = 0, itemsSkipped = 0;
-      const categoryMap = {};
+      // 2. Read menu items from POS
+      const posItems = await dbAll(db,
+        `SELECT mi.id, mi.name, mi.description, mi.price, mi.category_id,
+                mi.image_url, mi.is_available, mi.is_86d, mi.allergens,
+                mc.name as category_name
+         FROM menu_items mi
+         LEFT JOIN menu_categories mc ON mc.id = mi.category_id AND mc.tenant_id = mi.tenant_id
+         WHERE mi.tenant_id = ?
+         ORDER BY mc.display_order, mi.display_order, mi.name`,
+        [tenantId]
+      );
 
-      for (const cat of (menuData.categories || [])) {
-        const existing = await dbGet(db, 'SELECT id FROM categories WHERE tenant_id = ? AND name = ?', [tenantId, cat.name]);
-        if (existing) {
-          categoryMap[cat.name] = existing.id;
-        } else {
-          const result = await dbRun(db, 'INSERT INTO categories (tenant_id, name, sort_order) VALUES (?, ?, ?)',
-            [tenantId, cat.name, cat.sort_order || 0]);
-          categoryMap[cat.name] = result.lastID;
-          categoriesCreated++;
+      // 3. Map to marketplace sync format
+      const categories = posCategories.map(c => ({
+        pos_id: c.id,
+        name: c.name,
+        sort_order: c.display_order || 0,
+      }));
+
+      const items = posItems.map(item => {
+        let dietaryTags = [];
+        if (item.allergens) {
+          try { dietaryTags = typeof item.allergens === 'string' ? JSON.parse(item.allergens) : (item.allergens || []); } catch {}
         }
-      }
-
-      for (const item of (menuData.items || [])) {
-        const catId = item.category_name ? (categoryMap[item.category_name] || null) : null;
-        const existing = await dbGet(db, 'SELECT id FROM menu_items WHERE tenant_id = ? AND name = ?', [tenantId, item.name]);
-        if (existing) { itemsSkipped++; continue; }
-        await dbRun(db,
-          `INSERT INTO menu_items (tenant_id, name, description, price, category_id, image_url, is_active, tags)
-           VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
-          [tenantId, item.name, item.description || '', (item.price_cents || 0) / 100,
-           catId, item.image_url || null, item.is_available ? 1 : 0, JSON.stringify(item.dietary_tags || [])]);
-        itemsCreated++;
-      }
-
-      await auditLog(db, req.superAdmin.id, 'marketplace_menu_imported', tenantId, {
-        categories_created: categoriesCreated, items_created: itemsCreated, items_skipped: itemsSkipped,
+        return {
+          pos_id: item.id,
+          pos_category_id: item.category_id,
+          name: item.name,
+          description: item.description || '',
+          price_cents: Math.round((item.price || 0) * 100),
+          image_url: item.image_url || null,
+          dietary_tags: Array.isArray(dietaryTags) ? dietaryTags : [],
+          is_available: !!item.is_available && !item.is_86d,
+        };
       });
-      res.json({ categories_created: categoriesCreated, items_created: itemsCreated, items_skipped: itemsSkipped });
+
+      // 4. Push to marketplace API
+      const { data: syncResult } = await axios.post(`${MKT_API}/api/sync/menu`, {
+        tkawa_tenant_id: tenantId,
+        categories,
+        items,
+      }, { headers: { 'X-Sync-Api-Key': SYNC_KEY }, timeout: 15000 });
+
+      await auditLog(db, req.superAdmin.id, 'pos_menu_synced_to_marketplace', tenantId, {
+        categories: categories.length, items: items.length,
+      });
+      res.json({
+        success: true,
+        synced: { categories: categories.length, items: items.length },
+      });
     } catch (err) {
       res.status(500).json({ error: err.response?.data?.error || err.message });
     }
