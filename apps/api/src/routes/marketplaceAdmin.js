@@ -495,10 +495,10 @@ module.exports = function marketplaceAdminRoutes(db, { authenticateSuperAdmin })
   router.post('/api/super-admin/marketplace/tenants/:tenantId/enable', async (req, res) => {
     const tenantId = parseInt(req.params.tenantId);
     try {
-      const tenant = await dbGet(db, 'SELECT id, name, address, city FROM tenants WHERE id = ?', [tenantId]);
+      const tenant = await dbGet(db, 'SELECT id, name FROM tenants WHERE id = ?', [tenantId]);
       if (!tenant) return res.status(404).json({ error: 'Tenant not found' });
       const { data } = await axios.post(`${MKT_API}/api/sync/provision-venue`, {
-        tkawa_tenant_id: tenantId, name: tenant.name, address: tenant.address || '', city: tenant.city || '',
+        tkawa_tenant_id: tenantId, name: tenant.name,
       }, { headers: { 'X-Sync-Api-Key': SYNC_KEY }, timeout: 5000 });
       await auditLog(db, req.superAdmin.id, 'marketplace_enabled_for_tenant', tenantId, {
         venue_id: data.venue_id, already_existed: data.already_existed,
@@ -567,11 +567,11 @@ module.exports = function marketplaceAdminRoutes(db, { authenticateSuperAdmin })
       const owner = (venueData.team || []).find(m => m.role === 'owner');
       const email = owner?.email || `venue-${venue_id}@tkawa.internal`;
 
+      const slug = (venue.name || 'venue').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') + '-' + Date.now();
       const tenantResult = await dbRun(db,
-        `INSERT INTO tenants (name, address, city, state, postcode, plan, timezone, status, created_at)
-         VALUES (?, ?, ?, ?, ?, ?, ?, 'active', CURRENT_TIMESTAMP)`,
-        [venue.name, venue.address || '', venue.city || '', venue.state || '', venue.postcode || '',
-         plan || 'starter', timezone || 'Australia/Melbourne']);
+        `INSERT INTO tenants (name, slug, plan, subscription_status, created_at)
+         VALUES (?, ?, ?, 'active', CURRENT_TIMESTAMP)`,
+        [venue.name, slug, plan || 'starter']);
       const tenantId = tenantResult.lastID;
 
       const bcrypt = require('bcryptjs');
