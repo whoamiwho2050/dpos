@@ -195,13 +195,14 @@ export default function syncRoutes(pool: Pool) {
       );
       if (!vendorUser) {
         const email = `pos-tenant-${tkawa_tenant_id}@tkawa.internal`;
-        vendorUser = await dbRun(pool,
+        await dbRun(pool,
           `INSERT INTO vendor_users (venue_id, email, password_hash, role, name)
            VALUES ($1, $2, $3, $4, $5)
-           ON CONFLICT (email) DO UPDATE SET venue_id = $1
-           RETURNING id, email`,
+           ON CONFLICT (email) DO UPDATE SET venue_id = $1`,
           [venue.id, email, 'pos-linked-no-password', 'owner', venue.name || 'POS Venue']
         );
+        vendorUser = await dbGet(pool, 'SELECT id, email FROM vendor_users WHERE email = $1', [email]);
+        if (!vendorUser) { res.status(500).json({ error: 'Failed to create vendor user' }); return; }
       }
       const token = signVendorToken({
         id: vendorUser.id,
@@ -235,7 +236,7 @@ export default function syncRoutes(pool: Pool) {
          RETURNING id`,
         [name || 'New Venue', slug, address || '', city || '', state || '', postcode || '', tkawa_tenant_id]
       );
-      res.json({ venue_id: result.id, already_existed: false });
+      res.json({ venue_id: result.lastId, already_existed: false });
     } catch (err: any) {
       res.status(500).json({ error: err.message });
     }
@@ -283,13 +284,14 @@ export default function syncRoutes(pool: Pool) {
     try {
       let admin = await dbGet(pool, 'SELECT id, email FROM admin_users WHERE email = $1', [email]);
       if (!admin) {
-        admin = await dbRun(pool,
+        await dbRun(pool,
           `INSERT INTO admin_users (email, password_hash, role, name)
            VALUES ($1, $2, $3, $4)
-           ON CONFLICT (email) DO UPDATE SET role = 'super_admin'
-           RETURNING id, email`,
+           ON CONFLICT (email) DO UPDATE SET role = 'super_admin'`,
           [email, 'pos-superadmin-no-password', 'super_admin', 'SuperAdmin ' + superadmin_id]
         );
+        admin = await dbGet(pool, 'SELECT id, email FROM admin_users WHERE email = $1', [email]);
+        if (!admin) { res.status(500).json({ error: 'Failed to create admin user' }); return; }
       }
       const token = jwt.sign(
         { id: admin.id, email: admin.email, super_admin: true, role: 'super_admin' },

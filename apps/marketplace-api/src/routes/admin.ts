@@ -213,9 +213,11 @@ export default function adminRoutes(pool: Pool) {
       let vendorUser = await dbGet(pool, `SELECT id, email FROM vendor_users WHERE venue_id = $1 AND role = 'owner' LIMIT 1`, [venue.id]);
       if (!vendorUser) {
         const email = `admin-impersonate-${venue.id}@tkawa.internal`;
-        vendorUser = await dbRun(pool,
-          `INSERT INTO vendor_users (venue_id, email, password_hash, role, name) VALUES ($1, $2, $3, $4, $5) ON CONFLICT (email) DO UPDATE SET venue_id = $1 RETURNING id, email`,
+        await dbRun(pool,
+          `INSERT INTO vendor_users (venue_id, email, password_hash, role, name) VALUES ($1, $2, $3, $4, $5) ON CONFLICT (email) DO UPDATE SET venue_id = $1`,
           [venue.id, email, 'admin-impersonation', 'owner', venue.name]);
+        vendorUser = await dbGet(pool, 'SELECT id, email FROM vendor_users WHERE email = $1', [email]);
+        if (!vendorUser) { res.status(500).json({ error: 'Failed to create vendor user' }); return; }
       }
       const token = signVendorToken({ id: vendorUser.id, email: vendorUser.email, venue_id: venue.id, role: 'owner' });
       await dbRun(pool, `INSERT INTO audit_log (actor_type, actor_id, action, resource_type, resource_id) VALUES ('admin', $1, 'impersonation_started', 'venue', $2)`,
