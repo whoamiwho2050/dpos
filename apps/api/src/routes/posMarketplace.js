@@ -61,35 +61,84 @@ module.exports = function posMarketplaceRoutes(db, { authenticateToken }) {
       return res.status(401).json({ error: 'Invalid sync API key' });
     }
 
-    const { marketplace_order_id, items, customer_name, customer_phone, pickup_time, special_instructions, discount_cents, total_cents } = req.body;
+    const { marketplace_order_id, items, customer_name, customer_phone, pickup_time,
+            special_instructions, discount_cents, total_cents, tenant_id } = req.body;
+
+    if (!tenant_id) return res.status(400).json({ error: 'tenant_id is required' });
 
     try {
-      const tenantId = req.tenantId || req.body.tenant_id;
-      // Create order in POS
       const orderNumber = `MKT-${marketplace_order_id}`;
+
+      // Check for duplicate injection
+      const existing = await dbGet(
+        'SELECT id FROM orders WHERE order_number = ? AND tenant_id = ?',
+        [orderNumber, tenant_id]
+      );
+      if (existing) {
+        return res.json({ success: true, pos_order_id: existing.id, order_number: orderNumber, already_existed: true });
+      }
+
+      // Calculate subtotal from items
+      let subtotal = 0;
+      for (const item of (items || [])) {
+        subtotal += ((item.unit_price_cents || 0) / 100) * (item.quantity || 1);
+      }
+      const discount = (discount_cents || 0) / 100;
+      const total = total_cents ? total_cents / 100 : subtotal - discount;
+
+      // Create POS order
       const result = await dbRun(
         `INSERT INTO orders (order_number, order_type, status, customer_name, customer_phone,
-         notes, source, total_amount, discount_amount, tenant_id, created_at)
-         VALUES (?, 'takeaway', 'pending', ?, ?, ?, 'marketplace', ?, ?, ?, CURRENT_TIMESTAMP)`,
+         notes, source, subtotal, total_amount, discount_amount, tenant_id, created_at, updated_at)
+         VALUES (?, 'takeaway', 'pending', ?, ?, ?, 'marketplace', ?, ?, ?, ?, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP)`,
         [orderNumber, customer_name || 'Marketplace Customer', customer_phone || null,
-         special_instructions || null, (total_cents || 0) / 100, (discount_cents || 0) / 100, tenantId]
+         special_instructions || null, subtotal, total, discount, tenant_id]
       );
       const posOrderId = result.lastID;
 
-      // Add order items
-      if (items && items.length > 0) {
-        for (const item of items) {
-          await dbRun(
-            `INSERT INTO order_items (order_id, menu_item_id, item_name, quantity, unit_price, notes, tenant_id)
-             VALUES (?, ?, ?, ?, ?, ?, ?)`,
-            [posOrderId, item.pos_item_id || null, item.name, item.quantity || 1,
-             (item.unit_price_cents || 0) / 100, item.notes || null, tenantId]
-          );
+      // Add order items and deduct stock
+      for (const item of (items || [])) {
+        const posItemId = item.pos_item_id || null;
+        const unitPrice = (item.unit_price_cents || 0) / 100;
+        const qty = item.quantity || 1;
+
+        await dbRun(
+          `INSERT INTO order_items (order_id, menu_item_id, item_name, quantity, unit_price, price, notes, tenant_id)
+           VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
+          [posOrderId, posItemId, item.name, qty, unitPrice, unitPrice * qty, item.notes || null, tenant_id]
+        );
+
+        // Stock deduction: try BOM first, then legacy ingredients
+        if (posItemId) {
+          try {
+            const bomService = require('../services/bomService');
+            if (bomService && bomService.deductForSale) {
+              await bomService.deductForSale(db, posItemId, qty, posOrderId, tenant_id, null);
+            }
+          } catch {
+            // Fallback: legacy menu_item_ingredients
+            const ingredients = await dbAll(
+              'SELECT stock_id, quantity_required FROM menu_item_ingredients WHERE menu_item_id = ?',
+              [posItemId]
+            );
+            for (const ing of ingredients) {
+              const deductQty = ing.quantity_required * qty;
+              await dbRun(
+                'UPDATE stock SET quantity = quantity - ? WHERE id = ? AND tenant_id = ?',
+                [deductQty, ing.stock_id, tenant_id]
+              );
+            }
+          }
         }
       }
 
-      // Notify marketplace of the POS order ID
-      await marketplaceSync.syncOrderStatus(posOrderId, 'confirmed', tenantId);
+      // Emit WebSocket events for kitchen display and order list
+      const emitUpdate = req.app?.get?.('emitUpdate');
+      if (emitUpdate) {
+        const order = await dbGet('SELECT * FROM orders WHERE id = ?', [posOrderId]);
+        emitUpdate('order:created', { ...order, tenant_id }, { tenantId: tenant_id });
+        emitUpdate('orders:updated', null, { tenantId: tenant_id });
+      }
 
       res.status(201).json({
         success: true,

@@ -56,7 +56,8 @@ const io = new Server(server, {
   },
 });
 
-const PORT = process.env.PORT || 5001;
+const { ports } = require('@tkawa/config');
+const PORT = process.env.PORT || ports.API;
 
 // Middleware
 app.use(helmet({ contentSecurityPolicy: false }));
@@ -96,7 +97,7 @@ const superAdminAuthMax = Math.max(
 );
 
 const apiWindowMs = Math.max(1000, parseInt(process.env.API_RATE_LIMIT_WINDOW_MS || '60000', 10) || 60_000);
-const apiMax = Math.max(1, parseInt(process.env.API_RATE_LIMIT_MAX || '200', 10) || 200);
+const apiMax = Math.max(1, parseInt(process.env.API_RATE_LIMIT_MAX || '1000', 10) || 1000);
 
 const authLimitConfig = {
   windowMs: authWindowMs,
@@ -11084,6 +11085,7 @@ function emitUpdate(event, data, options = {}) {
     io.emit(event, data);
   }
 }
+app.set('emitUpdate', emitUpdate);
 
 // ==================== SYNC API (PWA/Offline) ====================
 
