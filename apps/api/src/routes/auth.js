@@ -6,6 +6,22 @@ const jwt = require('jsonwebtoken');
 const JWT_SECRET = process.env.JWT_SECRET || 'your-secret-key-change-in-production';
 
 module.exports = (db, { authenticateToken, authLimiter, getUserPermissions }) => {
+  const axios = require('axios');
+  const { services } = require('@tkawa/config');
+
+  async function getMarketplaceToken(tenantId) {
+    try {
+      const syncKey = process.env.SYNC_API_KEY || 'dev-sync-key';
+      const { data } = await axios.post(
+        `${services.marketplaceApi.origin}/api/sync/vendor-token`,
+        { tkawa_tenant_id: tenantId },
+        { headers: { 'X-Sync-Api-Key': syncKey }, timeout: 3000 }
+      );
+      return data.token || null;
+    } catch {
+      return null;
+    }
+  }
 
   // Register new user
   router.post('/api/auth/register', authLimiter, async (req, res) => {
@@ -157,10 +173,12 @@ module.exports = (db, { authenticateToken, authLimiter, getUserPermissions }) =>
             : `SELECT COUNT(*) as cnt FROM users WHERE pin_enabled = 1`;
           const pinCheckParams = primaryTenant ? [primaryTenant.id] : [];
 
-          db.get(pinCheckSql, pinCheckParams, (pinErr, pinRow) => {
+          db.get(pinCheckSql, pinCheckParams, async (pinErr, pinRow) => {
             const pin_required = !pinErr && pinRow && pinRow.cnt > 0;
+            const marketplace_token = await getMarketplaceToken(primaryTenant ? primaryTenant.id : null);
             res.json({
               token,
+              marketplace_token,
               user: {
                 id: user.id,
                 username: user.username,
@@ -494,9 +512,11 @@ module.exports = (db, { authenticateToken, authLimiter, getUserPermissions }) =>
             { expiresIn: '8h' }
           );
 
-          getUserPermissions(matched.id, matched.role, (_pe, permissions) => {
+          getUserPermissions(matched.id, matched.role, async (_pe, permissions) => {
+            const marketplace_token = await getMarketplaceToken(tenantId);
             res.json({
               token: staffToken,
+              marketplace_token,
               user: {
                 id:          matched.id,
                 username:    matched.username,
