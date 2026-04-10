@@ -10210,6 +10210,9 @@ app.post('/api/menu-items/:id/86', authenticateToken, requirePermission('menu.86
         if (err) return res.status(500).json({ error: err.message });
         emitUpdate('menu-item:86d', item);
         emitUpdate('menu-items:updated', null);
+        // Push 86'd status to marketplace (fire-and-forget)
+        const marketplaceSync = require('./services/marketplaceSync');
+        marketplaceSync.syncItemAvailability(req.tenantId, parseInt(itemId), false).catch(() => {});
         res.json({ message: 'Item marked as 86\'d', item });
       });
     }
@@ -10229,6 +10232,9 @@ app.post('/api/menu-items/:id/un86', authenticateToken, requirePermission('menu.
         if (err) return res.status(500).json({ error: err.message });
         emitUpdate('menu-item:restored', item);
         emitUpdate('menu-items:updated', null);
+        // Push un-86'd status to marketplace (fire-and-forget)
+        const marketplaceSync = require('./services/marketplaceSync');
+        marketplaceSync.syncItemAvailability(req.tenantId, parseInt(itemId), true).catch(() => {});
         res.json({ message: 'Item restored', item });
       });
     }
