@@ -86,13 +86,13 @@ module.exports = function posMarketplaceRoutes(db, { authenticateToken }) {
       const discount = (discount_cents || 0) / 100;
       const total = total_cents ? total_cents / 100 : subtotal - discount;
 
-      // Create POS order
+      // Create POS order (discount_reason used for special instructions since orders table has no notes column)
       const result = await dbRun(
         `INSERT INTO orders (order_number, order_type, status, customer_name, customer_phone,
-         notes, source, subtotal, total_amount, discount_amount, tenant_id, created_at, updated_at)
+         discount_reason, source, subtotal, total_amount, discount_amount, tenant_id, created_at, updated_at)
          VALUES (?, 'takeaway', 'pending', ?, ?, ?, 'marketplace', ?, ?, ?, ?, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP)`,
         [orderNumber, customer_name || 'Marketplace Customer', customer_phone || null,
-         special_instructions || null, subtotal, total, discount, tenant_id]
+         special_instructions ? `[Marketplace] ${special_instructions}` : null, subtotal, total, discount, tenant_id]
       );
       const posOrderId = result.lastID;
 
@@ -103,9 +103,9 @@ module.exports = function posMarketplaceRoutes(db, { authenticateToken }) {
         const qty = item.quantity || 1;
 
         await dbRun(
-          `INSERT INTO order_items (order_id, menu_item_id, item_name, quantity, unit_price, price, notes, tenant_id)
-           VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
-          [posOrderId, posItemId, item.name, qty, unitPrice, unitPrice * qty, item.notes || null, tenant_id]
+          `INSERT INTO order_items (order_id, menu_item_id, quantity, price, special_instructions, tenant_id)
+           VALUES (?, ?, ?, ?, ?, ?)`,
+          [posOrderId, posItemId, qty, unitPrice * qty, item.notes || null, tenant_id]
         );
 
         // Stock deduction: try BOM first, then legacy ingredients

@@ -605,8 +605,8 @@ module.exports = function initializeSchema(db) {
       db.run(`ALTER TABLE users ADD COLUMN position TEXT`, (err) => {});
 
       db.run(`ALTER TABLE menu_items ADD COLUMN is_86d BOOLEAN DEFAULT 0`, (err) => {});
-      db.run(`ALTER TABLE menu_items ADD COLUMN 86d_at DATETIME`, (err) => {});
-      db.run(`ALTER TABLE menu_items ADD COLUMN 86d_by INTEGER`, (err) => {});
+      db.run(`ALTER TABLE menu_items ADD COLUMN "86d_at" DATETIME`, (err) => {});
+      db.run(`ALTER TABLE menu_items ADD COLUMN "86d_by" INTEGER`, (err) => {});
 
       db.run(`ALTER TABLE order_items ADD COLUMN tax_rate REAL`, (err) => {});
       db.run(`ALTER TABLE order_items ADD COLUMN tax_amount REAL`, (err) => {});

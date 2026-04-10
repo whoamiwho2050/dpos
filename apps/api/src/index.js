@@ -462,6 +462,7 @@ app.use((req, res, next) => {
     '/api/marketplace/auth/',
     '/api/marketplace/public/',
     '/api/marketplace/webhooks/stripe',
+    '/api/pos/marketplace/',
   ];
   if (!req.path.startsWith('/api/') || publicPaths.some(p => req.path.startsWith(p))) {
     return next();
@@ -1280,8 +1281,8 @@ db.serialize(() => {
   db.run(`ALTER TABLE users ADD COLUMN position TEXT`, (err) => {});
   // 86d items
   db.run(`ALTER TABLE menu_items ADD COLUMN is_86d BOOLEAN DEFAULT 0`, (err) => {});
-  db.run(`ALTER TABLE menu_items ADD COLUMN 86d_at DATETIME`, (err) => {});
-  db.run(`ALTER TABLE menu_items ADD COLUMN 86d_by INTEGER`, (err) => {});
+  db.run(`ALTER TABLE menu_items ADD COLUMN "86d_at" DATETIME`, (err) => {});
+  db.run(`ALTER TABLE menu_items ADD COLUMN "86d_by" INTEGER`, (err) => {});
   // Add financial columns to order_items table
   db.run(`ALTER TABLE order_items ADD COLUMN tax_rate REAL`, (err) => {});
   db.run(`ALTER TABLE order_items ADD COLUMN tax_amount REAL`, (err) => {});
@@ -10201,7 +10202,7 @@ app.post('/api/menu-items/:id/86', authenticateToken, requirePermission('menu.86
   const itemId = req.params.id;
   const userId = req.user?.id;
 
-  db.run(`UPDATE menu_items SET is_86d = 1, 86d_at = CURRENT_TIMESTAMP, 86d_by = ? WHERE id = ? AND tenant_id = ?`,
+  db.run(`UPDATE menu_items SET is_86d = 1, "86d_at" = CURRENT_TIMESTAMP, "86d_by" = ? WHERE id = ? AND tenant_id = ?`,
     [userId, itemId, req.tenantId], function(err) {
       if (err) return res.status(500).json({ error: err.message });
       if (this.changes === 0) return res.status(404).json({ error: 'Menu item not found' });
@@ -10223,7 +10224,7 @@ app.post('/api/menu-items/:id/86', authenticateToken, requirePermission('menu.86
 app.post('/api/menu-items/:id/un86', authenticateToken, requirePermission('menu.86_item'), (req, res) => {
   const itemId = req.params.id;
 
-  db.run(`UPDATE menu_items SET is_86d = 0, 86d_at = NULL, 86d_by = NULL WHERE id = ? AND tenant_id = ?`,
+  db.run(`UPDATE menu_items SET is_86d = 0, "86d_at" = NULL, "86d_by" = NULL WHERE id = ? AND tenant_id = ?`,
     [itemId, req.tenantId], function(err) {
       if (err) return res.status(500).json({ error: err.message });
       if (this.changes === 0) return res.status(404).json({ error: 'Menu item not found' });
